@@ -37,7 +37,7 @@ def shaped(dp, name, pattern, key, result_id, count=1, category='equipment'):
     k = {}
     for ch, v in key.items():
         k[ch] = ing(v) if v in ITEMS else v
-    res = stack(result_id, count) if result_id in ITEMS else result_id
+    res = result_id if isinstance(result_id, dict) else (stack(result_id, count) if result_id in ITEMS else result_id)
     dp.recipe(name, {'type': 'minecraft:crafting_shaped', 'category': category, 'pattern': pattern,
                      'key': k, 'result': res})
 
@@ -55,6 +55,11 @@ def recipes(dp, almanac_stack):
     # rod weapons
     shaped(dp, 'kelp_whip', ['  K', ' EK', 'E K'], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'kelp_whip')
     shaped(dp, 'brine_flail', ['  H', ' EK', 'E H'], {'E': 'ench_cod', 'K': 'tangled_kelp', 'H': 'brine_hook'}, 'brine_flail')
+    shaped(dp, 'driftwood_trident', ['EEE', ' K ', ' K '], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'driftwood_trident')
+    shaped(dp, 'coral_trident', ['RCR', ' S ', ' S '], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_trident')
+    # a plain vanilla Trident: 3 diamonds and 4 iron
+    shaped(dp, 'trident', ['DDD', 'III', ' I '], {'D': 'minecraft:diamond', 'I': 'minecraft:iron_ingot'},
+           {'id': 'minecraft:trident', 'count': 1})
     shaped(dp, 'coral_lash', ['  R', ' SC', 'S R'], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_lash')
     # shoreline armor
     E = {'E': 'ench_cod'}

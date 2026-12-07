@@ -9,11 +9,11 @@ OBJECTIVES.update({'ip.bcd': 'dummy', 'ip.hcd': 'dummy', 'ip.qcd': 'dummy', 'ip.
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
 LASHES = {
-    'kelp_whip': (1, 50, 16, 20, '[0.30,0.78,0.30]', 'minecraft:happy_villager'),
-    'brine_flail': (2, 70, 20, 30, '[0.85,0.95,1.0]', 'minecraft:splash'),
-    'coral_lash': (3, 90, 20, 24, '[1.0,0.45,0.60]', 'minecraft:wax_on'),
-    'ink_flay': (4, 100, 20, 26, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
-    'stormlash': (6, 120, 22, 28, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
+    'kelp_whip': (1, 50, 16, 12, '[0.30,0.78,0.30]', 'minecraft:happy_villager'),
+    'brine_flail': (2, 70, 20, 18, '[0.85,0.95,1.0]', 'minecraft:splash'),
+    'coral_lash': (3, 90, 20, 14, '[1.0,0.45,0.60]', 'minecraft:wax_on'),
+    'ink_flay': (4, 100, 20, 16, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
+    'stormlash': (6, 120, 22, 16, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
 }
 LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink', 6: 'tempest'}
 SOUNDS = {1: ('minecraft:entity.fishing_bobber.throw', '0.6'), 2: ('minecraft:entity.player.splash.high_speed', '1.4'),
@@ -29,6 +29,8 @@ def build(dp):
         # the endgame weapons
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run return run function ip:weapon/blink',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"squall"}}] run return run function ip:weapon/squall',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"drift"}}] run return run function ip:weapon/drift',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"cspine"}}] run return run function ip:weapon/cspine',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"poseidon"}}] run return run function ip:weapon/poseidon',
         'execute unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return 0',
         'execute if score @s ip.lcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.5 0.5',
@@ -161,7 +163,7 @@ def build(dp):
     ])
     # Siren's Chord: a cone of sound 8 blocks ahead
     dp.fn('weapon/chord', [
-        'scoreboard players set @s ip.lcd 32',
+        'scoreboard players set @s ip.lcd 20',
         'scoreboard players set #c ip.t 100',
         'scoreboard players operation #c ip.t -= @s ip.cdr',
         'scoreboard players operation @s ip.lcd *= #c ip.t',
@@ -327,16 +329,39 @@ def endgame(dp):
     dp.fn('weapon/squall', [
         'execute if score @s ip.qcd matches 1.. run return 0',
         'scoreboard players set @s ip.qcd 3',
-        'scoreboard players add @s ip.qn 1',
-        'scoreboard players operation #side ip.t = @s ip.qn',
-        'scoreboard players operation #side ip.t %= #2 ip.var',
         'scoreboard players operation #o ip.t = @s ip.pid',
-        'execute if score #side ip.t matches 0 anchored eyes positioned ^-0.45 ^-0.25 ^0.9 rotated ~-9 ~-5 run function ip:weapon/squall_spawn',
-        'execute if score #side ip.t matches 1 anchored eyes positioned ^0.45 ^-0.25 ^0.9 rotated ~9 ~-5 run function ip:weapon/squall_spawn',
+        # v0.4.3: twin tridents every throw, one from each side
+        'execute anchored eyes positioned ^-0.45 ^-0.25 ^0.9 rotated ~-9 ~-5 run function ip:weapon/squall_spawn',
+        'execute anchored eyes positioned ^0.45 ^-0.25 ^0.9 rotated ~9 ~-5 run function ip:weapon/squall_spawn',
         'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.7 1.5',
         'playsound minecraft:entity.player.splash player @a ~ ~ ~ 0.25 1.8',
     ])
+    # early tridents: one throw at a time, slower, weaker; the Coralspine bends gently toward mobs
+    dp.fn('weapon/drift', [
+        'execute if score @s ip.qcd matches 1.. run return 0',
+        'scoreboard players set @s ip.qcd 9',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'scoreboard players set #qd ip.t 40',
+        'scoreboard players set #qh ip.t 0',
+        'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 1.2',
+    ])
+    dp.fn('weapon/cspine', [
+        'execute if score @s ip.qcd matches 1.. run return 0',
+        'scoreboard players set @s ip.qcd 7',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'scoreboard players set #qd ip.t 55',
+        'scoreboard players set #qh ip.t 1',
+        'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 1.35',
+        'playsound minecraft:block.amethyst_block.hit player @a ~ ~ ~ 0.4 1.6',
+    ])
     dp.fn('weapon/squall_spawn', [
+        'scoreboard players set #qd ip.t 55',
+        'scoreboard players set #qh ip.t 2',
+        'function ip:weapon/bolt_spawn',
+    ])
+    dp.fn('weapon/bolt_spawn', [
         'summon minecraft:item_display ~ ~ ~ {Tags:["ip.qb","ip.new"],item_display:"none",teleport_duration:1,'
         'brightness:{sky:15,block:15},item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:squall_bolt"}},'
         # the model points to -z, which a display shows backward: turn it to point where it flies
@@ -344,13 +369,16 @@ def endgame(dp):
         'execute as @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] run tp @s ~ ~ ~ ~ ~',
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.owner = #o ip.t',
         'scoreboard players set @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.age 0',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.cd1 = #qd ip.t',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.cd2 = #qh ip.t',
         'tag @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] remove ip.new',
     ])
     dp.fn('weapon/squall_tick', [
         'scoreboard players add @s ip.age 1',
         'execute if score @s ip.age matches 24.. run return run function ip:weapon/squall_fizzle',
         # after a short throw it bends toward the nearest mob (about 25 degrees a tick)
-        'execute if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
+        'execute if score @s ip.cd2 matches 1 if score @s ip.age matches 3.. positioned ^ ^ ^2.5 if entity @e[type=#ip:drenchable,distance=..12] facing entity @n[type=#ip:drenchable,distance=..12] eyes positioned ^ ^ ^0.4 run rotate @s facing ~ ~ ~',
+        'execute if score @s ip.cd2 matches 2 if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit_body',
         'execute rotated as @s unless block ^ ^ ^0.6 #ip:passable run return run function ip:weapon/squall_fizzle',
@@ -364,6 +392,7 @@ def endgame(dp):
     ])
     dp.fn('weapon/squall_hit', [
         'function ip:weapon/squall_owner',
+        'scoreboard players operation #qd ip.t = @s ip.cd1',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
         'function ip:weapon/squall_pop',
     ])
@@ -386,8 +415,9 @@ def endgame(dp):
     # A mob can only take a full hit every 10 ticks, so trident damage is banked on the mob and lands
     # in one hit as soon as it can be hurt again: rapid fire keeps its full damage. Runs as the mob.
     dp.fn('weapon/squall_bank', [
-        'scoreboard players set #d ip.t 70',
-        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 35',
+        'scoreboard players operation #d ip.t = #qd ip.t',
+        'execute if score #d ip.t matches ..0 run scoreboard players set #d ip.t 55',
+        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
@@ -416,7 +446,7 @@ def endgame(dp):
     dp.fn('weapon/poseidon', [
         'execute if predicate ip:sneak_key run return run function ip:weapon/wave',
         'execute if score @s ip.pcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.4 0.6',
-        'scoreboard players set @s ip.pcd 20',
+        'scoreboard players set @s ip.pcd 12',
         'scoreboard players operation #o ip.t = @s ip.pid',
         'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~-11 ~ run function ip:weapon/pbolt_spawn',
         'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~ ~ run function ip:weapon/pbolt_spawn',
@@ -473,7 +503,7 @@ def endgame(dp):
     # ---- Tidal Wave: a wall of water rolls 14 blocks forward, once per mob
     dp.fn('weapon/wave', [
         'execute if score @s ip.wcd matches 1.. run return run function ip:weapon/wave_wait',
-        'scoreboard players set @s ip.wcd 600',
+        'scoreboard players set @s ip.wcd 400',
         'scoreboard players operation #o ip.t = @s ip.pid',
         'execute rotated ~ 0 positioned ^ ^ ^1 run summon minecraft:marker ~ ~ ~ {Tags:["ip.wave","ip.new"]}',
         'execute rotated ~ 0 positioned ^ ^ ^1 as @e[type=minecraft:marker,tag=ip.wave,tag=ip.new] run tp @s ~ ~ ~ ~ ~',

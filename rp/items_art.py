@@ -706,6 +706,14 @@ def tempest():
     put(tr, [(7, 8), (8, 7)], '#FFE14D')
     put(tr, [(13, 1), (14, 2), (11, 1)], '#FFFFFF')
     T['squall_trident'] = tr
+    dr = gmap(vanilla('item/trident'), ramp('#1A1008', '#3B2614', '#6B4A2A', '#9C7A4E', '#C9B07A', '#EFE3BE'))
+    put(dr, [(7, 8), (8, 7)], '#4E9A3A')
+    put(dr, [(13, 1), (14, 2)], '#FFFFFF')
+    T['driftwood_trident'] = dr
+    cs = gmap(vanilla('item/trident'), ramp('#2A0812', '#6E1A33', '#B8324F', '#FF6F91', '#FFC2D1', '#FFFFFF'))
+    put(cs, [(7, 8), (8, 7)], '#FFE8EE')
+    put(cs, [(13, 1), (14, 2), (11, 1)], '#FFFFFF')
+    T['coral_trident'] = cs
 
 
 def tempest_layers():

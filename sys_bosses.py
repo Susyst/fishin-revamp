@@ -7,12 +7,12 @@ and everyone who hit the boss gets their own loot.
 import sys_vfx as V
 from core import js, t
 from sys_base import OBJECTIVES
-from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
+from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT, PROJ_PAL
 from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
 import sys_leviathan
 import sys_poseidon
 
-OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy', 'ip.spin': 'dummy'})
+OBJECTIVES.update({'ip.brg': 'dummy', 'ip.spw': 'dummy', 'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy', 'ip.spin': 'dummy'})
 SLOTS = 8
 
 payload(3, 'ip:boss/brinebeard/anchor_slam')
@@ -44,6 +44,21 @@ BOSSES = {
 
 
 
+# v0.4.3 bullet hell: on top of its own attacks, every boss keeps throwing fans of bolts at the
+# three nearest players (a charge sparkle and chime half a second before each fan) and keeps calling adds.
+# boss: (kind, model, speed, trail, damage x10, fan interval per phase, ring from phase, crew, add cap, palette)
+PRESS = {
+    'brinebeard': (5, 'ip:cannonball', 0.7, 'minecraft:flame', 25, (44, 32, 32), 9, ['boarding_pirate', 'boarding_pirate'], 4, 'blood'),
+    'matriarch': (6, 'ip:coral_shard', 0.65, 'minecraft:dust{color:[1.0,0.45,0.55],scale:1.2}', 30, (40, 30, 30), 1, ['coral_guard', 'coral_guard'], 4, 'reef'),
+    'siren_queen': (7, 'ip:siren_crystal', 0.75, 'minecraft:end_rod', 35, (36, 26, 26), 1, ['siren_thrall', 'siren_thrall'], 5, 'abyss'),
+    'leviathan': (8, 'ip:siren_crystal', 0.85, 'minecraft:electric_spark', 40, (32, 24, 24), 1, ['tempest_eel', 'tempest_eel'], 5, 'tempest'),
+    'poseidon': (9, 'ip:poseidon_bolt', 0.9, 'minecraft:dust{color:[1.0,0.85,0.3],scale:1.3}', 45, (30, 22, 16), 2, ['siren_thrall', 'tempest_eel', 'boarding_pirate'], 6, 'divine'),
+}
+for _b, _p in PRESS.items():
+    projectile(_p[0], _p[1], _p[2], 1.0, 40, _p[3], f'ip:boss/press/hit_{_b}')
+    PROJ_PAL[_p[0]] = _p[9]
+
+
 def as_minion(cmd):
     """Tag a creature summon as a boss minion (once)."""
     return cmd if '"ip.minion"' in cmd else cmd.replace('"ip.new"', '"ip.new","ip.minion"')
@@ -69,6 +84,7 @@ LANTERN = ('{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_m
 
 
 def build(dp):
+    pressure(dp)
     common(dp)
     brinebeard(dp)
     matriarch(dp)
@@ -79,6 +95,68 @@ def build(dp):
 
 
 # ====================================================================== shared boss logic
+def pressure(dp):
+    dp.fn('boss/press/tick', [f'execute if entity @s[tag=ip.b_{b}] run return run function ip:boss/press/{b}' for b in PRESS])
+    dp.fn('boss/press/charge', [
+        'playsound minecraft:block.beacon.activate hostile @a[distance=..40] ~ ~ ~ 0.7 1.9',
+        'particle minecraft:end_rod ~ ~1.6 ~ 0.7 0.7 0.7 0.06 14 force @a[distance=..48]',
+        'particle minecraft:electric_spark ~ ~1.6 ~ 0.5 0.5 0.5 0.1 8 force @a[distance=..48]',
+    ])
+    spots = ['^ ^ ^-4', '^4 ^ ^', '^-4 ^ ^']
+    for b, (k, model, speed, trail, dmg, iv, ring, crew, cap, pal) in PRESS.items():
+        F = f'ip:boss/press/{b}'
+        body = ['scoreboard players add @s ip.brg 1', 'scoreboard players add @s ip.spw 1']
+        for ph, n in enumerate(iv):
+            sel = str(ph) if ph < 2 else '2..'
+            body += [f'execute if score @s ip.phase matches {sel} if score @s ip.brg matches {n - 10} run function ip:boss/press/charge',
+                     f'execute if score @s ip.phase matches {sel} if score @s ip.brg matches {n}.. run function {F}_fire']
+        body += [f'execute if score @s ip.phase matches 0 if score @s ip.spw matches 360.. run function {F}_adds',
+                 f'execute if score @s ip.phase matches 1.. if score @s ip.spw matches 240.. run function {F}_adds']
+        dp.fn(f'boss/press/{b}', body)
+        aim = 'positioned ~ ~1.4 ~ as @a[distance=..30,gamemode=!spectator,gamemode=!creative,sort=nearest,limit=3]'
+        dp.fn(f'boss/press/{b}_fire', [
+            'scoreboard players set @s ip.brg 0',
+            'scoreboard players operation #u ip.t = @s ip.uid',
+            'playsound minecraft:item.trident.throw hostile @a[distance=..40] ~ ~ ~ 1.2 0.7',
+            f'execute if score @s ip.phase matches 0 {aim} run function {F}_fan3',
+            f'execute if score @s ip.phase matches 1.. {aim} run function {F}_fan5',
+            'execute store result score #r ip.t run random value 0..1',
+            f'execute if score @s ip.phase matches {ring}.. if score #r ip.t matches 1 positioned ~ ~1.4 ~ run function {F}_ring',
+        ])
+        dp.fn(f'{F[3:]}_fan3', [f'execute facing entity @s eyes rotated ~{a} ~ run function ip:fx/proj_spawn_{k}' for a in (-14, 0, 14)])
+        dp.fn(f'{F[3:]}_fan5', [f'execute facing entity @s eyes rotated ~{a} ~ run function ip:fx/proj_spawn_{k}' for a in (-22, -11, 0, 11, 22)])
+        dp.fn(f'{F[3:]}_ring', [f'execute rotated {a} 0 run function ip:fx/proj_spawn_{k}' for a in range(0, 360, 30)])
+        dp.fn(f'boss/press/hit_{b}', [f'execute as @a[distance=..1.4,gamemode=!spectator,gamemode=!creative] run function {F}_player'])
+        dp.fn(f'boss/press/{b}_player', [f'scoreboard players set #base ip.t {dmg}', 'function ip:util/sea_hit'])
+        adds = ['scoreboard players set @s ip.spw 0']
+        if b == 'poseidon':
+            adds.append('execute if entity @s[tag=ip.guard] run return 0')
+        adds += [
+            'scoreboard players operation #u ip.t = @s ip.uid',
+            'scoreboard players set #n ip.t 0',
+            'execute as @e[tag=ip.minion,distance=..64] if score @s ip.owner = #u ip.t run scoreboard players add #n ip.t 1',
+            f'execute if score #n ip.t matches {cap}.. run return 0',
+            f'title @a[distance=..40] actionbar {js([t("⚠ ", "red"), t("More enemies rise from the water!", "red")])}',
+            'playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..40] ~ ~ ~ 0.6 1.6',
+        ]
+        for i, cid in enumerate(crew):
+            adds.append(f'execute at @p[distance=..40,gamemode=!spectator,gamemode=!creative] rotated ~ 0 positioned {spots[i]} run function ip:boss/press/add_{cid}')
+        dp.fn(f'boss/press/{b}_adds', adds)
+    for cid in {c for p in PRESS.values() for c in p[7]}:
+        dp.fn(f'boss/press/add_{cid}', [
+            'execute unless block ~ ~ ~ #ip:passable run return 0',
+            'execute unless block ~ ~1 ~ #ip:passable run return 0',
+            as_minion(summon_cmd(cid)),
+            'execute as @e[tag=ip.new] at @s run function ip:creature/setup',
+            'scoreboard players operation @e[tag=ip.just] ip.owner = #u ip.t',
+            'effect give @e[tag=ip.just] minecraft:glowing 3 0 true',
+            'tag @e[tag=ip.just] remove ip.just',
+            'particle minecraft:bubble_column_up ~ ~ ~ 0.4 0.2 0.4 0.05 20 force @a[distance=..48]',
+            'particle minecraft:splash ~ ~0.5 ~ 0.4 0.3 0.4 0.1 24 force @a[distance=..48]',
+            'playsound minecraft:entity.drowned.ambient_water hostile @a ~ ~ ~ 1 0.8',
+        ])
+
+
 def common(dp):
     # boss bars are pre-made slots, so their ids can stay literal
     load = []
@@ -181,6 +259,7 @@ def common(dp):
         # v0.4.2: attacks come about 60% sooner
         'execute if score #t5 ip.var matches 0..2 if score @s ip.cd1 matches 2.. run scoreboard players remove @s ip.cd1 1',
         'function ip:boss/hp_track',
+        'function ip:boss/press/tick',
         'execute if score #t5 ip.var matches 0 run function ip:creature/ward',
         'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',
         'execute if entity @s[tag=ip.b_brinebeard] run return run function ip:boss/brinebeard/tick',

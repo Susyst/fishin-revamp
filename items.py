@@ -319,7 +319,7 @@ rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning
 
 
 # =============================================================== endgame weapons (Leviathan drops)
-def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon'):
+def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon', rarity='mythic'):
     dmg = round(dmg * 1.5)
     comps = {
         'minecraft:unbreakable': {},
@@ -334,22 +334,28 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
         comps['minecraft:attack_range'] = {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.3}
     comps.update(HIDE_GEAR)
     top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')), line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow'))]
-    Item(id, 'minecraft:carrot_on_a_stick', name, 'mythic', 'SWORD' if 'blink' in data.values() else 'TRIDENT',
+    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, 'SWORD' if 'blink' in data.values() else 'TRIDENT',
          stack=1, model=model, data=dict({'ew': data['ew']}), desc=desc, lore_stats_extra=top,
          ability=abil if isinstance(abil[0], list) else [abil], comps=comps)
 
 
+endgame_weapon('driftwood_trident', 'Driftwood Trident', 4, 1.4,
+               ability('Driftwood Toss', 'RIGHT CLICK', 'Throws a trident straight ahead', 'for 6 damage. Hold right click to', 'throw about 2 a second.', 'Bosses take half.'),
+               {'ew': 'drift'}, ['Whittled from a washed-up mast.'], rarity='uncommon')
+endgame_weapon('coral_trident', 'Coralspine Trident', 6, 1.4,
+               ability('Coral Volley', 'RIGHT CLICK', 'Throws a coral trident that bends', 'toward the nearest mob for 8', 'damage. Hold right click to', 'throw 5 every 2 seconds.', 'Bosses take half.'),
+               {'ew': 'cspine'}, ['Its prongs keep growing.'], rarity='epic')
 endgame_weapon('undertow', 'Undertow', 13, 1.6,
                ability('Rip Current', 'RIGHT CLICK', 'Ride a current 8 blocks forward.',
                        'Where you land, a wave bursts out:', '22 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
                        '0.6s cooldown. Bosses only take', 'half of the burst.'),
                {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'])
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
-               ability('Squall Volley', 'RIGHT CLICK', 'Throws a spectral trident that', 'curves into the nearest mob ahead', 'for 10 damage. Hold right click to', 'throw 5 a second. Bosses only', 'take half.'),
+               ability('Squall Volley', 'RIGHT CLICK', 'Throws twin spectral tridents that', 'curve into the nearest mob ahead', 'for 8 damage each. Hold right click', 'to throw 10 a second. Bosses only', 'take half.'),
                {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])
 endgame_weapon('poseidon_trident', 'Trident of Poseidon', 16, 1.4,
-               [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 21 damage, and', '12 to everything within 3 blocks.', '1 second cooldown.'),
-                ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 30, knocks', 'them back and Drenches them.', '30 second cooldown.', 'Bosses take half of both.')],
+               [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 21 damage, and', '12 to everything within 3 blocks.', '0.6s cooldown.'),
+                ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 30, knocks', 'them back and Drenches them.', '20 second cooldown.', 'Bosses take half of both.')],
                {'ew': 'poseidon'}, ['Poseidon\'s own trident, mended', 'with his Crest.'])
 
 # =============================================================== armor
