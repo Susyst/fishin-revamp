@@ -102,7 +102,7 @@ class Shots:
                  'forceload add -32 -32 48 48',
                  'fill -20 -61 -10 40 -61 40 minecraft:smooth_stone',
                  'fill -20 -60 -10 40 -50 40 minecraft:air',
-                 'fill 0 -63 20 30 -61 34 minecraft:water',
+                 'fill 0 -63 20 46 -61 34 minecraft:water',
                  f'gamemode spectator {NAME}', f'effect give {NAME} minecraft:night_vision infinite 0 true')
 
     def creatures(self):
@@ -145,7 +145,36 @@ class Shots:
                  'execute positioned 15 -62 27 run function ip:boss/spawn_for_tier')
         self.cam(15, -58.5, 20, 0, 18)
         self.snap('boss_matriarch', wait=3)
+        self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'scoreboard players set #hrod ip.t 3',
+                 'execute positioned 15 -61 27 run function ip:boss/spawn_for_tier')
+        self.cam(15, -58.5, 19.5, 0, 8)
+        self.snap('boss_siren_queen_spawn', wait=0.4)
+        self.snap('boss_siren_queen', wait=4)
         self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]')
+        self.key('F1')
+
+    def vfx(self):
+        # the effects library, frozen mid-air: bursts, a shockwave, a helix, a label, a pillar, then lashes
+        self.key('F1')
+        self.cam(10, -59, 4, 0, 10)
+        self.cmd('execute positioned 10 -59 10 run function ip:vfx/big/abyss',
+                 'execute positioned 10 -60 10 run function ip:vfx/shock/reef',
+                 'execute positioned 7 -60 10 run function ip:vfx/helix/gold',
+                 'execute positioned 13 -60 10 run function ip:vfx/label/chest3',
+                 'execute positioned 13 -59 10 run function ip:vfx/big/legendary')
+        self.snap('vfx_bursts', wait=0.35)
+        self.snap('vfx_bursts_later', wait=0.5)
+        self.cmd('execute positioned 10 -60 12 run function ip:vfx/pillar/tempest',
+                 'execute positioned 10 -60 12 run function ip:vfx/shock/tempest')
+        self.snap('vfx_pillar', wait=0.3)
+        self.cmd(f'gamemode survival {NAME}', f'tp {NAME} 10 -60 4 0 0')
+        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay'):
+            self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_{wid}')
+            self.snap(f'vfx_lash_{wid}', wait=0.25)
+            time.sleep(1.0)
+        self.cmd(f'execute as {NAME} at @s run function ip:weapon/chord')
+        self.snap('vfx_chord', wait=0.25)
+        self.cmd(f'gamemode spectator {NAME}')
         self.key('F1')
 
     def hud(self):
@@ -189,14 +218,15 @@ class Shots:
 
     def armour(self):
         self.cmd('kill @e[type=minecraft:armor_stand]')
-        for i, st in enumerate(('shoreline', 'reef')):
-            x = 8 + i * 2
-            self.cmd(f'summon minecraft:armor_stand {x} -60 6 {{Tags:["shot"],Rotation:[180f,0f],ShowArms:1b}}')
+        for i, st in enumerate(('shoreline', 'reef', 'abyssal')):
+            x = 7 + i * 2
+            # summon centres whole coordinates on the block, so the stand stands at x.5 z.5
+            self.cmd(f'summon minecraft:armor_stand {x}.5 -60 6.5 {{Tags:["shot","shot{i}"],Rotation:[180f,0f],ShowArms:1b}}')
             for part, slot in (('helmet', 'armor.head'), ('chestplate', 'armor.chest'), ('leggings', 'armor.legs'), ('boots', 'armor.feet')):
-                self.cmd(f'loot replace entity @e[type=minecraft:armor_stand,tag=shot,x={x},y=-60,z=6,distance=..0.6,limit=1] {slot} loot ip:items/{st}_{part}')
+                self.cmd(f'loot replace entity @e[type=minecraft:armor_stand,tag=shot{i},limit=1] {slot} loot ip:items/{st}_{part}')
         self.cmd(f'gamemode spectator {NAME}')
         self.key('F1')
-        self.cam(9, -58.6, 3, 0, 15)
+        self.cam(9.5, -58.6, 2.5, 0, 15)
         self.snap('armour_sets', wait=3)
         self.key('F1')
         self.cmd('kill @e[type=minecraft:armor_stand]')
@@ -243,7 +273,7 @@ def main(out):
         time.sleep(8)
         sh.stage()
         time.sleep(6)
-        for scene in (sh.creatures, sh.bosses, sh.hud, sh.items, sh.armour, sh.almanac):
+        for scene in (sh.creatures, sh.bosses, sh.vfx, sh.hud, sh.items, sh.armour, sh.almanac):
             try:
                 scene()
             except Exception as e:  # keep the other scenes

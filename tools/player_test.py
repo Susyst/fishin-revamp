@@ -408,9 +408,8 @@ class Tests:
             return
         self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
-        weapon = ('loot replace entity Angler weapon.mainhand loot ip:items/coral_lash' if tier == 2 else
-                  'loot replace entity Angler weapon.mainhand loot ip:items/ink_flay' if tier == 3 else
-                  'item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]')
+        # each fight uses the rod weapon of its tier, like a player at that point would
+        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_lash', 3: 'ink_flay'}[tier]
         self.cmd(weapon,
                  'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
                  'item replace entity Angler armor.legs with minecraft:diamond_leggings',
@@ -428,7 +427,8 @@ class Tests:
             self.cmd('tag Angler add pt.chase', 'tag Angler add pt.dry', 'player Angler use interval 22',
                      'player Angler attack interval 14')
         else:
-            self.cmd('tag Angler add pt.chase', 'player Angler attack interval 12')
+            # he walks up to the shore to fight: close in, lash and swing
+            self.cmd('tag Angler add pt.chase', 'player Angler use interval 22', 'player Angler attack interval 12')
         deaths0 = self.score('Angler', 'pt.deaths') or 0
         dead = False
         start = time.time()
@@ -440,14 +440,18 @@ class Tests:
             if int(time.time() - start) % 30 < 2:
                 bhp = self.s.count(f'data get entity @e[tag=ip.boss,tag=ip.b_{bid},limit=1] Health')
                 ph = self.s.count(f'scoreboard players get @e[tag=ip.boss,tag=ip.b_{bid},limit=1] ip.phase')
-                print(f'[PT] info {bid} health {bhp}, phase {ph}, t={int(time.time() - start)}s', flush=True)
+                where = []
+                for i in range(3):
+                    a = self.s.count(f'data get entity Angler Pos[{i}] 10')
+                    b = self.s.count(f'data get entity @e[tag=ip.boss,tag=ip.b_{bid},limit=1] Pos[{i}] 10')
+                    where.append(None if a is None or b is None else round((b - a) / 10, 1))
+                print(f'[PT] info {bid} health {bhp}, phase {ph}, boss offset from bot {where}, t={int(time.time() - start)}s', flush=True)
             if not self.q('if entity @a[name=Angler]'):
                 print('[PT] info the bot died in the boss fight, respawning it', flush=True)
                 self.spawn_bot('Angler', DOCK_X, Z)
-                self.cmd('item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]',
-                         'effect give Angler minecraft:resistance infinite 1 true',
+                self.cmd(weapon, 'effect give Angler minecraft:resistance infinite 1 true',
                          'effect give Angler minecraft:regeneration infinite 1 true',
-                         'tag Angler add pt.chase', 'player Angler attack interval 12')
+                         'tag Angler add pt.chase', 'player Angler use interval 22', 'player Angler attack interval 12')
             time.sleep(2)
         self.cmd('player Angler stop', 'tag Angler remove pt.chase', 'tag Angler remove pt.dry')
         self.check(f'boss {bid}: the bot beats it within 5 minutes', dead, f'{int(time.time() - start)}s')

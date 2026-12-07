@@ -1,4 +1,5 @@
 """Rod weapons: right click fires a particle lash that hits every mob along its line."""
+import sys_vfx as V
 from core import js, t, sel
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
@@ -8,6 +9,7 @@ LASHES = {
     'coral_lash': (3, 90, 20, 24, '[1.0,0.45,0.60]', 'minecraft:wax_on'),
     'ink_flay': (4, 100, 20, 26, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
 }
+LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink'}
 SOUNDS = {1: ('minecraft:entity.fishing_bobber.throw', '0.6'), 2: ('minecraft:entity.player.splash.high_speed', '1.4'),
           3: ('minecraft:block.amethyst_block.hit', '0.8'), 4: ('minecraft:entity.glow_squid.squirt', '0.7')}
 
@@ -59,8 +61,14 @@ def build(dp):
         ])
     ray = ['scoreboard players remove #range ip.t 1']
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
-        ray.append(f'execute if score #lt ip.t matches {lt} run particle minecraft:dust{{color:{col},scale:1.1}} ~ ~ ~ 0.03 0.03 0.03 0 3 force @a[distance=..48]')
+        c = V.PAL[LASH_PAL[lt]]
+        # a bright core that cools to the lash colour, a soft halo, and a glint every third step
+        ray.append(f'execute if score #lt ip.t matches {lt} run particle {V.dct(c["core"], c["main"], 1.15)} ~ ~ ~ 0.02 0.02 0.02 0 2 force @a[distance=..48]')
+        ray.append(f'execute if score #lt ip.t matches {lt} run particle {V.dust(c["deep"], 1.9)} ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]')
         ray.append(f'execute if score #lt ip.t matches {lt} if score #range ip.t matches ..20 run particle {acc} ^ ^ ^0.25 0.02 0.02 0.02 0 1 force @a[distance=..48]')
+    ray.append('scoreboard players operation #glint ip.t = #range ip.t')
+    ray.append('scoreboard players operation #glint ip.t %= #3 ip.var')
+    ray.append('execute if score #glint ip.t matches 0 run particle minecraft:end_rod ~ ~ ~ 0.02 0.02 0.02 0.01 1 force @a[distance=..48]')
     ray += [
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,tag=!ip.lashed] at @s run function ip:weapon/hit',
         'execute unless block ~ ~ ~ #ip:passable run return run function ip:weapon/tip',
@@ -71,6 +79,8 @@ def build(dp):
     tip = []
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
         tip.append(f'execute if score #lt ip.t matches {lt} run particle minecraft:dust{{color:{col},scale:1.6}} ~ ~ ~ 0.2 0.2 0.2 0 10 force @a[distance=..48]')
+    for lt, pal in LASH_PAL.items():
+        tip.append(f'execute if score #lt ip.t matches {lt} run function ip:vfx/burst/{pal}')
     tip += ['particle minecraft:crit ~ ~ ~ 0.1 0.1 0.1 0.2 6 force @a[distance=..48]',
             'execute if score #lt ip.t matches 2 run particle minecraft:splash ~ ~ ~ 0.3 0.3 0.3 0.2 15 force @a[distance=..48]',
             'execute if score #lt ip.t matches 4 run function ip:weapon/ink_burst']
@@ -85,7 +95,7 @@ def build(dp):
         'execute if score #lt ip.t matches 2 run function ip:weapon/brine_hit',
         'execute if score #lt ip.t matches 3 if score #hits ip.t matches 1 run function ip:weapon/coral_chain',
         'particle minecraft:damage_indicator ~ ~1 ~ 0.2 0.3 0.2 0.1 3 force @a[distance=..32]',
-    ])
+    ] + [f'execute if score #lt ip.t matches {lt} positioned ~ ~1 ~ run function ip:vfx/burst/{pal}' for lt, pal in LASH_PAL.items()])
     # #d = damage x10 before bonuses; deals it from the player tagged ip.atk
     dp.fn('weapon/apply', [
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
@@ -122,8 +132,10 @@ def build(dp):
     ])
     # Ink Flay: an ink cloud where the lash ends (slows and weakens mobs inside, not players)
     dp.fn('weapon/ink_burst', [
-        'particle minecraft:squid_ink ~ ~ ~ 1.2 0.6 1.2 0.02 50 force @a[distance=..48]',
-        'particle minecraft:glow ~ ~ ~ 1 0.5 1 0.05 12 force @a[distance=..48]',
+        'particle minecraft:squid_ink ~ ~ ~ 1.2 0.6 1.2 0.02 40 force @a[distance=..48]',
+        f'particle {V.dust(0x1E0F3A, 3.0)} ~ ~ ~ 1.1 0.5 1.1 0 14 force @a[distance=..48]',
+        f'particle {V.spell(0x8A4EE0, 1.0)} ~ ~ ~ 1.0 0.5 1.0 0 14 force @a[distance=..48]',
+        'particle minecraft:glow ~ ~ ~ 1 0.5 1 0.05 10 force @a[distance=..48]',
         'playsound minecraft:entity.glow_squid.squirt player @a ~ ~ ~ 1 0.6',
         'execute as @e[type=#ip:drenchable,distance=..2.8] run function ip:weapon/ink_mob',
     ])
@@ -151,7 +163,9 @@ def build(dp):
     ])
     dp.fn('weapon/chord_ring', [
         '$particle minecraft:note ~ ~ ~ $(r) 0.3 $(r) 1 6 force @a[distance=..48]',
-        '$particle minecraft:dust{color:[0.75,0.55,1.0],scale:1.2} ~ ~ ~ $(r) 0.4 $(r) 0 12 force @a[distance=..48]',
+        f'$particle {V.dct(0xFFFFFF, 0xE0C4FF, 1.3)} ~ ~ ~ $(r) 0.35 $(r) 0 12 force @a[distance=..48]',
+        f'$particle {V.spell(0x8FF2F5, 0.6)} ~ ~ ~ $(r) 0.3 $(r) 0 6 force @a[distance=..48]',
+        '$particle minecraft:end_rod ~ ~ ~ $(r) 0.2 $(r) 0.02 3 force @a[distance=..48]',
         '$execute as @e[type=#ip:drenchable,distance=..$(r),tag=!ip.lashed] at @s run function ip:weapon/chord_hit',
     ])
     dp.fn('weapon/chord_hit', [
@@ -161,6 +175,7 @@ def build(dp):
         'function ip:weapon/apply',
         'execute unless entity @s[tag=ip.boss] run function ip:weapon/push',
         'particle minecraft:note ~ ~1.5 ~ 0.2 0.2 0.2 1 2 force @a[distance=..32]',
+        'execute positioned ~ ~1 ~ run function ip:vfx/burst/chord',
     ])
     dp.fn('weapon/push', [
         'execute store result score #x ip.t run data get entity @s Pos[0] 100',
@@ -179,6 +194,7 @@ def build(dp):
         'execute if score #heal ip.t matches 1.. run effect give @s minecraft:regeneration 2 3 true',
         'execute if score #heal ip.t matches 3.. run effect give @s minecraft:instant_health 1 0 true',
         'particle minecraft:heart ~ ~2 ~ 0.3 0.2 0.3 0 2 force @a[distance=..32]',
+        'function ip:vfx/helix/heal',
     ])
     dp.fn('weapon/coral_chain', [
         'execute as @e[type=#ip:drenchable,distance=..5,tag=!ip.lashed,sort=nearest,limit=3] run function ip:weapon/chain_hit',
@@ -194,7 +210,7 @@ def build(dp):
     ])
     dp.fn('weapon/chain_line', [
         'scoreboard players remove #steps ip.t 1',
-        'particle minecraft:dust{color:[1.0,0.45,0.60],scale:0.9} ~ ~ ~ 0 0 0 0 1 force @a[distance=..48]',
+        f'particle {V.dct(0xFFE8EE, 0xFF6F91, 1.0)} ~ ~ ~ 0 0 0 0 1 force @a[distance=..48]',
         'particle minecraft:electric_spark ~ ~ ~ 0 0 0 0 1 force @a[distance=..48]',
         'execute if score #steps ip.t matches ..0 run return 0',
         'execute if entity @s[distance=..1.4] run return 0',

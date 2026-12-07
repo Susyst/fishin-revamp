@@ -83,6 +83,10 @@ class Item:
         if self.glint is not None:
             c['minecraft:enchantment_glint_override'] = self.glint
         c.update(self.comps)
+        # our gear carries hidden custom enchantments; the vanilla purple shimmer would wash out
+        # the custom textures (a driftwood rod looked violet in game), so it only shimmers on request
+        if 'minecraft:enchantments' in c and 'minecraft:enchantment_glint_override' not in c:
+            c['minecraft:enchantment_glint_override'] = False
         return c
 
 

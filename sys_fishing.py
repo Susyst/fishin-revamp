@@ -1,6 +1,7 @@
 """Fishing: hook outcomes, catches, Tide, treasure chests, the Struggle and the HUD."""
 import json
 import os
+import sys_vfx as V
 from core import NS, js, t, snbt, score_cond
 from items import ITEMS
 
@@ -143,6 +144,7 @@ def bite(dp):
         'execute as @e[type=minecraft:text_display,tag=ip.new,tag=ip.bite,distance=..2] run function ip:fish/bite_style',
         'particle minecraft:splash ~ ~0.15 ~ 0.3 0.05 0.3 0 30',
         'particle minecraft:bubble_pop ~ ~0.15 ~ 0.3 0.05 0.3 0.03 12',
+    ] + V.vel_ring('minecraft:end_rod', 10, 0.12, r=0.3, y=0.15) + [
         'execute on origin at @s run function ip:fish/bite_owner',
     ])
     st = ['tag @s remove ip.new', 'scoreboard players set @s ip.age 0']
@@ -235,10 +237,21 @@ def catch(dp):
         'execute if score #out ip.t matches 1 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:creature/spawn_roll',
         'function ip:creature/clear_just',
         'execute if score #out ip.t matches 2..4 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:struggle/start',
+        'execute if score #out ip.t matches 0 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run particle minecraft:end_rod ~ ~0.3 ~ 0.2 0.2 0.2 0.05 5 force @a[distance=..32]',
+        'execute if score #out ip.t matches 5 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest1',
+        'execute if score #out ip.t matches 6 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest2',
+        'execute if score #out ip.t matches 7 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest3',
         'execute if score #out ip.t matches 5 run function ip:fish/msg_chest1',
         'execute if score #out ip.t matches 6 run function ip:fish/msg_chest2',
         'execute if score #out ip.t matches 7 run function ip:fish/msg_chest3',
     ])
+    dp.fn('fish/fx_chest1', ['function ip:vfx/burst/uncommon',
+                             V.label('chest1', V.grad('✦ Sea Chest ✦', 0xE6FFE6, 0x55FF55, bold=True))])
+    dp.fn('fish/fx_chest2', ['function ip:vfx/big/rare', 'function ip:vfx/shock/rare',
+                             V.label('chest2', V.grad('✦ Great Sea Chest ✦', 0xDDE6FF, 0x5A7CFF, bold=True))])
+    dp.fn('fish/fx_chest3', ['function ip:vfx/pillar/legendary', 'function ip:vfx/big/legendary',
+                             'function ip:vfx/shock/legendary', 'function ip:vfx/helix/legendary',
+                             V.label('chest3', V.grad('✦ WILL OF THE OCEAN ✦', 0xFFF3B0, 0xFF8A1F, bold=True))])
     dp.fn('fish/msg_chest1', [
         f'tellraw @s {js([t("✦ ", "green"), t("You fished up a ", "gray"), t("Sea Chest", "green"), t("!", "gray")])}',
         'playsound minecraft:entity.experience_orb.pickup player @s ~ ~ ~ 0.8 0.8',
@@ -250,7 +263,7 @@ def catch(dp):
     dp.fn('fish/msg_chest3', [
         f'tellraw @a {js([t("✦ ", "gold"), {"selector": "@s", "color": "yellow"}, t(" fished up a ", "gray"), t("WILL OF THE OCEAN", "gold", bold=True), t("!", "gray")])}',
         'playsound minecraft:ui.toast.challenge_complete player @a ~ ~ ~ 0.6 1.2',
-        f'title @s subtitle {js(t("Will of the Ocean!", "gold", bold=True))}',
+        f'title @s subtitle {js(V.grad("Will of the Ocean!", 0xFFF3B0, 0xFF8A1F, bold=True))}',
         f'title @s title {js(t(""))}',
     ])
 
@@ -284,7 +297,9 @@ def tide(dp):
     dp.fn('tide/full', [
         'title @s times 5 40 15',
         f'title @s subtitle {js(t("Your next catch is the boss.", "aqua"))}',
-        f'title @s title {js(t("FULL TIDE", "gold", bold=True))}',
+        f'title @s title {js(V.grad("FULL TIDE", 0x9FF5FF, 0x2E7BFF, bold=True))}',
+        'function ip:vfx/helix/brine',
+        'function ip:vfx/shock/brine',
         'playsound minecraft:block.conduit.activate player @s ~ ~ ~ 1 0.8',
         'playsound minecraft:ambient.underwater.loop.additions.ultra_rare player @s ~ ~ ~ 1 1',
     ])
@@ -354,9 +369,14 @@ def hud(dp):
     tide = [chr(TIDE_GLYPH0 + i) for i in range(51)]
     stages = []
     for lo, name, col in STAGES:
-        d = {'text': name, 'color': col}
-        if lo >= 750:
-            d['bold'] = True
+        if lo >= 1000:
+            d = V.grad(name, 0xFFF3B0, 0xFF8A1F, bold=True)
+        elif lo >= 750:
+            d = V.grad(name, 0x9FF5FF, 0x2E9C9C, bold=True)
+        elif lo >= 500:
+            d = V.grad(name, 0x9FC8FF, 0x4A6CFF)
+        else:
+            d = {'text': name, 'color': col}
         stages.append(d)
     mv = [move(i) for i in range(0, 101)]          # +i
     bk = [move(-i) for i in range(0, 101)]         # -i
@@ -409,7 +429,7 @@ def hud(dp):
         'function ip:hud/tide_show with storage ip:tmp hudo',
     ])
     dp.fn('hud/tide_show', [
-        '$title @s actionbar [{"text":"$(g)","font":"ip:hud","color":"white","shadow_color":0},{"text":" "},$(s),'
+        '$title @s actionbar [{"text":""},{"text":"$(g)","font":"ip:hud","color":"white","shadow_color":0},{"text":" "},$(s),'
         '{"text":"  $(p)%","color":"gray"},$(x)]',
     ])
     # ---- struggle bar
@@ -456,7 +476,7 @@ def hud(dp):
     back103 = move(-103)
     fwd103 = move(103)
     dp.fn('hud/struggle_show', [
-        '$title @s actionbar [{"text":"' + SG_FRAME + back103 + '$(a)$(z)$(b)","font":"ip:hud","color":"white","shadow_color":0},'
+        '$title @s actionbar [{"text":""},{"text":"' + SG_FRAME + back103 + '$(a)$(z)$(b)","font":"ip:hud","color":"white","shadow_color":0},'
         '{"text":"$(m)","font":"ip:hud","color":"$(c)","shadow_color":0},'
         '{"text":"' + move(-2) + SG_PFRAME + back103 + '$(p)' + move(-0) + fwd103 + '","font":"ip:hud","color":"white","shadow_color":0}]',
     ])
@@ -613,8 +633,12 @@ def struggle(dp):
         'execute as @a[tag=ip.me] run scoreboard players remove @s ip.tide 50',
         'execute as @a[tag=ip.me] if score @s ip.tide matches ..-1 run scoreboard players set @s ip.tide 0',
         'particle minecraft:splash ~ ~0.3 ~ 0.6 0.2 0.6 0.1 40 force @a[distance=..48]',
+        'particle minecraft:poof ~ ~0.4 ~ 0.4 0.2 0.4 0.03 12 force @a[distance=..48]',
+        V.label('escaped', [t('It got away...', 'gray', italic=True)]),
     ])
     dp.fn('struggle/trophy', [
+        'function ip:vfx/big/legendary', 'function ip:vfx/helix/gold', 'function ip:vfx/shock/gold',
+        V.label('trophy', V.grad('✦ TROPHY CATCH ✦', 0xFFF3B0, 0xFFA21F, bold=True)),
         'execute as @a[tag=ip.me] run loot give @s loot ip:items/trophy_fish',
         'execute as @a[tag=ip.me] run loot give @s loot ip:fishing/trophy_bonus',
         'execute as @a[tag=ip.me] run scoreboard players set #g ip.t 100',
@@ -668,6 +692,10 @@ def chests(dp):
         'execute if score @s ip.age matches ..24 run particle minecraft:end_rod ~ ~0.2 ~ 0.3 0.3 0.3 0.02 2 force @a[distance=..32]',
         'execute if score @s ip.tier matches 2.. if score @s ip.age matches ..24 run particle minecraft:glow ~ ~0.2 ~ 0.4 0.4 0.4 0.02 2 force @a[distance=..32]',
         'execute if score @s ip.tier matches 3 if score @s ip.age matches ..24 run particle minecraft:totem_of_undying ~ ~0.2 ~ 0.4 0.4 0.4 0.15 3 force @a[distance=..32]',
+        'execute if score @s ip.age matches 1 if score @s ip.tier matches 1 run function ip:vfx/helix/uncommon',
+        'execute if score @s ip.age matches 1 if score @s ip.tier matches 2 run function ip:vfx/helix/rare',
+        'execute if score @s ip.age matches 1 if score @s ip.tier matches 3 run function ip:vfx/helix/legendary',
+        'execute if score @s ip.age matches 12 if score @s ip.tier matches 3 run function ip:vfx/charge/legendary',
         'execute if score @s ip.age matches 8 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 0.9',
         'execute if score @s ip.age matches 16 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 1.2',
         'execute if score @s ip.age matches 24 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 1.6',
@@ -677,6 +705,10 @@ def chests(dp):
         'scoreboard players operation #o ip.t = @s ip.owner',
         'playsound minecraft:block.chest.open player @a ~ ~ ~ 1 1',
         'particle minecraft:poof ~ ~0.2 ~ 0.3 0.3 0.3 0.05 20 force @a[distance=..32]',
+        'execute if score @s ip.tier matches 1 run function ip:vfx/burst/uncommon',
+        'execute if score @s ip.tier matches 2 run function ip:vfx/big/rare',
+        'execute if score @s ip.tier matches 3 run function ip:vfx/big/legendary',
+        'execute if score @s ip.tier matches 3 run function ip:vfx/shock/legendary',
         'execute if score @s ip.tier matches 1 run particle minecraft:happy_villager ~ ~0.2 ~ 0.5 0.5 0.5 0.1 20 force @a[distance=..32]',
         'execute if score @s ip.tier matches 2 run particle minecraft:firework ~ ~0.2 ~ 0.2 0.2 0.2 0.15 40 force @a[distance=..32]',
         'execute if score @s ip.tier matches 2 run playsound minecraft:entity.player.levelup player @a ~ ~ ~ 0.8 1.3',

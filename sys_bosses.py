@@ -4,6 +4,7 @@ Rules for every boss: each attack is announced on screen and telegraphed on the 
 phases change at set health and show on the boss bar, big attacks leave an Opening (double damage),
 and everyone who hit the boss gets their own loot.
 """
+import sys_vfx as V
 from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
@@ -44,7 +45,7 @@ def as_minion(cmd):
 def announce(who, what, color='gold'):
     sub = js([t(who, 'red'), t(' uses ', 'gray'), t(what, color, bold=True)])
     return ['title @a[distance=..40] times 0 30 10', f'title @a[distance=..40] subtitle {sub}',
-            'title @a[distance=..40] title ""']
+            'title @a[distance=..40] title ""', 'function ip:vfx/boss_charge']
 
 
 def shout(text_json):
@@ -112,6 +113,7 @@ def common(dp):
         'execute if score @s ip.bslot matches 1.. run function ip:boss/bar_init',
         'particle minecraft:splash ~ ~1 ~ 1.5 0.5 1.5 0.2 150 force @a[distance=..64]',
         'particle minecraft:bubble_column_up ~ ~ ~ 1 0.5 1 0.1 80 force @a[distance=..64]',
+        'function ip:vfx/boss_spawn',
         'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1.5 0.7',
         'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 2 0.5',
     ])
@@ -149,6 +151,17 @@ def common(dp):
         f'execute unless entity @e[tag=ip.boss,scores={{ip.bslot={n}}}] run bossbar set ip:boss{n} visible false'
         for n in range(1, SLOTS + 1)])
 
+    # ---------------------------------------------------------------- effects in each boss's colours
+    for fx, what in (('boss_spawn', ['pillar', 'shock', 'big']), ('boss_charge', ['charge']), ('boss_big', ['big', 'shock']),
+                     ('boss_burst', ['burst']), ('boss_phase2', ['big', 'shock', 'charge', 'helix'])):
+        lines = []
+        for bid in BOSSES:
+            pal = V.BOSS_PAL[bid]
+            for w in what:
+                at = 'positioned ~ ~1.4 ~ ' if w in ('big', 'burst') and fx != 'boss_burst' else ''
+                lines.append(f'execute if entity @s[tag=ip.b_{bid}] {at}run function ip:vfx/{w}/{pal}')
+        dp.fn(f'vfx/{fx}', lines)
+
     # ---------------------------------------------------------------- per tick
     dp.fn('boss/tick', [
         'execute if entity @s[tag=ip.dying] run return run function ip:boss/dying',
@@ -166,14 +179,17 @@ def common(dp):
     dp.fn('boss/intro', [
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
         'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
+        'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
+        'execute if score @s ip.age matches 32 run function ip:vfx/boss_charge',
         'execute if score @s ip.age matches 50.. run function ip:boss/intro_end',
     ])
     titles = []
     for bid, b in BOSSES.items():
         titles += [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["title"], "gray", italic=True))}',
-                   f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] title {js(t(b["name"].upper(), "red", bold=True))}']
+                   f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] title {js(V.grad(b["name"].upper(), V.PAL[V.BOSS_PAL[bid]]["core"], V.PAL[V.BOSS_PAL[bid]]["main"], bold=True))}']
     dp.fn('boss/intro_title', ['title @a[distance=..48] times 10 50 15'] + titles)
     dp.fn('boss/intro_end', [
+        'function ip:vfx/boss_big',
         'tag @s remove ip.intro',
         'data modify entity @s NoAI set value 0b',
         'data modify entity @s Invulnerable set value 0b',
@@ -200,11 +216,13 @@ def common(dp):
         'execute if score #h ip.t matches ..9 run scoreboard players set #h ip.t 10',
         'execute store result entity @s Health float 0.1 run scoreboard players get #h ip.t',
         'particle minecraft:enchanted_hit ~ ~1.5 ~ 0.5 0.6 0.5 0.4 25 force @a[distance=..32]',
+        'execute positioned ~ ~1.5 ~ run function ip:vfx/burst/gold',
         'playsound minecraft:entity.player.attack.crit hostile @a ~ ~ ~ 1 0.7',
     ])
     pc = []
     for bid, b in BOSSES.items():
         lim = b['hp'] * b['phase2'] // 10   # health x10 at the phase line
+        pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:vfx/boss_phase2')
         pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:boss/{bid}/phase2')
     dp.fn('boss/phase_check', pc)
 
@@ -220,7 +238,8 @@ def common(dp):
         'title @a[distance=..48] times 5 50 15',
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["name"] + " has been defeated!", "gold"))}'
          for bid, b in BOSSES.items()] + [
-        f'title @a[distance=..48] title {js(t("VICTORY", "gold", bold=True))}',
+        f'title @a[distance=..48] title {js(V.grad("VICTORY", 0xFFF3B0, 0xFFA21F, bold=True))}',
+        'function ip:vfx/boss_big',
         'playsound minecraft:ui.toast.challenge_complete hostile @a[distance=..64] ~ ~ ~ 1 1',
         'playsound minecraft:entity.elder_guardian.death hostile @a ~ ~ ~ 1.5 0.8',
     ])
@@ -242,6 +261,10 @@ def common(dp):
         'execute if entity @s[tag=ip.b_brinebeard] run particle minecraft:large_smoke ~ ~1.5 ~ 0.4 0.6 0.4 0.02 4 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_matriarch] run particle minecraft:dust{color:[1.0,0.45,0.55],scale:2.0} ~ ~1.5 ~ 1 1 1 0 8 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_siren_queen] run particle minecraft:note ~ ~2.5 ~ 0.8 0.5 0.8 1 2 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run function ip:vfx/boss_burst',
+        'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run function ip:vfx/boss_burst',
+        'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run function ip:vfx/boss_burst',
+        'execute if score @s ip.cd3 matches 30 positioned ~-0.3 ~2.4 ~0.6 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 10 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.8',
         'execute if score @s ip.cd3 matches 25 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.6',
         'tp @s ~ ~-0.02 ~',
@@ -249,7 +272,8 @@ def common(dp):
     ])
     finish = ['scoreboard players operation #u ip.t = @s ip.uid',
               'particle minecraft:explosion_emitter ~ ~1 ~ 0 0 0 0 1 force @a[distance=..64]',
-              'particle minecraft:totem_of_undying ~ ~1 ~ 1 1 1 0.5 120 force @a[distance=..64]']
+              'particle minecraft:totem_of_undying ~ ~1 ~ 1 1 1 0.5 120 force @a[distance=..64]',
+              'function ip:vfx/boss_spawn', 'function ip:vfx/helix/gold']
     for bid in BOSSES:
         finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
     finish += ['execute on passengers run kill @s', 'function ip:creature/silent_kill']

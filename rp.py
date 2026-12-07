@@ -172,6 +172,8 @@ def hud_font(rp):
     rp.png('assets/ip/textures/font/struggle_fill.png', pfill)
     providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_fill.png', 'ascent': 6, 'height': PH,
                       'chars': [''.join(F.SG_FILL[n] for n in sizes)]})
+    # anything else written in this font falls back to the normal letters instead of boxes
+    providers.append({'type': 'reference', 'id': 'minecraft:include/default'})
     rp.json('assets/ip/font/hud.json', {'providers': providers})
 
 

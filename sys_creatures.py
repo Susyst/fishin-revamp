@@ -1,4 +1,5 @@
 """Sea creatures: spawning from catches, names with health, abilities with readable warnings, drops."""
+import sys_vfx as V
 from core import NS, js, t, snbt
 import sys_fx
 from sys_fx import payload, projectile
@@ -213,6 +214,16 @@ def build(dp):
             body += [f'tellraw @a[tag=ip.me] {js([t("⚓ ", "dark_aqua"), t(msg, "aqua")])}']
         body += ['playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 1 0.8',
                  'particle minecraft:splash ~ ~0.5 ~ 0.5 0.3 0.5 0.1 40 force @a[distance=..48]']
+        # it breaks the surface in a ring of its tier's light, with its name rising above
+        pal = 'epic' if rare else V.TIER_PAL.get(C[cid]['tier'], 'shore')
+        pc = V.PAL[pal]
+        if rare:
+            comp = V.grad('★ ' + C[cid]['name'].upper() + ' ★', 0xFFD36B, 0xFF6FD8, bold=True)
+            body += [f'function ip:vfx/pillar/{pal}', f'function ip:vfx/shock/{pal}', f'function ip:vfx/big/{pal}']
+        else:
+            comp = V.grad(C[cid]['name'], pc['core'], pc['main'], bold=True)
+            body += [f'function ip:vfx/shock/{pal}', f'execute positioned ~ ~0.6 ~ run function ip:vfx/burst/{pal}']
+        body.append(V.label(f'sc_{fid}', comp))
         dp.fn(f'creature/spawn/{fid}', body)
 
     spawn_fn('sea_walker', 'sea_walker', ['~ ~ ~'], 'A Sea Walker surfaced!')

@@ -118,8 +118,13 @@ def main(root):
         if pr['type'] == 'bitmap':
             for r in pr['chars']:
                 chars |= set(r)
-        else:
+        elif pr['type'] == 'space':
             chars |= set(pr['advances'])
+        elif pr['type'] == 'reference':
+            if pr['id'] != 'minecraft:include/default':
+                errs.append(f'unexpected font reference {pr["id"]}')
+        else:
+            errs.append(f'unknown font provider {pr["type"]}')
     used = set(c for c in dpt if 0xE000 <= ord(c) <= 0xF8FF)
     for c in used - chars:
         errs.append(f'private-use char U+{ord(c):04X} used in the datapack but not in ip:hud')

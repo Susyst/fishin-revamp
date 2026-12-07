@@ -1,0 +1,269 @@
+"""Visual effects: layered, glowing particle work.
+
+Every effect is built from a palette (core = the bright centre, main = the signature colour,
+deep = the soft outer halo, acc = an accent), layered the same way so the whole pack shares one
+look:  a bright colour-shifting core, a big soft halo behind it, coloured spell sparks, and white
+glowing sparks flung outward in a ring.  Bigger moments add a coloured flash, an expanding
+shockwave ring on the ground, a rising double helix, or streaks of light pulled into a point.
+
+One-shot effects are plain functions (vfx/burst/<pal>, vfx/big/<pal>, vfx/pillar/<pal>,
+vfx/charge/<pal>).  Animated ones summon a marker tagged ip.vfx that runs for a few ticks
+(vfx/shock/<pal>, vfx/helix/<pal>) and floating text labels (vfx/label/<key>) rise and fade.
+They never carry the ip.fx tag, so boss and test cleanups that look for attacks ignore them.
+"""
+import math
+from core import js, t
+from sys_base import OBJECTIVES
+
+OBJECTIVES.update({'ip.vk': 'dummy', 'ip.va': 'dummy', 'ip.vp': 'dummy'})
+
+F = ' force @a[distance=..48]'
+
+PAL = {
+    'shore': dict(core=0xE8FBFF, main=0x5FD6C9, deep=0x1E8A7A, acc=0xC9F7EC),
+    'kelp': dict(core=0xF2FFD0, main=0x7CC24A, deep=0x24561B, acc=0xB6F07A),
+    'brine': dict(core=0xFFFFFF, main=0x8FD0FF, deep=0x2E5A86, acc=0xDDF3FF),
+    'reef': dict(core=0xFFE8EE, main=0xFF6F91, deep=0xB8324F, acc=0xFFD36B),
+    'abyss': dict(core=0xF4E2FF, main=0xB26BFF, deep=0x4A1F8C, acc=0x5EF2E0),
+    'ink': dict(core=0xE6D2FF, main=0x8A4EE0, deep=0x1E0F3A, acc=0x5EF2E0),
+    'chord': dict(core=0xFFFFFF, main=0xE0C4FF, deep=0x7A56B0, acc=0x8FF2F5),
+    'gold': dict(core=0xFFFBE0, main=0xFFC83D, deep=0xB8780B, acc=0xFFFFFF),
+    'tempest': dict(core=0xFFFFFF, main=0x7FB2FF, deep=0x2A3F9E, acc=0xFFE14D),
+    'heal': dict(core=0xF0FFF4, main=0x6CF2A0, deep=0x1F8A4E, acc=0xFFFFFF),
+    'blood': dict(core=0xFFE0D8, main=0xFF4A3D, deep=0x8A1010, acc=0xFFB347),
+    # catch rarities
+    'common': dict(core=0xFFFFFF, main=0xD8E4EE, deep=0x7A8C9C, acc=0xFFFFFF),
+    'uncommon': dict(core=0xF0FFF0, main=0x6CF26C, deep=0x1F8A2E, acc=0xFFFFFF),
+    'rare': dict(core=0xF0F4FF, main=0x6A8CFF, deep=0x2A3AB8, acc=0x8FF2F5),
+    'epic': dict(core=0xFAEBFF, main=0xC46BFF, deep=0x6A1F9E, acc=0xFF8FE0),
+    'legendary': dict(core=0xFFFBE0, main=0xFFB52E, deep=0xB8600B, acc=0xFFFFFF),
+}
+PAL_ID = {name: i + 1 for i, name in enumerate(PAL)}
+TIER_PAL = {'t1': 'shore', 't1s': 'shore', 't2': 'reef', 't3': 'abyss', 't4': 'tempest',
+            'rare': 'epic', 'minion': 'blood'}
+BOSS_PAL = {'brinebeard': 'gold', 'matriarch': 'reef', 'siren_queen': 'abyss', 'leviathan': 'tempest'}
+
+LABELS = {}          # key -> text component (filled by other modules through label())
+
+
+# ---------------------------------------------------------------- particle strings
+def rgb(c):
+    return '[%.2f,%.2f,%.2f]' % (((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
+
+
+def rgba(c, a=1.0):
+    return '[%.2f,%.2f,%.2f,%.2f]' % (((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, a)
+
+
+def dust(c, s):
+    return f'minecraft:dust{{color:{rgb(c)},scale:{s}}}'
+
+
+def dct(a, b, s):
+    return f'minecraft:dust_color_transition{{from_color:{rgb(a)},to_color:{rgb(b)},scale:{s}}}'
+
+
+def flash(c, a=1.0):
+    return f'minecraft:flash{{color:{rgba(c, a)}}}'
+
+
+def spell(c, power=1.0):
+    return f'minecraft:instant_effect{{color:{rgb(c)},power:{power}}}'
+
+
+def p(particle, dx=0.0, dy=0.0, dz=0.0, speed=0, n=1, at='~ ~ ~'):
+    return f'particle {particle} {at} {dx} {dy} {dz} {speed} {n}{F}'
+
+
+def _f(v):
+    s = f'{v:.2f}'.rstrip('0').rstrip('.')
+    return '' if s in ('0', '-0') else s
+
+
+def vel_ring(particle, n, speed, r=0.2, y=0.0, up=0.0, phase=0.0):
+    """Particles flung outward from a ring (count 0 = the delta is the velocity)."""
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + phase
+        c, s = math.cos(a), math.sin(a)
+        out.append(f'particle {particle} ~{_f(r * c)} ~{_f(y)} ~{_f(r * s)} {c:.3f} {up} {s:.3f} {speed} 0{F}')
+    return out
+
+
+def ring(particle, n, r, y=0.0, phase=0.0):
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + phase
+        out.append(f'particle {particle} ~{_f(r * math.cos(a))} ~{_f(y)} ~{_f(r * math.sin(a))} 0 0 0 0 1{F}')
+    return out
+
+
+# ---------------------------------------------------------------- gradient text
+def grad(text, c1, c2, bold=None, italic=None):
+    """A text component list that fades from c1 to c2 across the characters."""
+    out = []
+    chars = list(text)
+    n = max(1, len([ch for ch in chars if ch != ' ']) - 1)
+    k = 0
+    for ch in chars:
+        f = k / n
+        col = tuple(int(round(((c1 >> s) & 255) * (1 - f) + ((c2 >> s) & 255) * f)) for s in (16, 8, 0))
+        d = {'text': ch, 'color': '#%02X%02X%02X' % col}
+        if bold is not None:
+            d['bold'] = bold
+        if italic is not None:
+            d['italic'] = italic
+        out.append(d)
+        if ch != ' ':
+            k += 1
+    return out
+
+
+def label(key, component):
+    """Register a floating label; spawn it with 'function ip:vfx/label/<key>' (rises from here)."""
+    LABELS[key] = component
+    return f'function ip:vfx/label/{key}'
+
+
+# ---------------------------------------------------------------- one-shot layers
+def burst_lines(pal, size=1.0, y=0.0):
+    """Small impact: colour-shifting core, soft halo, spell sparks, a ring of white sparks."""
+    c = PAL[pal]
+    at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
+    return [
+        p(dct(c['core'], c['main'], round(1.3 * size, 2)), 0.12 * size, 0.12 * size, 0.12 * size, 0, 6, at),
+        p(dust(c['deep'], round(2.2 * size, 2)), 0.25 * size, 0.25 * size, 0.25 * size, 0, 3, at),
+        p(spell(c['main'], 0.6), 0.15 * size, 0.15 * size, 0.15 * size, 0, 5, at),
+    ] + vel_ring('minecraft:end_rod', 6, round(0.10 * size, 3), r=0.15, y=y)
+
+
+def big_lines(pal, size=1.0, y=0.0):
+    """Big impact: a coloured flash, a thick glowing cloud, spell sparks and two spark rings."""
+    c = PAL[pal]
+    at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
+    lines = [
+        p(flash(c['main']), 0, 0, 0, 0, 1, at),
+        p(dct(c['core'], c['main'], round(1.8 * size, 2)), 0.35 * size, 0.35 * size, 0.35 * size, 0, 16, at),
+        p(dust(c['deep'], round(3.0 * size, 2)), 0.6 * size, 0.6 * size, 0.6 * size, 0, 8, at),
+        p(spell(c['main'], 1.4), 0.45 * size, 0.45 * size, 0.45 * size, 0, 18, at),
+        p(spell(c['acc'], 1.0), 0.3 * size, 0.3 * size, 0.3 * size, 0, 8, at),
+    ]
+    lines += vel_ring('minecraft:end_rod', 14, round(0.28 * size, 3), r=0.3, y=y)
+    lines += vel_ring('minecraft:firework', 10, round(0.2 * size, 3), r=0.2, y=y, up=0.35, phase=0.3)
+    if pal == 'tempest':
+        lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 20, at))
+    return lines
+
+
+def pillar_lines(pal, h=4.0):
+    """A column of light: sparks shot straight up from a ring, a glowing column, a flash at the base."""
+    c = PAL[pal]
+    lines = [p(flash(c['main']), 0, 0.5, 0, 0, 1),
+             p(dct(c['core'], c['main'], 1.6), 0.35, h / 2, 0.35, 0, 40, f'~ ~{_f(h / 2)} ~'),
+             p(dust(c['deep'], 2.6), 0.7, h / 2, 0.7, 0, 16, f'~ ~{_f(h / 2)} ~'),
+             p(spell(c['main'], 1.2), 0.5, 1.0, 0.5, 0, 20, '~ ~1 ~')]
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        lines.append(f'particle minecraft:end_rod ~{_f(0.9 * math.cos(a))} ~0.2 ~{_f(0.9 * math.sin(a))} 0 1 0 {0.35 + 0.1 * (i % 3)} 0{F}')
+    lines += ring(dust(c['main'], 1.8), 20, 1.6, 0.15)
+    return lines
+
+
+# ---------------------------------------------------------------- datapack functions
+def build(dp):
+    # one-shot effects, one function per palette
+    for pal, c in PAL.items():
+        dp.fn(f'vfx/burst/{pal}', burst_lines(pal))
+        dp.fn(f'vfx/big/{pal}', big_lines(pal))
+        dp.fn(f'vfx/pillar/{pal}', pillar_lines(pal))
+        # animated: an expanding ground shockwave and a rising double helix
+        dp.fn(f'vfx/shock/{pal}', [
+            'summon minecraft:marker ~ ~0.15 ~ {Tags:["ip.vfx","ip.vnew"]}',
+            f'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vp {PAL_ID[pal]}',
+            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vk 1',
+            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.va 0',
+            'tag @e[type=minecraft:marker,tag=ip.vnew] remove ip.vnew',
+        ] + vel_ring('minecraft:end_rod', 16, 0.32, r=0.4, y=0.2))
+        dp.fn(f'vfx/helix/{pal}', [
+            'summon minecraft:marker ~ ~0.1 ~ {Tags:["ip.vfx","ip.vnew"]}',
+            f'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vp {PAL_ID[pal]}',
+            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vk 2',
+            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.va 0',
+            'tag @e[type=minecraft:marker,tag=ip.vnew] remove ip.vnew',
+        ])
+        # shockwave rings: radius grows each tick, the colour cools from core to deep
+        for k in range(1, 8):
+            r = 0.5 + 0.6 * k
+            n = 10 + 4 * k
+            col = dct(c['core'] if k < 4 else c['main'], c['main'] if k < 4 else c['deep'], round(1.5 - 0.08 * k, 2))
+            lines = ring(col, n, r, phase=0.2 * k)
+            if k in (2, 5):
+                lines += ring(spell(c['main'], 0.4), n // 2, r)
+            dp.fn(f'vfx/shock_ring/{pal}_{k}', lines)
+        dp.fn(f'vfx/shock_emit/{pal}', [f'execute if score @s ip.va matches {k} run return run function ip:vfx/shock_ring/{pal}_{k}'
+                                         for k in range(1, 8)])
+        dp.fn(f'vfx/helix_emit/{pal}', [
+            f'execute rotated as @s run particle {dct(c["core"], c["main"], 1.2)} ^0.85 ^ ^ 0 0 0 0 1{F}',
+            f'execute rotated as @s run particle {dct(c["core"], c["main"], 1.2)} ^-0.85 ^ ^ 0 0 0 0 1{F}',
+            f'execute rotated as @s run particle {dust(c["deep"], 2.0)} ^0.85 ^-0.1 ^ 0 0 0 0 1{F}',
+            f'execute rotated as @s run particle {dust(c["deep"], 2.0)} ^-0.85 ^-0.1 ^ 0 0 0 0 1{F}',
+            f'execute if score @s ip.va matches 1.. rotated as @s run particle minecraft:end_rod ^0.85 ^ ^ 0 0.02 0 0 0{F}',
+            f'execute if score #t5 ip.var matches 0 rotated as @s run particle {spell(c["acc"], 0.5)} ^ ^ ^ 0.2 0.1 0.2 0 2{F}',
+        ])
+        # streaks of light pulled into the caster (a charge-up); runs as an entity
+        dp.fn(f'vfx/charge/{pal}', [
+            'execute store result score #vy ip.t run data get entity @s Pos[1] 100',
+            'scoreboard players add #vy ip.t 130',
+            'execute store result storage ip:vfx c.y double 0.01 run scoreboard players get #vy ip.t',
+            'data modify storage ip:vfx c.x set from entity @s Pos[0]',
+            'data modify storage ip:vfx c.z set from entity @s Pos[2]',
+            f'function ip:vfx/charge_m/{pal} with storage ip:vfx c',
+            f'particle {spell(c["main"], 1.0)} ~ ~1.3 ~ 0.6 0.6 0.6 0 10{F}',
+        ])
+        pts = []
+        for i in range(16):
+            # points spread over a sphere (golden spiral), radius 3.2, centred 1.3 up
+            yy = 1 - 2 * (i + 0.5) / 16
+            rr = math.sqrt(1 - yy * yy)
+            a = i * 2.39996
+            x, y, z = 3.2 * rr * math.cos(a), 1.3 + 3.2 * yy, 3.2 * rr * math.sin(a)
+            col = c['main'] if i % 3 else c['core']
+            pts.append(f'$particle minecraft:trail{{target:[$(x)d,$(y)d,$(z)d],color:{col},duration:{12 + i % 5}}} '
+                       f'~{_f(x)} ~{_f(y)} ~{_f(z)} 0 0 0 0 1{F}')
+        dp.fn(f'vfx/charge_m/{pal}', pts)
+
+    # ---- animated effects: ip.vk 1 = shockwave, 2 = helix, 3 = label
+    dp.fn('vfx/tick', [
+        'scoreboard players add @s ip.va 1',
+        'execute if score @s ip.vk matches 1 run return run function ip:vfx/shock_tick',
+        'execute if score @s ip.vk matches 2 run return run function ip:vfx/helix_tick',
+        'execute if score @s ip.vk matches 3 run return run function ip:vfx/label_tick',
+        'kill @s',
+    ])
+    dp.fn('vfx/shock_tick', ['execute if score @s ip.va matches 8.. run return run kill @s'] + [
+        f'execute if score @s ip.vp matches {i} run return run function ip:vfx/shock_emit/{pal}' for pal, i in PAL_ID.items()])
+    dp.fn('vfx/helix_tick', [
+        'execute if score @s ip.va matches 26.. run return run kill @s',
+        'tp @s ~ ~0.09 ~ ~28 0',
+    ] + [f'execute if score @s ip.vp matches {i} at @s run return run function ip:vfx/helix_emit/{pal}'
+         for pal, i in PAL_ID.items()])
+    # labels: pop in, settle, rise slowly, fade out
+    dp.fn('vfx/label_tick', [
+        'execute if score @s ip.va matches 2 run data merge entity @s {start_interpolation:0,interpolation_duration:4,'
+        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.35f,1.35f,1.35f]}}',
+        'execute if score @s ip.va matches 6 run data merge entity @s {start_interpolation:0,interpolation_duration:5,'
+        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.0f,1.0f,1.0f]}}',
+        'tp @s ~ ~0.018 ~',
+        'execute if score @s ip.va matches 40 run data merge entity @s {start_interpolation:0,interpolation_duration:10,text_opacity:20}',
+        'execute if score @s ip.va matches 50.. run kill @s',
+    ])
+    for key, comp in LABELS.items():
+        dp.fn(f'vfx/label/{key}', [
+            'summon minecraft:text_display ~ ~1.4 ~ {Tags:["ip.vfx","ip.vnew"],billboard:"center",background:0,'
+            'shadow:1b,brightness:{sky:15,block:15},teleport_duration:2,'
+            f'text:{js(comp)},'
+            'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.2f,0.2f,0.2f]}}',
+            'scoreboard players set @e[type=minecraft:text_display,tag=ip.vnew] ip.vk 3',
+            'scoreboard players set @e[type=minecraft:text_display,tag=ip.vnew] ip.va 0',
+            'tag @e[type=minecraft:text_display,tag=ip.vnew] remove ip.vnew',
+        ])

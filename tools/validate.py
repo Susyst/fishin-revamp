@@ -359,6 +359,8 @@ class Validator:
             k = m.group(1)
             if (fn, k) in self.MACRO_OVERRIDES:
                 return self.MACRO_OVERRIDES[(fn, k)]
+            if fn.startswith('ip:vfx/charge_m/') and k in ('x', 'y', 'z'):
+                return '12.5'          # coordinates copied from an entity's Pos (a double)
             if k in self.MACRO_SAMPLES:
                 return self.MACRO_SAMPLES[k]
             self.err(where, f'no sample value for macro $({k})')
@@ -1408,7 +1410,8 @@ class Validator:
         # unused functions (not referenced anywhere): warn
         called = {self.norm(r) for k, r, _ in self.refs if k == 'function'}
         for fn in self.ns_functions:
-            if fn not in called and fn not in ('ip:load', 'ip:tick'):
+            # the effects library has a function per palette; not every palette is used everywhere
+            if fn not in called and fn not in ('ip:load', 'ip:tick') and not fn.startswith('ip:vfx/'):
                 self.warn(fn, 'function is never called')
         return self.errors, self.warnings
 

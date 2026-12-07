@@ -80,6 +80,7 @@ def build(dp):
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.sc] at @s run function ip:creature/tick',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
         'execute as @e[tag=ip.fx] at @s run function ip:fx/tick',
+        'execute as @e[tag=ip.vfx] at @s run function ip:vfx/tick',
         'execute as @e[type=minecraft:area_effect_cloud,tag=!ip.aecseen] run function ip:gear/kraken_check',
         'execute if score #t5 ip.var matches 0 as @e[type=minecraft:area_effect_cloud,tag=ip.kraken] at @s run function ip:gear/kraken_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.drenched] at @s run function ip:gear/drench_tick',

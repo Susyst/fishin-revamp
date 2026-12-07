@@ -18,6 +18,9 @@ PAYLOADS = {}
 PROJECTILES = {}
 # scripted effect kinds: id -> function
 LIFE = {}
+# the glow burst each attack lands with (palettes from sys_vfx)
+PAYLOAD_PAL = {1: 'shore', 2: 'reef', 3: 'gold', 4: 'reef', 10: 'ink', 11: 'gold', 13: 'brine'}
+PROJ_PAL = {1: 'ink', 2: 'blood', 3: 'reef', 4: 'abyss'}
 
 
 def payload(pid, fn):
@@ -127,6 +130,8 @@ def build(dp):
     hit = ['scoreboard players operation #u ip.t = @s ip.owner', 'function ip:fx/find_attacker']
     for kid, p in PROJECTILES.items():
         hit.append(f'execute if score @s ip.anim matches {kid} run function {p["hit"]}')
+        if kid in PROJ_PAL:
+            hit.append(f'execute if score @s ip.anim matches {kid} run function ip:vfx/burst/{PROJ_PAL[kid]}')
     hit += ['tag @e[tag=ip.atkm] remove ip.atkm', 'kill @s']
     dp.fn('fx/proj_hit', hit)
 
@@ -134,6 +139,9 @@ def build(dp):
     body = ['scoreboard players operation #u ip.t = @s ip.owner', 'function ip:fx/find_attacker']
     for pid, fn in sorted(PAYLOADS.items()):
         body.append(f'execute if score @s ip.anim matches {pid} run function {fn}')
+        if pid in PAYLOAD_PAL:
+            body.append(f'execute if score @s ip.anim matches {pid} run function ip:vfx/shock/{PAYLOAD_PAL[pid]}')
+            body.append(f'execute if score @s ip.anim matches {pid} positioned ~ ~0.4 ~ run function ip:vfx/burst/{PAYLOAD_PAL[pid]}')
     body.append('tag @e[tag=ip.atkm] remove ip.atkm')
     dp.fn('fx/payload', body)
     dp.fn('fx/find_attacker', [

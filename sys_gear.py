@@ -1,5 +1,6 @@
 """Player stats, armor set bonuses, the 4 equipment slots, Callings of the Sea, upgrades,
 movement items, Kraken Ink and the server-wide Conches."""
+import sys_vfx as V
 from core import NS, js, t, sel, sel_kv
 from items import ITEMS, EQUIPMENT_IDS, CALLINGS, EQ_SLOT_NAMES
 from sys_base import OBJECTIVES
@@ -292,6 +293,7 @@ def callings(dp):
             'function ip:gear/callings_apply',
             'particle minecraft:totem_of_undying ~ ~1 ~ 0.4 0.6 0.4 0.3 40 force @a[distance=..32]',
             'playsound minecraft:block.conduit.activate player @a ~ ~ ~ 1 1.2',
+            'function ip:vfx/helix/epic', 'execute positioned ~ ~1 ~ run function ip:vfx/big/epic',
             f'tellraw @s [{js(t("✦ ", "light_purple"))},{js(t(cname, "light_purple", bold=True))},{js(t(" answered you! ", "gray"))},{{"score":{{"name":"@s","objective":"ip.{obj}"}},"color":"light_purple"}},{js(t("/5", "light_purple"))}]',
         ])
         dp.fn(f'calling/full_{cid}', [
@@ -440,6 +442,7 @@ def movement(dp):
         'scoreboard players set @s ip.fincd 60',
         'particle minecraft:bubble ~ ~0.5 ~ 0.4 0.4 0.4 0.1 30 force @a[distance=..32]',
         'particle minecraft:dolphin ~ ~0.5 ~ 0.4 0.4 0.4 0.1 20 force @a[distance=..32]',
+        'execute positioned ~ ~0.6 ~ run function ip:vfx/burst/brine',
     ])
     dp.fn('gear/bubble_tick', [
         'execute if predicate ip:on_ground run return run scoreboard players set @s ip.bubble 1',
@@ -458,6 +461,8 @@ def movement(dp):
         'tag @s add ip.imp_jump',
         'particle minecraft:bubble_pop ~ ~ ~ 0.4 0.1 0.4 0.1 30 force @a[distance=..32]',
         'particle minecraft:splash ~ ~ ~ 0.4 0.1 0.4 0.1 30 force @a[distance=..32]',
+    ] + V.vel_ring('minecraft:end_rod', 10, 0.14, r=0.3) + [
+        f'particle {V.dct(0xFFFFFF, 0x8FD0FF, 1.2)} ~ ~ ~ 0.4 0.05 0.4 0 10 force @a[distance=..32]',
     ])
     # Riptide Feather: hold right click for a moment to launch, uses one feather
     dp.adv('gear/riptide_use', {
@@ -482,6 +487,8 @@ def movement(dp):
         'scoreboard players set @s ip.riph 0',
         'particle minecraft:splash ~ ~1 ~ 0.4 0.6 0.4 0.2 60 force @a[distance=..32]',
         'particle minecraft:bubble_column_up ~ ~0.5 ~ 0.4 0.4 0.4 0.2 30 force @a[distance=..32]',
+        'function ip:vfx/shock/brine',
+        'execute positioned ~ ~0.8 ~ run function ip:vfx/big/brine',
     ])
     # called from the player tick (before the impulse fires this tick, the feather is still there;
     # the feather is used up one tick later)
@@ -547,6 +554,9 @@ CONCHES = {
 }
 
 
+CONCH_PAL = {'calm': 'shore', 'moon': 'chord', 'storm': 'tempest'}
+
+
 def conches(dp):
     dp.fn('setup/conch_bar', ['bossbar add ip:conch ""', 'bossbar set ip:conch max 300', 'bossbar set ip:conch style notched_10'])
     used = []
@@ -567,6 +577,8 @@ def conches(dp):
         'tag @s remove ip.atk',
         'particle minecraft:note ^ ^1.5 ^3 2.5 1 2.5 1 30 force @a[distance=..48]',
         'particle minecraft:enchant ^ ^1 ^3 2 1 2 1 60 force @a[distance=..48]',
+        'execute positioned ^ ^ ^3 run function ip:vfx/shock/chord',
+        'execute positioned ^ ^1.2 ^3 run function ip:vfx/big/chord',
     ])
     # runs as a mob, positioned 3 blocks in front of the player
     dp.fn('gear/siren_horn_mob', [
@@ -609,6 +621,9 @@ def conches(dp):
             'bossbar set ip:conch visible true',
             f'tellraw @a {js([t("\U0001F41A ", "aqua"), {"selector": "@s", "color": "yellow"}, t(" blew the ", "gray"), t(name, "aqua"), t("! ", "gray"), t(effect, color, bold=True), t(" for 5 minutes: " + desc + ".", "gray")])}',
             'execute as @a at @s run playsound minecraft:block.conduit.ambient.short master @s ~ ~ ~ 1 0.7',
+            f'function ip:vfx/shock/{CONCH_PAL.get(cid, "brine")}',
+            f'function ip:vfx/helix/{CONCH_PAL.get(cid, "brine")}',
+            f'execute positioned ~ ~1.2 ~ run function ip:vfx/big/{CONCH_PAL.get(cid, "brine")}',
         ])
     dp.fn('conch/tick_slow', [
         'execute if score #conch_t ip.var matches ..0 run return 0',

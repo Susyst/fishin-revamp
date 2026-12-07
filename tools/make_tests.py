@@ -228,6 +228,24 @@ def build(outdir):
     ], wait=40)
     t.step('fx_b', [*check('warning circle cleaned up after it fired', 'unless entity @e[tag=ip.fx_warn]')], wait=1)
 
+    # ---------------------------------------------------------------- 9b. visual effects library
+    t.step('vfx_a', [
+        f'execute as {STAND} at @s run function ip:vfx/charge/abyss',
+        f'execute at {STAND} run function ip:vfx/shock/reef',
+        f'execute at {STAND} run function ip:vfx/helix/gold',
+        f'execute at {STAND} run function ip:vfx/big/tempest',
+        f'execute at {STAND} run function ip:vfx/pillar/legendary',
+        f'execute at {STAND} run function ip:vfx/label/chest3',
+        *check('vfx: shockwave marker spawned', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=1}]'),
+        *check('vfx: helix marker spawned', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=2}]'),
+        *check('vfx: label spawned', 'if entity @e[type=minecraft:text_display,tag=ip.vfx,scores={ip.vk=3}]'),
+    ], wait=4)
+    t.step('vfx_b', [
+        *check('vfx: helix rises', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=2,ip.va=4..}]'),
+        *check('vfx: shockwave is still expanding', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=1}]'),
+    ], wait=60)
+    t.step('vfx_c', [*check('vfx: every effect cleaned itself up', 'unless entity @e[tag=ip.vfx]')], wait=1)
+
     # ---------------------------------------------------------------- 10. conch
     t.step('conch_a', ['function ip:conch/blow_calm',
                        *check_score('calm conch sets the sea state', '#conch', 'ip.var', '1'),
