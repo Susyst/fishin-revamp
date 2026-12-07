@@ -283,15 +283,16 @@ def build(outdir):
         f'execute at {STAND} run function ip:vfx/big/tempest',
         f'execute at {STAND} run function ip:vfx/pillar/legendary',
         f'execute at {STAND} run function ip:vfx/label/chest3',
-        *check('vfx: shockwave marker spawned', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=1}]'),
+        *check('vfx: shockwave rays of light spawned', 'if entity @e[type=minecraft:item_display,tag=ip.glow,scores={ip.vk=75}]'),
         *check('vfx: helix marker spawned', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=2}]'),
         *check('vfx: label spawned', 'if entity @e[type=minecraft:text_display,tag=ip.vfx,scores={ip.vk=3}]'),
     ], wait=4)
     t.step('vfx_b', [
         *check('vfx: helix rises', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=2,ip.va=4..}]'),
-        *check('vfx: shockwave is still expanding', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=1}]'),
+        *check('vfx: shockwave rays fade out by themselves', 'unless entity @e[type=minecraft:item_display,tag=ip.glow,scores={ip.vk=75,ip.va=20..}]'),
     ], wait=60)
-    t.step('vfx_c', [*check('vfx: every effect cleaned itself up', 'unless entity @e[tag=ip.vfx]')], wait=1)
+    t.step('vfx_c', [*check('vfx: every effect cleaned itself up', 'unless entity @e[tag=ip.vfx]'),
+                     *check('vfx: every glow sprite cleaned itself up', 'unless entity @e[tag=ip.glow]')], wait=1)
 
     # ---------------------------------------------------------------- 9c. Squall Trident bolts: homing + banked damage
     husk = '@e[type=minecraft:husk,tag=t_q,limit=1]'
