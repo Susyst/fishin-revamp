@@ -191,7 +191,7 @@ def bite(dp):
 APPROACH = 40          # ticks the wake takes to swim in (0.1 blocks a tick, like vanilla's)
 BITE_WINDOW = 30       # ticks to reel in after the bite
 WAKE = 0xFFD54A        # yellow
-WAKE_NEAR = 0xFF8A1F   # orange, the last half second
+WAKE_NEAR = 0xFFF06A   # bright yellow, the last half second (only the bite is red)
 BITE_RED = 0xFF3030
 OBJ = {'ip.fin': 'dummy', 'ip.wy': 'dummy', 'ip.fw': 'dummy', 'ip.bw': 'dummy', 'ip.fred': 'dummy',
        'ip.hbite': 'dummy', 'ip.vcatch': 'dummy', 'ip.fru': 'minecraft.used:minecraft.fishing_rod'}
@@ -223,12 +223,12 @@ def currents(dp):
     ])
     dp.fn('fish/cur_hold', [
         'tag @s add ip.held',
-        # pin height: the bottom of the air block over the water, +0.02 (in hundredths)
+        # pin height: the bottom of the air block over the water, +0.05 (in hundredths)
         'execute store result score @s ip.wy run data get entity @s Pos[1] 100',
         'scoreboard players operation @s ip.wy /= #100 ip.var',
         'scoreboard players add @s ip.wy 1',
         'scoreboard players operation @s ip.wy *= #100 ip.var',
-        'scoreboard players add @s ip.wy 2',
+        'scoreboard players add @s ip.wy 5',
         'data merge entity @s {NoGravity:1b,Motion:[0.0d,0.0d,0.0d]}',
         'scoreboard players set #fred ip.t 0',
         'execute on origin run function ip:fish/cur_lure',
@@ -253,7 +253,11 @@ def currents(dp):
         'execute unless block ~ ~-0.6 ~ minecraft:water run return run function ip:fish/cur_release',
         'execute if score @s ip.bw matches 1.. run return run function ip:fish/cur_biting',
         'execute store result entity @s Pos[1] double 0.01 run scoreboard players get @s ip.wy',
+        # bobbers keep their gravity whatever NoGravity says: drop the speed it builds up, or it sinks
+        'data modify entity @s Motion set value [0.0d,0.0d,0.0d]',
         'scoreboard players remove @s ip.fw 1',
+        # a reel-in a moment early still counts
+        'execute if score @s ip.fw matches ..6 on origin run scoreboard players set @s ip.hbite 2',
         f'execute if score @s ip.fw matches {APPROACH} run function ip:fish/cur_wake_start',
         f'execute if score @s ip.fw matches 1..{APPROACH - 1} run function ip:fish/cur_wake',
         'execute if score @s ip.fw matches ..0 run function ip:fish/cur_bite',
@@ -338,8 +342,8 @@ def currents(dp):
         'scoreboard players remove @s ip.bw 1',
         'scoreboard players operation #y ip.t = @s ip.wy',
         f'execute if score @s ip.bw matches {BITE_WINDOW - 3}.. run scoreboard players remove #y ip.t 38',
-        f'execute if score @s ip.bw matches ..{BITE_WINDOW - 4} run scoreboard players remove #y ip.t 6',
         'execute store result entity @s Pos[1] double 0.01 run scoreboard players get #y ip.t',
+        'data modify entity @s Motion set value [0.0d,0.0d,0.0d]',
         f'execute if score @s ip.bw matches ..{BITE_WINDOW - 4} if score #t5 ip.var matches 0 run particle {V.dust(BITE_RED, 0.8)} ~ ~0.15 ~ 0.12 0.02 0.12 0 3 normal @a[distance=..48]',
         'execute if score #t5 ip.var matches 2 run particle minecraft:splash ~ ~0.1 ~ 0.1 0 0.1 0 4 normal @a[distance=..48]',
         'execute on origin run scoreboard players set @s ip.hbite 2',
