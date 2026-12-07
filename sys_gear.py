@@ -47,6 +47,8 @@ def stats(dp):
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"2"}}] run function ip:stats/add/coral_rod',
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"1"}}] run function ip:stats/add/driftwood_rod',
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"2"}}] run function ip:stats/add/coral_rod',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"3"}}] run function ip:stats/add/abyssal_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"3"}}] run function ip:stats/add/abyssal_rod',
         # rod enchantments (on any fishing rod in the main hand)
         'execute if items entity @s weapon.mainhand minecraft:fishing_rod run function ip:stats/rod_enchants',
     ]
@@ -70,6 +72,13 @@ def stats(dp):
         'function ip:stats/slayer',
         # Reef Cloak: night vision underwater
         'execute if score @s ip.e_nv matches 1.. if predicate ip:eyes_in_water run effect give @s minecraft:night_vision 15 0 true',
+        # Abyssal Cloak: night vision everywhere, Darkness wears off
+        'execute if score @s ip.e_abyss matches 1.. run effect give @s minecraft:night_vision 15 0 true',
+        'execute if score @s ip.e_abyss matches 1.. run effect clear @s minecraft:darkness',
+        # Darkness from Abyss creatures doesn't take hold on the Abyssal set or cloak
+        'tag @s remove ip.dark_immune',
+        'execute if entity @s[tag=ip.set_abyssal] run tag @s add ip.dark_immune',
+        'execute if score @s ip.e_abyss matches 1.. run tag @s add ip.dark_immune',
     ]
     dp.fn('stats/calc', body)
     dp.predicate('eyes_in_water', {'type': 'minecraft:location_check', 'offsetY': 1.6,
@@ -84,7 +93,7 @@ def stats(dp):
 
     # set bonuses
     sets = []
-    for setid, effect in [('shoreline', None), ('reef', None)]:
+    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None)]:
         cond = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel(setid + "_" + p)}' for p in ARMOR_SLOT)
         sets += [f'scoreboard players set #full ip.t 0',
                  f'execute {cond} run scoreboard players set #full ip.t 1',
@@ -106,6 +115,13 @@ def stats(dp):
         'tag @s add ip.set_reef',
     ])
     dp.fn('stats/set_reef_off', ['tag @s remove ip.set_reef'])
+    dp.fn('stats/set_abyssal_on', [
+        'effect give @s minecraft:night_vision 15 0 true',
+        'effect clear @s minecraft:darkness',
+        'effect clear @s minecraft:blindness',
+        'tag @s add ip.set_abyssal',
+    ])
+    dp.fn('stats/set_abyssal_off', ['tag @s remove ip.set_abyssal'])
 
     # Sea Slayer: more melee damage while a sea creature or fishing boss is close
     dp.fn('stats/slayer', [
@@ -136,6 +152,7 @@ def equipment(dp):
         'scoreboard players set @s ip.e_cdr 0', 'scoreboard players set @s ip.e_slow 0',
         'scoreboard players set @s ip.e_nodrain 0', 'scoreboard players set @s ip.e_nv 0',
         'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
+        'scoreboard players set @s ip.e_abyss 0',
         'function ip:eq/pid',
         'function ip:eq/recalc_m with storage ip:tmp eq',
         'attribute @s minecraft:knockback_resistance modifier remove ip:anchor_belt',
@@ -147,7 +164,7 @@ def equipment(dp):
     ])
     dp.fn('eq/recalc_s', [f'$function ip:eq/stat/$({s})' for s in SLOTS])
     dp.fn('eq/stat/none', ['scoreboard players add @s ip.e_scc 0'])
-    FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb'}
+    FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb', 'abyss': 'e_abyss'}
     for iid in EQUIPMENT_IDS:
         it = ITEMS[iid]
         body = [f'scoreboard players add @s ip.e_{k} {v}' for k, v in it.stats.items() if v]
@@ -537,7 +554,37 @@ def conches(dp):
         used.append(f'execute if items entity @s weapon.mainhand {sel_kv("conch", cid)} run return run function ip:conch/try_{cid}')
     for cid in CONCHES:
         used.append(f'execute if items entity @s weapon.offhand {sel_kv("conch", cid)} run return run function ip:conch/try_{cid}')
+    used = [f'execute if items entity @s weapon.mainhand {sel_kv("horn", "siren")} run return run function ip:gear/siren_horn',
+            f'execute if items entity @s weapon.offhand {sel_kv("horn", "siren")} run return run function ip:gear/siren_horn'] + used
     dp.fn('conch/used', ['scoreboard players set @s ip.hornu 0'] + used)
+    # Siren's Horn: pulls mobs within 8 blocks toward a point in front of you and stuns them for 2s
+    dp.fn('gear/siren_horn', [
+        'execute if score @s ip.shcd matches 1.. run return run playsound minecraft:block.note_block.bass player @s ~ ~ ~ 0.6 0.6',
+        'scoreboard players set @s ip.shcd 400',
+        'tag @s add ip.atk',
+        'execute positioned ^ ^ ^3 as @e[type=#ip:drenchable,distance=..9,tag=!ip.boss] run function ip:gear/siren_horn_mob',
+        'execute positioned ^ ^ ^3 as @e[tag=ip.boss,distance=..9] run effect give @s minecraft:slowness 2 2',
+        'tag @s remove ip.atk',
+        'particle minecraft:note ^ ^1.5 ^3 2.5 1 2.5 1 30 force @a[distance=..48]',
+        'particle minecraft:enchant ^ ^1 ^3 2 1 2 1 60 force @a[distance=..48]',
+    ])
+    # runs as a mob, positioned 3 blocks in front of the player
+    dp.fn('gear/siren_horn_mob', [
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.fx","ip.horn_pt"]}',
+        'execute store result score #x ip.t run data get entity @s Pos[0] 100',
+        'execute store result score #z ip.t run data get entity @s Pos[2] 100',
+        'execute as @e[type=minecraft:marker,tag=ip.horn_pt,limit=1,sort=nearest] store result score #px ip.t run data get entity @s Pos[0] 100',
+        'execute as @e[type=minecraft:marker,tag=ip.horn_pt,limit=1,sort=nearest] store result score #pz ip.t run data get entity @s Pos[2] 100',
+        'kill @e[type=minecraft:marker,tag=ip.horn_pt]',
+        'scoreboard players operation #px ip.t -= #x ip.t',
+        'scoreboard players operation #pz ip.t -= #z ip.t',
+        'execute store result entity @s Motion[0] double 0.0011 run scoreboard players get #px ip.t',
+        'execute store result entity @s Motion[2] double 0.0011 run scoreboard players get #pz ip.t',
+        'data modify entity @s Motion[1] set value 0.2d',
+        'effect give @s minecraft:slowness 2 6',
+        'effect give @s minecraft:weakness 2 2',
+        'particle minecraft:note ~ ~2 ~ 0.2 0.2 0.2 1 3 force @a[distance=..32]',
+    ])
     # The 10 minute cooldown is tracked on the scoreboard too: a goat horn only applies its
     # use_cooldown component when the horn is held for the full use time.
     for cid, (n, name, effect, color, desc, cmds) in CONCHES.items():
@@ -587,6 +634,7 @@ def deaths(dp):
         # drop set bonuses properly (removes their attribute modifiers too); stats/calc re-adds them
         'execute if entity @s[tag=ip.set_shoreline] run function ip:stats/set_shoreline_off',
         'execute if entity @s[tag=ip.set_reef] run function ip:stats/set_reef_off',
+        'execute if entity @s[tag=ip.set_abyssal] run function ip:stats/set_abyssal_off',
         # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',

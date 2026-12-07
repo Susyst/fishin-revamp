@@ -549,6 +549,75 @@ def rod_weapons():
                            grip=('#2B1D1D', '#5A3A3A', '#8A5A5A'), wrap='#F2C14E')
 
 
+# ====================================================================== tier 3: the Abyss
+ABYSSR = ramp('#07060F', '#150F2C', '#271C4E', '#3E2C74', '#6A4AA8', '#5EF2E0')
+
+
+def glow_tips(im, thresh=0.82, col='#5EF2E0'):
+    """Make the brightest highlights glow: the Abyss gear lights its own edges."""
+    px = im.load()
+    for y in range(im.size[1]):
+        for x in range(im.size[0]):
+            c = px[x, y]
+            if c[3] and lum(c) > thresh * 255 and c[2] > c[0]:
+                px[x, y] = C(col)
+    return im
+
+
+def abyss():
+    T['siren_scale'] = sparkle(gmap(vanilla('item/armadillo_scute'),
+                                    ramp('#1A0A2E', '#3E1F66', '#6A3E9A', '#4E8CB0', '#7FE3E8', '#E6FFFF')),
+                               [(10, 4), (6, 9)])
+    T['siren_voice'] = sparkle(gmap(vanilla('item/echo_shard'),
+                                    ramp('#1A0A2E', '#3E1F66', '#7A3EB0', '#C77DFF', '#F0D6FF', '#FFFFFF')),
+                               [(4, 3), (12, 11), (3, 12)], '#FFE9FF')
+    T['glow_gland'] = gmap(vanilla('item/glow_ink_sac'),
+                           ramp('#0E2A26', '#1E5A4E', '#3FA88A', '#8FE8B0', '#E6FFB8', '#FFFFFF'))
+    # Abyssal Rod: a black-violet rod with a glowing lure hanging at the tip
+    stick = hue_mask(10, 50, 0.2)
+    for cast in (False, True):
+        im = gmap(vanilla('item/fishing_rod_cast' if cast else 'item/fishing_rod'),
+                  ramp('#0B0818', '#1E1840', '#3A2E6E', '#6A5AB0', '#A99AE8'), mask=stick)
+        put(im, [(13, 1), (14, 0)], '#5EF2E0')
+        put(im, [(12, 0)], '#E6FFB8')
+        T['abyssal_rod' + ('_cast' if cast else '')] = im
+
+    def ink_tip(im):
+        put(im, [(13, 1), (14, 1), (13, 2), (14, 2), (15, 0)], '#2A1847')
+        put(im, [(14, 1)], '#9F66DB')
+        put(im, [(15, 4), (12, 3), (9, 5)], '#5E3A9A')
+    T['ink_flay'] = whip(('#140B22', '#2A1847', '#5E3A9A'), ink_tip, segs=7,
+                         grip=('#120A1C', '#2A1446', '#45236E'), wrap='#9F66DB')
+
+    def chord_tip(im):
+        put(im, [(13, 0), (13, 1), (13, 2), (12, 3), (11, 3), (12, 2), (14, 0), (15, 1)], '#F0D6FF')
+        put(im, [(11, 3)], '#C77DFF')
+        put(im, [(8, 2), (6, 5)], '#E6FFFF')
+    T['siren_chord'] = whip(('#6A4A98', '#B080E0', '#F0DDFF'), chord_tip, segs=9,
+                            grip=('#5A3A0E', '#A87A1C', '#F2C14E'), wrap='#F4F1FF')
+    siren = ramp('#1A0A2E', '#3E1F66', '#6A3E9A', '#4E8CB0', '#9FE6EE', '#F4F1FF')
+
+    def siren_acc(im):
+        put(im, [(12, 4), (11, 6), (12, 8)], '#F4F1FF')
+    T['siren_horn'] = conch(siren, siren_acc, ('#F0B3E6', '#A0408C'))
+    gem = ['................'] * 8 + [
+        '.......ooo......',
+        '......oVvVo.....',
+        '......oWVvo.....',
+        '......ovVvo.....',
+        '.......oVo......',
+        '........o.......',
+        '................',
+        '................']
+    T['siren_pendant'] = necklace(('#F4F1FF', '#B8B0D6'), gem,
+                                  {'o': '#26133F', 'V': '#8C4FB0', 'v': '#C77DFF', 'W': '#F0D6FF'})
+    T['abyssal_cloak'] = cloak(['#07060F', '#141030', '#22204A'], '#5EF2E0', ('#C77DFF', '#F0D6FF'))
+    # armour icons: iron shapes in abyss colours with glowing seams; the helmet gets two lit eyes
+    for p in ('helmet', 'chestplate', 'leggings', 'boots'):
+        T[f'abyssal_{p}'] = glow_tips(gmap(vanilla(f'item/iron_{p}'), ABYSSR), 0.55)
+    put(T['abyssal_helmet'], [(5, 7), (10, 7)], '#E6FFFF')
+
+
 def build():
     recolours()
     rods()
@@ -558,6 +627,8 @@ def build():
     equipment()
     rod_weapons()
     armor()
+    abyss()
+    abyss_layers()
     return T
 
 
@@ -595,3 +666,12 @@ def armor():
     LAYERS[('humanoid_leggings', 'reef')] = gmap(eq('humanoid_leggings/chainmail'), REEF)
     tw = gmap(eq('humanoid/iron'), TIDE)
     LAYERS[('humanoid', 'tidewalker')] = tw
+
+
+def abyss_layers():
+    from PIL import Image as _I
+
+    def eq(path):
+        return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
+    LAYERS[('humanoid', 'abyssal')] = glow_tips(gmap(eq('humanoid/iron'), ABYSSR), 0.55)
+    LAYERS[('humanoid_leggings', 'abyssal')] = glow_tips(gmap(eq('humanoid_leggings/iron'), ABYSSR), 0.55)

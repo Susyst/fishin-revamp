@@ -13,10 +13,10 @@ import items_art  # noqa: E402
 import props  # noqa: E402
 from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
-FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash'}
-RODS = {'driftwood_rod', 'coral_rod'}
-CONCHES = {'calm_conch', 'moon_conch', 'storm_conch'}
-ARMOR_SETS = ['shoreline', 'reef', 'tidewalker']
+FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord'}
+RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod'}
+CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
+ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal']
 
 
 class RP:
@@ -223,6 +223,24 @@ def boss_bars(rp):
     rp.png(base + 'green_background.png', bar(reef_bg))
     rp.png(base + 'green_progress.png', bar(reef_fg))
 
+    def abyss_bg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#0A0414'
+        return '#160A2A' if (x * 3 + y * 5) % 13 else '#22113D'
+
+    def abyss_fg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#0A0414'
+        if (x * 7 + y * 11) % 23 == 0:
+            return '#7FE3E8'
+        if y == 1:
+            return '#E0B3FF' if math.sin(x * 0.21) > 0.3 else '#B878D8'
+        if y == 2:
+            return '#9A5AD0'
+        return '#5E2E8C'
+    rp.png(base + 'purple_background.png', bar(abyss_bg))
+    rp.png(base + 'purple_progress.png', bar(abyss_fg))
+
 
 # ====================================================================== warning quads
 def warn_models(rp):
@@ -312,6 +330,7 @@ def box_models(rp):
     allm.update(props.chests())
     allm.update(props.fx_models())
     allm.update(props.creature_bodies())
+    allm.update(props.siren_props())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
         tex = f'ip:item/{sub}/{name}'

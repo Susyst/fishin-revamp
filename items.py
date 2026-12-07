@@ -127,8 +127,17 @@ Item('brine_hook', 'minecraft:jigsaw', "Brinebeard's Hook", 'rare', 'BOSS DROP',
 Item('coral_heart', 'minecraft:test_block', 'Living Coral Heart', 'epic', 'BOSS DROP',
      desc=['It still beats, slowly.', 'Crafts Reef Armor and the', 'Coral Lash.'], glint=True)
 
+# Later boss drops sit on blocks that never generate and can't be obtained in survival. They could be
+# placed, so ip:gear/unplace takes a placed one back at once (see sys_items.unplace).
+Item('siren_scale', 'minecraft:petrified_oak_slab', 'Siren Scale', 'epic', 'BOSS DROP',
+     desc=['It shimmers like a song you', 'almost remember. Crafts Abyssal', 'Armor and Abyss equipment.'], glint=False)
+Item('siren_voice', 'minecraft:structure_void', "Siren's Voice", 'legendary', 'BOSS DROP',
+     desc=['A note that never stopped', 'ringing. Crafts the Siren\'s Chord', 'and the Siren\'s Horn.'], glint=True)
+
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
-                  'reef_scale', 'brine_hook', 'coral_heart']
+                  'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice']
+# ingredient bases that are blocks a player could place
+PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void'}
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -159,6 +168,10 @@ Item('trophy_fish', MISC_BASE, 'Trophy Fish', 'rare', 'TROPHY', stack=16,
             'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'eat',
                                      'on_consume_effects': [{'type': 'minecraft:apply_effects', 'effects': [
                                          {'id': 'minecraft:regeneration', 'amplifier': 1, 'duration': 200}]}]}})
+
+Item('glow_gland', MISC_BASE, 'Glow Gland', 'rare', 'CHARM', stack=1,
+     desc=['Still warm, still glowing.'],
+     ability=[ability('Lantern', 'OFFHAND', 'Hold it in your offhand for', 'Night Vision. Handy in caves', 'and deep water.')])
 
 CALLINGS = [
     # id, name, color, desc, cap
@@ -200,6 +213,13 @@ Item('coral_rod', 'minecraft:fishing_rod', 'Coral Rod', 'rare', 'FISHING ROD', s
                  line(('Full Tide boss: ', 'gray'), ('The Coral Matriarch', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 2}}, **HIDE_GEAR))
 
+Item('abyssal_rod', 'minecraft:fishing_rod', 'Abyssal Rod', 'epic', 'FISHING ROD', stack=1, model='rod',
+     stats={'scc': 15, 'tg': 25, 'sz': 25}, data={'rod': '3'},
+     desc=['A spine from the deep, strung', 'with glowing line. What it pulls', 'up drops more.'],
+     extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef, Abyss', 'aqua')),
+                 line(('Full Tide boss: ', 'gray'), ('The Siren Queen', 'red'))],
+     comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 3}}, **HIDE_GEAR))
+
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
     comps = {
@@ -238,6 +258,15 @@ rod_weapon('coral_lash', 'Coral Lash', 'epic', 8, 1.4, 6.0, 'Coral Chain',
            ['Lash out 10 blocks for 9 damage.', 'The first mob hit chains to up to', '3 nearby mobs for 6 damage each.', '1.2s cooldown.'],
            ['Strikes up to 6 blocks away,', 'pierces the line and poisons.'],
            {'lash': 'coral'}, ['It grows a little after every fight.'], extra_ench={'ip:coral_venom': 1})
+
+rod_weapon('ink_flay', 'Ink Flay', 'epic', 9, 1.3, 6.0, 'Ink Burst',
+           ['Lash out 10 blocks for 10 damage.', 'Where it ends, a cloud of ink', 'slows and weakens mobs for 4s.', '1.3s cooldown.'],
+           ['Strikes up to 6 blocks away,', 'pierces the line and makes', 'mobs glow.'],
+           {'lash': 'ink'}, ['Dropped by the things that', 'live where light ends.'], extra_ench={'ip:ink_mark': 1})
+rod_weapon('siren_chord', "Siren's Chord", 'legendary', 10, 1.2, 6.0, 'Sound Wave',
+           ['Sends a wave of sound 8 blocks', 'ahead: 9 damage to every mob in', 'the cone, knocks them back and', 'heals you 1 heart per mob hit.', '1.6s cooldown.'],
+           ['Strikes up to 6 blocks away and', 'pierces every mob in the line.'],
+           {'lash': 'chord'}, ["Strung with the Queen's own voice."])
 
 # =============================================================== armor
 ARMOR_SLOTS = [('helmet', 'head', 'Helmet', 'HELMET'), ('chestplate', 'chest', 'Chestplate', 'CHESTPLATE'),
@@ -283,6 +312,11 @@ armor_set('reef', 'Reef', 'rare', [3, 6, 5, 2], 1,
           bonus('Heart of the Reef', 'Conduit Power while you wear', 'the full set.'),
           ['Grown, not forged. Attackers', 'get pricked by Coral Spikes.'],
           enchants={'ip:coral_spikes': 1}, health=[0, 2, 0, 0])
+
+armor_set('abyssal', 'Abyssal', 'epic', [3, 7, 6, 3], 2,
+          {'scc': [6, 6, 6, 6], 'sw': [8, 11, 10, 6], 'ss': [7, 9, 8, 6]},
+          bonus('Eyes of the Deep', 'Night Vision, and Darkness and', 'Blindness wear off at once.'),
+          ['Siren scales over a frame of', 'deep prismarine.'], health=[0, 2, 2, 0])
 
 Item('tidewalker_boots', 'minecraft:leather_boots', 'Tidewalker Boots', 'legendary', 'BOOTS', stack=1,
      stats={'sw': 4}, data={'set': 'tidewalker'},
@@ -335,6 +369,10 @@ equipment('pearl_abyss', 'Pearl of the Abyss', 'legendary', 'neck', {'scc': 5}, 
 equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 3}, ['Only found in a Will of the Ocean.'],
           ['Rod weapon lashes that hit heal', 'you 2 hearts (3s cooldown).'], {'comb': 1})
 
+equipment('siren_pendant', "Siren's Pendant", 'epic', 'neck', {'scc': 6, 'sz': 40}, ['It hums when a big one bites.'])
+equipment('abyssal_cloak', 'Abyssal Cloak', 'epic', 'cloak', {'sw': 12}, ['Woven in the dark, for the dark.'],
+          ['Night Vision everywhere, and', 'Darkness wears off at once.'], {'abyss': 1})
+
 EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
 
 # =============================================================== conches
@@ -350,6 +388,13 @@ for cid, (cname, crar, inst, lines_) in CONCH_INFO.items():
          comps={'minecraft:instrument': f'{NS}:{cid}_conch',
                 'minecraft:use_cooldown': {'seconds': 600.0, 'cooldown_group': f'{NS}:{cid}_conch'},
                 'minecraft:tooltip_display': {'hidden_components': ['minecraft:instrument']}})
+
+Item('siren_horn', 'minecraft:goat_horn', "Siren's Horn", 'epic', 'HORN', stack=1, data={'horn': 'siren'},
+     desc=['Made from the Siren\'s Voice.'],
+     ability=[ability('Lullaby', 'RIGHT CLICK', 'Mobs within 8 blocks are pulled', 'together in front of you and', 'stunned for 2 seconds.', '20 second cooldown.')],
+     comps={'minecraft:instrument': f'{NS}:siren_horn',
+            'minecraft:use_cooldown': {'seconds': 20.0, 'cooldown_group': f'{NS}:siren_horn'},
+            'minecraft:tooltip_display': {'hidden_components': ['minecraft:instrument']}})
 
 # =============================================================== movement items
 Item('dolphin_fin', MISC_BASE, 'Dolphin Fin', 'rare', 'MOVEMENT', stack=1, glint=False,

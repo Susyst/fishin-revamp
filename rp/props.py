@@ -1,3 +1,4 @@
+import math
 import zlib
 """3D models: creature/boss headgear, the anchor, chests, projectiles, the Matriarch's crown, coral spikes."""
 from boxes import Box, BoxModel, noise, solid, wood, metal, spots, streaks, painted, Mat
@@ -88,7 +89,60 @@ FACES = {
     'brinebeard': face_mat(['#4F7F6A', '#3B6252', '#669A82'], [
         '........', '.dddddd.', '.ky..yk.', '.kk..kk.', '...nn...', '........', '........', '........'],
         {'d': '#2A4A3C', 'k': '#16261F', 'y': '#D8F25A', 'n': '#2A4A3C'}),
+    'lurker': face_mat(['#141B2E', '#0C111F', '#1F2A45'], [
+        '........', '.dd..dd.', '........', '........', '...nn...', 'mmmmmmmm', 'mtmmtmmt', '.mmmmmm.'],
+        {'d': '#0A0E1A', 'n': '#0A0E1A', 'm': '#05070D', 't': '#DCE8F0'}),
+    'siren': face_mat(['#8FBFC9', '#79A3AD', '#AFD8DE'], [
+        '........', '.ll..ll.', '.wv..vw.', '........', '...n....', '........', '..pppp..', '........'],
+        {'l': '#1B3F4A', 'w': '#F4FAFF', 'v': '#8C4FB0', 'n': '#79A3AD', 'p': '#B05A86'}),
+    'siren_thrall': face_mat(['#7A8C8F', '#5F6F72', '#94A6A8'], [
+        '........', '.ll..ll.', '.gg..gg.', '........', '...n....', '........', '..pppp..', '........'],
+        {'l': '#2E3A3C', 'g': '#C77DFF', 'n': '#5F6F72', 'p': '#4E5C5E'}),
+    'siren_queen': face_mat(['#A9C9D6', '#8FB0BE', '#C4E0EA'], [
+        '........', '.ll..ll.', '.wv..vw.', '.l....l.', '...n....', '........', '..pppp..', '...pp...'],
+        {'l': '#26133F', 'w': '#FFFFFF', 'v': '#C77DFF', 'n': '#8FB0BE', 'p': '#9E3A78'}),
 }
+
+# abyss materials
+ABYSS = noise(['#0C111F', '#141B2E', '#1F2A45'])
+ABYSS_SC = spots(['#141B2E', '#18213A', '#0C111F'], '#26335A', every=3)
+LURE = noise(['#5EF2E0', '#9CFFF3', '#3FD6C6'])
+FANG = noise(['#DCE8F0', '#BFD8E6'])
+BRONZE = metal('#6E4A18', '#B8862A', '#F0C870', rivet='#3A2408')
+
+
+def _patina(w, h, face, rnd):
+    """Polished bronze with green verdigris running down from the top in streaks."""
+    from PIL import Image as _I
+    im = _I.new('RGBA', (w, h), (0, 0, 0, 0))
+    px = im.load()
+    base = [C('#A8782A'), C('#B8862A'), C('#C99A3A'), C('#94681F')]
+    runs = {x: rnd.randint(0, max(1, h // 2)) if rnd.random() < 0.35 else -1 for x in range(w)}
+    for y in range(h):
+        for x in range(w):
+            c = rnd.choices(base, [3, 4, 2, 2])[0]
+            if face in ('north', 'south', 'east', 'west'):
+                if y <= runs[x]:
+                    c = C('#4E8C74') if (y + x) % 3 else C('#6FB39A')
+                elif x in (0, w - 1):
+                    c = C('#7A5220')
+                elif y == 1:
+                    c = C('#F0C870')
+            elif face == 'up':
+                c = C('#5E9C84') if rnd.random() < 0.4 else c
+            px[x, y] = c
+    return im
+
+
+BRONZE_N = Mat(_patina)
+VIOLET = noise(['#8C4FB0', '#A066C8', '#7A3E9E'])
+VIOLET_LT = noise(['#C98AE6', '#E0B3FF', '#B878D8'])
+GEM = noise(['#C77DFF', '#E0B3FF', '#A855F7'])
+AQUA = noise(['#7FE3E8', '#A9F2F5', '#5FC1C9'])
+
+
+def hair(base, dark, light):
+    return streaks([dark, base, base, light])
 
 
 def build_props():
@@ -231,11 +285,163 @@ def build_props():
         B(4.6, 1.0, -0.6, 5.6, 4.2, 0.6, CORAL_LT, rot=('z', -25, (4.6, 1, 0))),
         B(-5.0, -5.2, -5.0, 5.0, -4.4, 5.0, solid('#7A1830')),             # gorget
     ], seed=18)
+    abyss_heads(M)
     # ---- faces: creatures are invisible zombies wearing a skin, so their headgear needs a head under it
     for prop_name, face in (('sea_walker_hood', 'sea_walker'), ('barnacle_crown', 'barnacle_brute'),
                             ('pirate_bandana', 'boarding_pirate'), ('brinebeard_hat', 'brinebeard')):
         src = M[prop_name]
         M[f'{face}_face'] = head(f'{face}_face', [B(-4, -4, -4, 4, 4, 4, FACES[face])] + list(src.boxes), seed=src.seed + 7)
+    return M
+
+
+def siren_hair(base, dark, light, long=12.0):
+    """Long flowing hair: a cap over the crown and sides, a thick fall down the back past the
+    shoulders, and two locks framing the face."""
+    H = hair(base, dark, light)
+    H2 = hair(light, base, light)
+    return [
+        B(-4.5, 2.6, -4.5, 4.5, 4.6, 4.5, H),                              # crown
+        B(-4.6, -3.0, -3.6, -4.1, 2.6, 4.5, H),                            # sides
+        B(4.1, -3.0, -3.6, 4.6, 2.6, 4.5, H),
+        B(-4.5, -4.0, 4.0, 4.5, 2.6, 4.7, H),                              # back of the head
+        B(-4.2, -long, 4.2, 4.2, -4.0, 5.4, H, rot=('x', 22.5, (0, -4, 4.6))),   # the fall down the back
+        B(-3.0, -long - 1.6, 4.6, 3.0, -long, 5.4, H2, rot=('x', 22.5, (0, -4, 4.6))),
+        B(-4.6, -7.0, -4.4, -3.6, -2.0, -2.6, H),                          # face-framing locks
+        B(3.6, -7.0, -4.4, 4.6, -2.0, -2.6, H),
+        B(-4.4, 3.4, -4.7, 4.4, 4.4, -4.2, H2),                            # fringe
+        B(-4.6, 2.0, -4.7, -2.0, 3.4, -4.2, H),
+        B(1.0, 2.0, -4.7, 4.6, 3.4, -4.2, H),
+    ]
+
+
+def fin_ears(mat):
+    return [
+        B(-5.8, -1.6, -0.6, -4.4, 2.6, 2.6, mat, rot=('y', -22.5, (-4.4, 0, 1))),
+        B(4.4, -1.6, -0.6, 5.8, 2.6, 2.6, mat, rot=('y', 22.5, (4.4, 0, 1))),
+    ]
+
+
+def abyss_heads(M):
+    # ---- Deep Lurker: a black scaled head with a jutting fanged jaw, a fin crest and glowing eyes
+    eye = solid('#5EF2E0')
+    M['lurker_face'] = head('lurker_face', [
+        B(-4, -4, -4, 4, 4, 4, FACES['lurker']),
+        B(-4.4, -6.2, -5.6, 4.4, -3.6, 1.0, ABYSS_SC),                      # lower jaw jutting forward
+        B(-4.0, -3.6, -5.4, -3.2, -2.4, -4.6, FANG), B(-1.8, -3.6, -5.4, -1.0, -2.2, -4.6, FANG),
+        B(1.0, -3.6, -5.4, 1.8, -2.2, -4.6, FANG), B(3.2, -3.6, -5.4, 4.0, -2.4, -4.6, FANG),
+        B(-3.4, 0.6, -4.35, -1.4, 1.8, -4.05, eye, light=15),               # glowing eyes
+        B(1.4, 0.6, -4.35, 3.4, 1.8, -4.05, eye, light=15),
+        B(-0.5, 4.0, -3.0, 0.5, 7.4, 4.4, ABYSS),                           # fin crest
+        B(-0.4, 7.4, -1.0, 0.4, 8.6, 2.6, ABYSS),
+        B(-0.55, 5.0, -2.0, 0.55, 5.6, 3.6, LURE, light=10),
+        B(-5.4, -3.0, -2.0, -4.0, 1.8, 2.8, ABYSS, rot=('y', -22.5, (-4, 0, 0))),   # gill frills
+        B(4.0, -3.0, -2.0, 5.4, 1.8, 2.8, ABYSS, rot=('y', 22.5, (4, 0, 0))),
+        B(-5.0, -2.4, -1.0, -4.3, 1.2, 0.0, LURE, light=8),
+        B(4.3, -2.4, -1.0, 5.0, 1.2, 0.0, LURE, light=8),
+    ], seed=61)
+    # ---- Siren: aqua skin, violet eyes, long dark-teal hair, fin ears and a shell clip
+    shell = noise(['#FFB3C1', '#FFD0DA', '#EE6E86'])
+    fin = noise(['#C9B8F0', '#9F8BD6', '#E0D6FA'])
+    M['siren_face'] = head('siren_face', [B(-4, -4, -4, 4, 4, 4, FACES['siren'])]
+                           + siren_hair('#1E5A66', '#123A44', '#2E8C9A') + fin_ears(fin) + [
+        B(-5.0, 2.0, -2.0, -4.4, 3.8, 0.0, shell), B(-5.2, 2.4, -1.6, -4.8, 3.4, -0.4, PEARL),
+    ], seed=62)
+    # ---- Siren thrall: the same shape, grey and drowned, with the queen's glow in its eyes
+    M['siren_thrall_face'] = head('siren_thrall_face', [B(-4, -4, -4, 4, 4, 4, FACES['siren_thrall'])]
+                                  + siren_hair('#3A3F4A', '#24282F', '#4E5460', long=9.0) + fin_ears(noise(['#8F86A8', '#6E6688'])) + [
+        B(-3.4, 1.4, -4.3, -1.6, 2.2, -4.05, GEM, light=12), B(1.6, 1.4, -4.3, 3.4, 2.2, -4.05, GEM, light=12),
+    ], seed=63)
+    # ---- Bellringer: the whole head is a verdigris bronze bell with a slit and two embers
+    def slit_fn(w, h, face, rnd):
+        im = _patina(w, h, face, rnd)
+        px = im.load()
+        for y in (h // 2 - 1, h // 2):
+            for x in range(1, w - 1):
+                px[x, y] = C('#0A0806')
+        return im
+    slit = Mat(slit_fn)
+    ember = noise(['#FFB347', '#FFD27A', '#FF8A2A'])
+    M['bellringer_face'] = head('bellringer_face', [
+        B(-5.8, -5.6, -5.8, 5.8, -4.2, 5.8, BRONZE),                         # lip
+        B(-5.0, -4.2, -5.0, 5.0, -0.6, 5.0, BRONZE_N, faces={'north': slit}),
+        B(-4.6, -0.6, -4.6, 4.6, 2.8, 4.6, BRONZE_N),
+        B(-4.0, 2.8, -4.0, 4.0, 4.8, 4.0, BRONZE_N),
+        B(-3.0, 4.8, -3.0, 3.0, 5.8, 3.0, BRONZE),                           # shoulder
+        B(-1.8, 5.8, -0.5, -0.8, 8.2, 0.5, IRON_N), B(0.8, 5.8, -0.5, 1.8, 8.2, 0.5, IRON_N),   # hanging loop
+        B(-1.8, 7.4, -0.5, 1.8, 8.4, 0.5, IRON_N),
+        B(-3.0, -2.8, -5.3, -1.0, -1.4, -5.05, ember, light=15),            # embers in the slit
+        B(1.0, -2.8, -5.3, 3.0, -1.4, -5.05, ember, light=15),
+        B(-5.9, -4.4, -5.9, 5.9, -4.0, -5.4, solid('#4E8C74')),              # green patina streak on the lip
+        B(-4.7, 0.6, -4.7, -3.2, 2.0, -4.5, BARN), B(3.0, -3.4, -5.1, 4.2, -2.4, -4.9, BARN),
+        B(-0.6, -9.2, -0.6, 0.6, -5.6, 0.6, IRON_N),                         # clapper chain
+        B(-1.4, -10.8, -1.4, 1.4, -9.2, 1.4, BRONZE),
+    ], seed=64)
+    # ---- Siren Queen: a pearl-and-gold crown with a violet heart gem, longer hair woven with pearls
+    crown = noise(['#F2C14E', '#E0A93A', '#FFE29A'])
+    spires = []
+    for (x, z, h) in [(-3.6, -4.4, 3.0), (-1.2, -4.8, 4.2), (1.2, -4.8, 4.2), (3.6, -4.4, 3.0),
+                      (-4.6, -1.0, 2.6), (4.6, -1.0, 2.6), (-4.6, 2.6, 2.2), (4.6, 2.6, 2.2), (0, 4.6, 2.6)]:
+        x0 = x - 0.5 if x <= 0 else x - 0.5
+        spires.append(B(x0, 5.4, z - 0.5, x0 + 1.0, 5.4 + h, z + 0.5, crown))
+        spires.append(B(x0 - 0.1, 5.4 + h, z - 0.6, x0 + 1.1, 6.6 + h, z + 0.6, PEARL, light=10))
+    M['siren_queen_face'] = head('siren_queen_face', [B(-4, -4, -4, 4, 4, 4, FACES['siren_queen'])]
+                                 + siren_hair('#3A1F5C', '#26133F', '#6A3E9A', long=13.2) + fin_ears(fin) + [
+        B(-4.9, 4.4, -4.9, 4.9, 5.4, 4.9, crown),                             # crown band
+        B(-1.0, 4.0, -5.4, 1.0, 6.4, -4.8, GEM, light=15),                    # heart gem
+        B(-0.5, 6.4, -5.3, 0.5, 7.0, -4.9, PEARL, light=10),
+        B(-3.0, -6.0, 5.0, -2.0, -5.0, 6.0, PEARL, rot=('x', 22.5, (0, -4, 4.6))),   # pearls in the hair
+        B(2.0, -9.0, 5.0, 3.0, -8.0, 6.0, PEARL, rot=('x', 22.5, (0, -4, 4.6))),
+        B(-1.0, -12.0, 5.0, 0.0, -11.0, 6.0, PEARL, rot=('x', 22.5, (0, -4, 4.6))),
+    ] + spires, seed=65)
+
+
+def siren_props():
+    M = {}
+    # ---- the Siren Queen's scepter: gold shaft, pearl pommel, a coral crescent cradling a violet orb
+    gold_d = metal('#7A5410', '#C08A2E', '#F2C14E')
+    disp = {
+        'thirdperson_righthand': {'rotation': [0, 90, 0], 'translation': [0, 4, 0.5], 'scale': [1.0, 1.0, 1.0]},
+        'thirdperson_lefthand': {'rotation': [0, -90, 0], 'translation': [0, 4, 0.5], 'scale': [1.0, 1.0, 1.0]},
+        'firstperson_righthand': {'rotation': [0, 90, 20], 'translation': [0, 2, 0], 'scale': [0.6, 0.6, 0.6]},
+        'gui': {'rotation': [0, 0, -45], 'translation': [0, 0, 0], 'scale': [0.6, 0.6, 0.6]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.4, 0.4, 0.4]},
+        'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [0.6, 0.6, 0.6]},
+    }
+    M['siren_scepter'] = BoxModel('siren_scepter', [
+        Box((7.3, -2.0, 7.3), (8.7, 18.0, 8.7), gold_d),
+        Box((7.0, 2.0, 7.0), (9.0, 3.0, 9.0), VIOLET), Box((7.0, 5.0, 7.0), (9.0, 6.0, 9.0), VIOLET),
+        Box((7.0, 8.0, 7.0), (9.0, 9.0, 9.0), VIOLET),
+        Box((6.7, -3.6, 6.7), (9.3, -1.6, 9.3), PEARL),
+        Box((6.2, 18.0, 6.2), (9.8, 19.4, 9.8), GOLD),
+        Box((4.4, 18.6, 7.4), (5.8, 25.0, 8.6), CORAL_LT, rot=('z', 22.5, (5.8, 18.6, 8))),
+        Box((10.2, 18.6, 7.4), (11.6, 25.0, 8.6), CORAL_LT, rot=('z', -22.5, (10.2, 18.6, 8))),
+        Box((2.8, 24.4, 7.3), (4.4, 26.0, 8.7), PEARL, light=10),
+        Box((11.6, 24.4, 7.3), (13.2, 26.0, 8.7), PEARL, light=10),
+        Box((6.2, 20.0, 6.2), (9.8, 23.6, 9.8), GEM, light=15),
+        Box((6.8, 19.4, 6.8), (9.2, 24.2, 9.2), VIOLET_LT, light=15),
+        Box((7.5, 24.2, 7.5), (8.5, 27.0, 8.5), PEARL, light=12),
+    ], ppu=1, display=disp, tex_size=64, seed=71, gui_light='front')
+    # ---- her crystal ring: six crystals circling at waist height (spun by the datapack)
+    ring = []
+    for i in range(6):
+        a = math.radians(i * 60)
+        cx, cz = 8 + 11 * math.cos(a), 8 + 11 * math.sin(a)
+        lo = 5.0 if i % 2 else 6.5
+        mat, lt = (GEM, VIOLET_LT) if i % 2 == 0 else (AQUA, noise(['#E6FFFF', '#C9F7FA']))
+        ring.append(Box((cx - 1.1, lo, cz - 1.1), (cx + 1.1, lo + 5.0, cz + 1.1), mat, light=14,
+                        rot=('y', 45, (cx, lo, cz))))
+        ring.append(Box((cx - 0.6, lo + 5.0, cz - 0.6), (cx + 0.6, lo + 6.6, cz + 0.6), lt, light=15,
+                        rot=('y', 45, (cx, lo, cz))))
+        ring.append(Box((cx - 0.6, lo - 1.4, cz - 0.6), (cx + 0.6, lo, cz + 0.6), lt, light=15,
+                        rot=('y', 45, (cx, lo, cz))))
+    M['siren_crystals'] = BoxModel('siren_crystals', ring, display=NONE_DISP, seed=72)
+    # ---- a single crystal shard she fires
+    M['siren_crystal'] = BoxModel('siren_crystal', [
+        Box((7, 7, 3.5), (9, 9, 12.5), GEM, light=14),
+        Box((7.5, 7.5, 1.5), (8.5, 8.5, 14.5), VIOLET_LT, light=15),
+        Box((6.4, 7.6, 6.5), (9.6, 8.4, 9.5), AQUA, light=12),
+        Box((7.6, 6.4, 6.5), (8.4, 9.6, 9.5), AQUA, light=12),
+    ], display=NONE_DISP, seed=73)
     return M
 
 
@@ -460,4 +666,43 @@ def creature_bodies():
         Box((-0.5, 6.0, 9.0), (3.0, 7.4, 10.4), knob), Box((-0.5, 7.4, 9.0), (0.9, 10.0, 10.4), knob),
         Box((6.0, 0.0, 7.0), (7.4, 2.0, 8.4), tube), Box((9.4, 0.5, 4.0), (10.8, 2.0, 5.4), knob),
     ], display=disp, seed=43)
+    # ---- Angler: a round black deep-sea fish with a huge fanged underbite and a glowing lure
+    hide = fish_side('#241C34', '#3A2E50', '#6A5A84', spot='#4E3E66')
+    jaw = fish_side('#342A48', '#4A3E62', '#7A6A94')
+    gum = solid('#5E1E32')
+    tooth = noise(['#EEF4F8', '#D6E4EE'])
+    fin_a = noise(['#3A2E4E', '#4A3A5E', '#2A2038'])
+    eye_a = painted(['ww', 'wk'], {'w': '#E6F7FF', 'k': '#0A0A10'}, hide)
+    teeth = []
+    for i, x in enumerate((3.2, 5.0, 6.8, 8.6, 10.4, 12.0)):
+        h = 2.6 if i in (1, 4) else 1.8
+        teeth.append(Box((x, 6.0, -3.6), (x + 0.8, 6.0 + h, -2.8), tooth))
+    for z in (-1.4, 0.6):
+        teeth.append(Box((2.9, 6.0, z), (3.6, 7.6, z + 0.7), tooth))
+        teeth.append(Box((12.4, 6.0, z), (13.1, 7.6, z + 0.7), tooth))
+    M['angler_body'] = BoxModel('angler_body', [
+        Box((3.0, 4.0, -1.0), (13.0, 13.0, 9.0), hide),                   # round body
+        Box((4.0, 3.0, 0.0), (12.0, 14.0, 8.0), hide),
+        Box((3.6, 6.4, -2.6), (12.4, 12.6, -1.0), hide,                   # brow over the gape
+            faces={'east': eye_a, 'west': eye_a}),
+        Box((2.6, 1.6, -4.0), (13.4, 6.0, 2.0), jaw),                     # huge lower jaw
+        Box((3.4, 5.6, -3.4), (12.6, 6.1, 1.4), gum),
+        Box((5.0, 7.0, -3.0), (11.0, 9.0, -2.6), solid('#0A0610')),          # the dark gape
+        Box((3.2, 9.6, -2.8), (4.2, 10.6, -2.55), solid('#E6F7FF'), light=6),   # small pale eyes
+        Box((11.8, 9.6, -2.8), (12.8, 10.6, -2.55), solid('#E6F7FF'), light=6),
+        Box((7.5, 13.5, 0.0), (8.5, 19.0, 1.0), fin_a, rot=('x', -22.5, (8, 13.5, 0.5))),   # lure stalk
+        Box((7.5, 18.0, -5.2), (8.5, 19.0, 1.0), fin_a),
+        Box((7.6, 15.8, -5.6), (8.4, 18.0, -4.8), fin_a),
+        Box((6.2, 13.2, -7.0), (9.8, 16.4, -3.4), LURE, light=15),             # the glowing bulb
+        Box((6.8, 12.6, -6.4), (9.2, 17.0, -4.0), noise(['#E6FFB8', '#FFF7C2']), light=15),
+        Box((5.2, 5.0, 9.0), (10.8, 11.0, 13.0), hide),                    # tail stock
+        Box((7.5, 2.0, 12.0), (8.5, 15.0, 16.5), fin_a),                   # tail fin
+        Box((1.2, 5.0, 2.0), (3.0, 8.0, 6.0), fin_a, rot=('z', -22.5, (3, 6.5, 4))),   # pectoral fins
+        Box((13.0, 5.0, 2.0), (14.8, 8.0, 6.0), fin_a, rot=('z', 22.5, (13, 6.5, 4))),
+        Box((7.4, 14.0, 3.0), (8.6, 16.0, 8.0), fin_a),                    # dorsal fin
+        Box((2.8, 10.0, 3.0), (3.2, 10.6, 3.6), LURE, light=10),           # photophores
+        Box((12.8, 10.0, 3.0), (13.2, 10.6, 3.6), LURE, light=10),
+        Box((2.8, 7.4, 6.0), (3.2, 8.0, 6.6), LURE, light=10),
+        Box((12.8, 7.4, 6.0), (13.2, 8.0, 6.6), LURE, light=10),
+    ] + teeth, display=disp, seed=44)
     return M

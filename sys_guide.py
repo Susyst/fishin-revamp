@@ -44,7 +44,8 @@ MAIN_BUTTONS = [
     ('Getting Started', 'start', 'aqua'), ('The Tide', 'tide', 'aqua'),
     ('The Struggle', 'struggle', 'aqua'), ('Conches', 'conches', 'aqua'),
     ('Shoreline Gear', 'gear1', 'green'), ('Reef Gear', 'gear2', 'blue'),
-    ('Rod Weapons & Movement', 'weapons', 'red'), ('Equipment Slots', 'equipment', 'yellow'),
+    ('Abyss Gear', 'gear3', 'dark_purple'), ('Rod Weapons & Movement', 'weapons', 'red'),
+    ('Equipment Slots', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
     ('Callings of the Sea', 'callings', 'light_purple'), ('Bosses', 'bosses', 'red'),
     ('Drops for Other Skills', 'other', 'green'),
@@ -80,17 +81,19 @@ def build(dp):
         (('4. ', 'gold'), ('Sea creatures', 'aqua'), (' bite more often as the Tide rises. Kill them', 'gray')),
         '    for materials, enchanted books and movement items.',
         (('5. ', 'gold'), ('At ', 'gray'), ('Full Tide', 'gold', True), (' your next catch is the boss of your rod:', 'gray')),
-        (('    ', 'gray'), ('Brinebeard', 'red'), (' (Driftwood Rod) or ', 'gray'), ('The Coral Matriarch', 'red'), (' (Coral Rod).', 'gray')),
+        (('    ', 'gray'), ('Brinebeard', 'red'), (' (Driftwood Rod), ', 'gray'), ('The Coral Matriarch', 'red'), (' (Coral Rod)', 'gray')),
+        (('    or ', 'gray'), ('The Siren Queen', 'red'), (' (Abyssal Rod).', 'gray')),
         (('6. ', 'gold'), ("Brinebeard's Hooks", 'blue'), (' craft the ', 'gray'), ('Coral Rod', 'blue'), (', which opens the Reef.', 'gray')),
+        (('    The ', 'gray'), ('Living Coral Heart', 'dark_purple'), (' crafts the ', 'gray'), ('Abyssal Rod', 'dark_purple'), (', which opens the Abyss.', 'gray')),
         '',
         (('Custom gear never breaks. Vanilla rods still work, but they', 'dark_gray'),),
         (('do not build Tide or catch sea creatures.', 'dark_gray'),),
     ))])
     page(dp, 'tide', 'The Tide', [msg(txt(
         (('Every catch', 'aqua'), (' with a custom rod raises your Tide (+25 with the', 'gray')),
-        '  Driftwood Rod, +18 with the Coral Rod, then +Tide Gain %).',
+        '  Driftwood Rod, +18 Coral Rod, +14 Abyssal Rod, then +Tide Gain %).',
         (('Killing sea creatures', 'aqua'), (' raises it more: +40 Shoreline, +50 Reef,', 'gray')),
-        '  +120 rare creatures, +15 per Brine Squid.',
+        '  +60 Abyss, +120 rare creatures, +15 per Brine Squid.',
         '',
         (('Low', 'gray'), (' 0  →  ', 'dark_gray'), ('Rising', 'aqua'), (' 250  →  ', 'dark_gray'), ('High', 'blue'),
          (' 500  →  ', 'dark_gray'), ('Surging', 'dark_aqua'), (' 750  →  ', 'dark_gray'), ('FULL', 'gold', True), (' 1000', 'dark_gray')),
@@ -118,14 +121,14 @@ def build(dp):
         (('Lose:', 'red', True), (' rare catches get away (-50 Tide). A boss still comes,', 'gray')),
         '  but at full health.',
         (('Struggle Zone', 'green'), (' makes the green zone wider (Coral Rod +15%,', 'gray')),
-        "  Angler's Pendant +25%).",
+        "  Abyssal Rod +25%, Angler's Pendant +25%, Siren's Pendant +40%).",
     ))])
     page(dp, 'conches', 'Conches', [
         msg(txt('Blow a conch to change the sea for the whole server for 5 minutes.',
                 'Only one conch rules at a time: the newest one wins.',
                 'Each conch has a 10 minute cooldown.')),
         item_body('calm_conch', '4 Enchanted Raw Cod around a Nautilus Shell. Clear skies, +20% Tide Gain and +5% Treasure Chance.'),
-        item_body('moon_conch', '4 Enchanted Ink Sacs around a Nautilus Shell. Midnight, +5% Sea Creature Chance, rare creatures twice as often.'),
+        item_body('moon_conch', '4 Enchanted Ink Sacs around a Nautilus Shell. Midnight, +5% Sea Creature Chance, rare creatures twice as often, and Abyss creatures bite more.'),
         item_body('storm_conch', "2 Brinebeard's Hooks and 2 Reef Scales around a Nautilus Shell. A thunderstorm, and the Tide fills twice as fast."),
     ])
     page(dp, 'gear1', 'Shoreline Gear (Tier 1)', [
@@ -151,6 +154,18 @@ def build(dp):
         item_body('anchor_belt', '3 Iron Ingots over 2 Reef Scales and 1 Enchanted Raw Salmon.'),
         item_body('ink_bracelet', '2 Enchanted Ink Sacs, 2 Reef Scales, 1 Enchanted Prismarine Shard.'),
     ])
+    page(dp, 'gear3', 'Abyss Gear (Tier 3)', [
+        msg(txt('Made from Enchanted Prismarine Shards, the Living Coral Heart,',
+                "and the Siren Queen's Siren Scales and Siren's Voice.")),
+        item_body('abyssal_rod', '3 Enchanted Prismarine Shards + 1 Living Coral Heart + 1 String. Catches Abyss creatures, and what it pulls up drops more. Boss: The Siren Queen.'),
+        item_body('abyssal_chestplate', 'Abyssal Armor: Enchanted Prismarine Shards and Siren Scales (10 scales for the set). +2 hearts. Full set: Night Vision, Darkness and Blindness wear off.'),
+        item_body('siren_chord', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 2 Siren Scales, like a rod."),
+        item_body('ink_flay', 'Not crafted: Deep Lurkers and Drowned Bellringers drop it.'),
+        item_body('siren_horn', "1 Siren's Voice over 2 Enchanted Prismarine Shards and a Nautilus Shell."),
+        item_body('siren_pendant', '4 String around 1 Siren Scale, 1 Enchanted Prismarine Shard below.'),
+        item_body('abyssal_cloak', '4 Enchanted Prismarine Shards, 3 Siren Scales and 1 Enchanted Ink Sac.'),
+        item_body('glow_gland', 'Not crafted: Abyss creatures drop it. Offhand: Night Vision.'),
+    ])
     page(dp, 'weapons', 'Rod Weapons & Movement', [
         msg(txt((('RIGHT CLICK', 'yellow', True), (' fires a lash that hits every mob in a line.', 'gray')),
                 (('LEFT CLICK', 'yellow', True), (' is a long reach strike that pierces the line.', 'gray')),
@@ -159,6 +174,9 @@ def build(dp):
         item_body('kelp_whip', 'Kelp Lash: 8 blocks, 5 damage, slows.'),
         item_body('brine_flail', 'Salt Spray: 10 blocks, 7 damage, Drenches (+20% rod weapon damage, -4 armor) and yanks.'),
         item_body('coral_lash', 'Coral Chain: 10 blocks, 9 damage, chains to 3 more mobs.'),
+        item_body('ink_flay', 'Ink Burst: 10 blocks, 10 damage, an ink cloud that slows and weakens. Its strikes make mobs glow.'),
+        item_body('siren_chord', 'Sound Wave: a cone 8 blocks ahead, 9 damage to all, knockback, heals you per mob hit.'),
+        item_body('siren_horn', 'Pulls mobs within 8 blocks together and stuns them for 2s. 20s cooldown.'),
         item_body('dolphin_fin', 'Offhand. Tap sneak while swimming to dash.'),
         item_body('bubble_charm', 'Offhand. Jump again in mid-air near water.'),
         item_body('riptide_feather', 'Hold right click to launch. Uses one feather.'),
@@ -170,8 +188,10 @@ def build(dp):
                 'what you wear and take pieces off. Their stats add to your armor.')),
         item_body('shell_necklace', 'Necklace, early: +3% Sea Creature Chance.'),
         item_body('angler_pendant', "Necklace, mid: +5% Sea Creature Chance, +25% Struggle Zone."),
+        item_body('siren_pendant', "Necklace, Abyss: +6% Sea Creature Chance, +40% Struggle Zone."),
         item_body('kelp_cloak', 'Cloak, early: Tide drains half as fast.'),
         item_body('reef_cloak', 'Cloak, mid: +10% Sea Ward, Night Vision underwater.'),
+        item_body('abyssal_cloak', 'Cloak, Abyss: +12% Sea Ward, Night Vision everywhere, no Darkness.'),
         item_body('rope_belt', 'Belt, early: +3% Treasure Chance.'),
         item_body('anchor_belt', 'Belt, mid: +4% Treasure Chance, +50% Knockback Resistance.'),
         item_body('coral_bracelet', 'Bracelet, early: +5% Sea Ward.'),
@@ -226,6 +246,10 @@ def build(dp):
         (('The Coral Matriarch', 'red', True), (' (Coral Rod, 450 HP): Coral Spikes, Reef Barrage,', 'gray')),
         '  and below 60%: Coral Wall (traps you, then she is exhausted) and her Guard.',
         '  Drops the Living Coral Heart.',
+        (('The Siren Queen', 'red', True), (' (Abyssal Rod, 600 HP) floats over the water:', 'gray')),
+        "  Siren's Song (HOLD SNEAK or be dragged in; she is Breathless after),",
+        '  Crystal Volley, Tidal Shriek, and below half health her Chorus of',
+        "  Siren Thralls. Drops Siren Scales and the Siren's Voice.",
         '',
         (('If everyone leaves for a minute, the boss swims away and the angler', 'dark_gray'),),
         (('gets their Full Tide back.', 'dark_gray'),),
@@ -236,6 +260,7 @@ def build(dp):
         item_body('prismarine_core', 'Pickaxe in main hand, core in offhand, hold right click: +15% Mining Speed.'),
         item_body('shark_tooth', 'Sword or axe in main hand, tooth in offhand, hold right click: +2 damage.'),
         item_body('heart_of_deep', '+1 permanent heart (up to 5).'),
+        item_body('glow_gland', 'Hold in your offhand for Night Vision: caves and deep water.'),
     ])
 
     # ---------------------------------------------------------------- Bestiary
@@ -257,7 +282,9 @@ def build(dp):
     boss_tips = {'brinebeard': ('Full Tide with a Driftwood Rod', "2-4 Brinebeard's Hooks, Enchanted Raw Cod, chests, books",
                                 'Dodge Anchor Drop, then hit him while his anchor is stuck.'),
                  'matriarch': ('Full Tide with a Coral Rod', 'Living Coral Heart, Reef Scales, books, Callings (rare)',
-                               'Stay out of the spike circles. After the Coral Wall falls she is exhausted.')}
+                               'Stay out of the spike circles. After the Coral Wall falls she is exhausted.'),
+                 'siren_queen': ('Full Tide with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
+                                 'Hold sneak while she sings, then hit her hard while she is Breathless.')}
     for bid, b in BOSSES.items():
         w, d, tip = boss_tips[bid]
         dp.json(f'data/{NS}/dialog/bestiary/{bid}.json', {
@@ -354,7 +381,8 @@ def chest_loot(dp):
            book('brine_skin', 2, 2), book('current', 2, 2), w(item('shell_necklace'), 1), w(item('kelp_cloak'), 1),
            w(item('rope_belt'), 1), w(item('coral_bracelet'), 1), w(item('dolphin_fin'), 2), w(item('bubble_charm'), 2),
            w(item('riptide_feather', 2), 2), w(item('prismarine_core'), 4), w(item('shark_tooth'), 3),
-           w(vitem('diamond', (1, 3)), 3), w(item('heart_of_deep'), 1), vbook('luck_of_the_sea', 3, 2), vbook('lure', 3, 2)],
+           w(vitem('diamond', (1, 3)), 3), w(item('heart_of_deep'), 1), vbook('luck_of_the_sea', 3, 2), vbook('lure', 3, 2),
+           w(item('glow_gland'), 2), w(vitem('glow_ink_sac', (3, 6)), 3)],
           rolls=3),
         p([calling], chance=0.08),
         p([item('will_of_ocean')], chance=0.02)]})

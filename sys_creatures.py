@@ -44,11 +44,14 @@ def skinned(name, equip, head_model=None):
 C = {}
 
 
-SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute_face', 'boarding_pirate': 'boarding_pirate_face'}
-SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate'}
+SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute_face', 'boarding_pirate': 'boarding_pirate_face',
+              'deep_lurker': 'lurker_face', 'siren': 'siren_face', 'bellringer': 'bellringer_face',
+              'siren_thrall': 'siren_thrall_face'}
+SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate',
+           'deep_lurker', 'siren', 'bellringer', 'siren_thrall'}
 HEAD_ONLY = {'brine_squid'}     # the 3D head model is the whole creature
 # guardian-based creatures: an invisible guardian carries a display model that turns with it
-BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body'}
+BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body'}
 
 
 def body_passenger(model, y=-0.42, scale=1.0):
@@ -120,13 +123,39 @@ creature('boarding_pirate', 'Boarding Pirate', 'zombie', 16, 'minion', dmg=3, sp
          equip={'head': prop('pirate_bandana'), 'chest': dyed('chestplate', 0x7A1F1F), 'legs': dyed('leggings', 0x3B2A1E)},
          flags={'melee'}, bestiary=False)
 creature('coral_guard', 'Coral Guard', 'guardian', 20, 'minion', dmg=3, flags={'melee'}, bestiary=False)
+# ---- Abyss (Abyssal Rod)
+creature('deep_lurker', 'Deep Lurker', 'zombie', 45, 't3', dmg=7, speed=0.25,
+         equip={'chest': dyed('chestplate', 0x1A2233), 'legs': dyed('leggings', 0x141A28), 'feet': dyed('boots', 0x0E121C)},
+         flags={'melee', 'fling'},
+         lore=dict(where='Abyss (Abyssal Rod)', drops='Glow Ink, Enchanted Ink, Glow Gland, Ink Flay (rare)',
+                   tip='It sinks out of sight, then strikes where the dark ring is. Step out of it.'))
+creature('siren', 'Siren', 'zombie', 35, 't3', dmg=4, speed=0.22,
+         equip={'chest': dyed('chestplate', 0x2C6F7A), 'legs': dyed('leggings', 0x23585F)},
+         flags={'melee', 'fling', 'singer'},
+         lore=dict(where='Abyss (Abyssal Rod)', drops='Prismarine Crystals, Nautilus Shells, books',
+                   tip='When she sings, hold sneak or she drags you to her.'))
+creature('angler', 'Angler', 'guardian', 32, 't3', dmg=5, flags={'melee'},
+         lore=dict(where='Abyss (Abyssal Rod), in pairs', drops='Glow Ink, Glow Gland, Prismarine Core',
+                   tip='When its lure flares, look away or be blinded.'))
+creature('bellringer', 'Drowned Bellringer', 'zombie', 180, 'rare', dmg=9, speed=0.21, scale=1.45, kb=0.7,
+         equip={'chest': dyed('chestplate', 0x39424A), 'legs': dyed('leggings', 0x2C343B), 'feet': dyed('boots', 0x20262B)},
+         flags={'melee', 'fling'}, rare=True,
+         lore=dict(where='Rare Abyss catch (Struggle)', drops='Enchanted Prismarine, Great Sea Chests, Ink Flay, Glow Glands',
+                   tip='When the bell rings, get out of the big circle before it fills.'))
+# Siren Queen minions (sing too, weaker)
+creature('siren_thrall', 'Siren Thrall', 'zombie', 20, 'minion', dmg=3, speed=0.24,
+         equip={'chest': dyed('chestplate', 0x2C6F7A), 'legs': dyed('leggings', 0x23585F)}, flags={'melee', 'singer'},
+         bestiary=False)
 
-KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 'rare': 120}
+KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 't3': 60, 'rare': 120}
+ABYSS = ['deep_lurker', 'siren', 'angler']
 
 # ------------------------------------------------------------------ attacks
 payload(1, 'ip:creature/pay/brute_slam')
 payload(2, 'ip:creature/pay/puffer_burst')
 projectile(1, 'ip:ink_ball', 0.7, 1.0, 22, 'minecraft:squid_ink', 'ip:creature/hit/ink')
+payload(10, 'ip:creature/pay/lurker_strike')
+payload(11, 'ip:creature/pay/bell_toll')
 
 
 def name_json(cid):
@@ -173,7 +202,8 @@ def build(dp):
     # ---------------------------------------------------------------- spawning
     def spawn_fn(fid, cid, positions, msg, rare=False):
         body = [summon_cmd(cid, p) for p in positions]
-        body += ['execute as @e[tag=ip.new] run function ip:creature/setup']
+        body += ['execute if score #hrod ip.t matches 3.. run tag @e[tag=ip.new] add ip.bounty',
+                 'execute as @e[tag=ip.new] run function ip:creature/setup']
         if rare:
             body += [
                 f'tellraw @a[distance=..64] {js([t("★ ", "gold"), {"selector": "@a[tag=ip.me]", "color": "yellow"}, t(" dragged up a ", "gray"), t(C[cid]["name"], "gold", bold=True), t("!", "gray")])}',
@@ -193,10 +223,15 @@ def build(dp):
     spawn_fn('drowned_diver', 'drowned_diver', ['~ ~ ~'], 'A Drowned Diver surfaced!')
     spawn_fn('barnacle_brute', 'barnacle_brute', ['~ ~ ~'], '', rare=True)
     spawn_fn('reef_knight', 'reef_knight', ['~ ~ ~'], '', rare=True)
+    spawn_fn('deep_lurker', 'deep_lurker', ['~ ~ ~'], 'A Deep Lurker crawled out of the dark!')
+    spawn_fn('siren', 'siren', ['~ ~ ~'], 'A Siren rose from the water!')
+    spawn_fn('angler', 'angler', ['~0.5 ~-0.5 ~', '~-0.5 ~-0.5 ~'], 'A pair of Anglers surfaced!')
+    spawn_fn('bellringer', 'bellringer', ['~ ~ ~'], '', rare=True)
 
     # runs as the player or the struggle marker, at the hook; #hrod and #me are set, the player is tagged ip.me
     dp.fn('creature/spawn_roll', [
         'execute store result score #r ip.t run random value 0..99',
+        'execute if score #hrod ip.t matches 3.. run return run function ip:creature/pool_3',
         'execute if score #hrod ip.t matches 2.. run return run function ip:creature/pool_2',
         'execute if score #r ip.t matches 0..44 run return run function ip:creature/spawn/sea_walker',
         'execute if score #r ip.t matches 45..74 run return run function ip:creature/spawn/squid_swarm',
@@ -210,11 +245,26 @@ def build(dp):
         'execute if score #r ip.t matches 60..79 run return run function ip:creature/spawn/puffer_bomb',
         'function ip:creature/spawn/drowned_diver',
     ])
+    dp.fn('creature/pool_3', [
+        # the Moon Conch brings the Abyss closer
+        'execute if score #conch ip.var matches 2 if score #r ip.t matches ..44 run scoreboard players add #r ip.t 45',
+        'execute if score #r ip.t matches 0..4 run return run function ip:creature/spawn/sea_walker',
+        'execute if score #r ip.t matches 5..9 run return run function ip:creature/spawn/ink_spitter',
+        'execute if score #r ip.t matches 10..19 run return run function ip:creature/spawn/reef_stalker',
+        'execute if score #r ip.t matches 20..29 run return run function ip:creature/spawn/puffer_bomb',
+        'execute if score #r ip.t matches 30..44 run return run function ip:creature/spawn/drowned_diver',
+        'execute if score #r ip.t matches 45..64 run return run function ip:creature/spawn/deep_lurker',
+        'execute if score #r ip.t matches 65..82 run return run function ip:creature/spawn/siren',
+        'function ip:creature/spawn/angler',
+    ])
     dp.fn('creature/spawn_rare', [
         'execute if score #hrod ip.t matches ..1 run function ip:creature/spawn/barnacle_brute',
         'execute store result score #r ip.t run random value 0..99',
-        'execute if score #hrod ip.t matches 2.. if score #r ip.t matches 0..64 run function ip:creature/spawn/reef_knight',
-        'execute if score #hrod ip.t matches 2.. if score #r ip.t matches 65.. run function ip:creature/spawn/barnacle_brute',
+        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 0..64 run function ip:creature/spawn/reef_knight',
+        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 65.. run function ip:creature/spawn/barnacle_brute',
+        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 0..54 run function ip:creature/spawn/bellringer',
+        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 55..84 run function ip:creature/spawn/reef_knight',
+        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 85.. run function ip:creature/spawn/barnacle_brute',
         # won the Struggle: it comes up weakened
         'execute as @e[tag=ip.just] run function ip:creature/weaken',
         'tag @e[tag=ip.just] remove ip.just',
@@ -264,6 +314,11 @@ def build(dp):
         'execute if entity @s[tag=ip.c_barnacle_brute] run return run function ip:creature/ab/brute',
         'execute if entity @s[tag=ip.c_reef_knight] run return run function ip:creature/ab/knight',
         'execute if entity @s[tag=ip.c_puffer_bomb] run return run function ip:creature/ab/puffer',
+        'execute if entity @s[tag=ip.c_deep_lurker] run return run function ip:creature/ab/lurker',
+        'execute if entity @s[tag=ip.c_siren] run return run function ip:creature/ab/siren',
+        'execute if entity @s[tag=ip.c_siren_thrall] run return run function ip:creature/ab/siren',
+        'execute if entity @s[tag=ip.c_angler] run return run function ip:creature/ab/angler',
+        'execute if entity @s[tag=ip.c_bellringer] run return run function ip:creature/ab/bell',
     ]
     dp.fn('creature/tick', tick)
     # Sea Ward: the creature hits its current target for less
@@ -451,8 +506,195 @@ def build(dp):
         'execute as @e[tag=ip.atkm,tag=ip.c_puffer_bomb] run function ip:creature/silent_kill',
     ])
 
+    abyss_abilities(dp)
+
     # ---------------------------------------------------------------- drops
     loot_tables(dp)
+
+
+def abyss_abilities(dp):
+    # Creature ticks run every 5 ticks, so cd1/cd2 count in quarter seconds.
+    # ---------------------------------------------------------------- Deep Lurker: Lurk
+    # It sinks out of sight (its skin comes off), a dark ring grows under its target, and it
+    # bursts up there when the ring fills: step out of the ring.
+    look = C['deep_lurker']['equip']
+    dp.fn('creature/ab/lurker', [
+        'scoreboard players add @s ip.cd1 1',
+        # failsafe: never stay sunk (e.g. its ring was cleaned up)
+        'execute if entity @s[tag=ip.wind] if score @s ip.cd1 matches 48.. at @s run function ip:creature/ab/lurker_up',
+        'execute if entity @s[tag=ip.wind] run return 0',
+        'execute if score @s ip.cd1 matches ..27 run return 0',
+        'execute on target if entity @s[type=minecraft:player,distance=..12,gamemode=!spectator,gamemode=!creative] run tag @s add ip.tgt',
+        'execute unless entity @a[tag=ip.tgt] run return 0',
+        'tag @s add ip.wind',
+        'data modify entity @s NoAI set value 1b',
+        'data modify entity @s Invulnerable set value 1b',
+        'item replace entity @s armor.head with minecraft:air',
+        'item replace entity @s armor.chest with minecraft:air',
+        'item replace entity @s armor.feet with minecraft:air',
+        'particle minecraft:squid_ink ~ ~1 ~ 0.3 0.6 0.3 0.05 40 force @a[distance=..32]',
+        'particle minecraft:bubble_column_up ~ ~ ~ 0.4 0.2 0.4 0.1 20 force @a[distance=..32]',
+        'playsound minecraft:entity.warden.dig hostile @a ~ ~ ~ 0.7 1.6',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute as @p[tag=ip.tgt] at @s run function ip:fx/circle {s:3.6,s100:360,d:26,p:10}',
+        'tag @a[tag=ip.tgt] remove ip.tgt',
+    ])
+    dp.fn('creature/pay/lurker_strike', [
+        'execute as @e[tag=ip.atkm,tag=ip.c_deep_lurker] run function ip:creature/ab/lurker_up',
+        'scoreboard players set #base ip.t 70',
+        'function ip:util/hit_radius {r:1.8}',
+        'execute as @a[distance=..1.8,gamemode=!spectator,gamemode=!creative] run function ip:creature/hit/darkness',
+        'particle minecraft:squid_ink ~ ~0.5 ~ 0.6 0.6 0.6 0.1 40 force @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.3 ~ 0.8 0.2 0.8 0.2 40 force @a[distance=..48]',
+        'playsound minecraft:entity.warden.attack_impact hostile @a ~ ~ ~ 1 1.2',
+    ])
+    dp.fn('creature/ab/lurker_up', [
+        'tp @s ~ ~ ~',
+        'function ip:creature/ab/lurker_dress',
+        'data modify entity @s NoAI set value 0b',
+        'data modify entity @s Invulnerable set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dress = ['data modify entity @s equipment.' + k + ' set value ' + v for k, v in look.items() if k in ('head', 'chest', 'feet')]
+    dp.fn('creature/ab/lurker_dress', dress)
+    dp.fn('creature/hit/darkness', [
+        'execute if entity @s[tag=ip.dark_immune] run return 0',
+        'effect give @s minecraft:darkness 4 0',
+    ])
+
+    # ---------------------------------------------------------------- Siren: Siren Song
+    # She sings for 1.5s (notes rise around her, her target is told to hold sneak); if the target
+    # isn't sneaking when the song ends, she drags them 4 blocks toward her.
+    dp.fn('creature/ab/siren', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/siren_wind',
+        'execute if score @s ip.cd1 matches ..31 run return 0',
+        'execute on target if entity @s[type=minecraft:player,distance=3..16,gamemode=!spectator,gamemode=!creative] run tag @s add ip.song',
+        'execute unless entity @a[tag=ip.song] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 1.2 0.7',
+        'playsound minecraft:entity.allay.ambient_without_item hostile @a ~ ~ ~ 1.5 0.6',
+        'execute as @a[tag=ip.song] run function ip:creature/ab/song_warn',
+        'tag @a[tag=ip.song] remove ip.song',
+    ])
+    dp.fn('creature/ab/song_warn', [
+        'tag @s add ip.sung',
+        f'title @s actionbar {js([t("♪ ", "light_purple"), t("A Siren sings! ", "aqua", bold=True), t("Hold SNEAK to resist her song", "yellow"), t(" ♪", "light_purple")])}',
+        'playsound minecraft:block.note_block.bell hostile @s ~ ~ ~ 0.8 1.4',
+    ])
+    dp.fn('creature/ab/siren_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:note ~ ~2.3 ~ 0.6 0.4 0.6 1 3 force @a[distance=..32]',
+        'particle minecraft:enchant ~ ~1.2 ~ 0.6 0.6 0.6 0.5 10 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches 3 run playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 1.2 0.9',
+        'execute if score @s ip.cd2 matches ..5 run return 0',
+        # the song lands: every player she sang to who isn't holding sneak is dragged in
+        'execute as @a[tag=ip.sung,distance=..18] at @s unless predicate ip:sneak_key run function ip:creature/ab/song_pull',
+        'execute as @a[tag=ip.sung,distance=..18] at @s if predicate ip:sneak_key run function ip:creature/ab/song_resist',
+        'tag @a[tag=ip.sung,distance=..18] remove ip.sung',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    # runs as the player, at the player; the singer is the nearest siren that is winding up
+    dp.fn('creature/ab/song_pull', [
+        'tag @s add ip.pulled',
+        'scoreboard players set @s ip.pull 8',
+        'effect give @s minecraft:slowness 2 1',
+        'playsound minecraft:entity.allay.item_taken hostile @s ~ ~ ~ 1 0.5',
+        f'title @s actionbar {js([t("♪ ", "light_purple"), t("The song pulls you in!", "light_purple")])}',
+    ])
+    # runs every tick as a pulled player (player tick): drift toward the nearest singer
+    dp.fn('creature/ab/pull_tick', [
+        'scoreboard players remove @s ip.pull 1',
+        'execute if score @s ip.pull matches ..0 run return run tag @s remove ip.pulled',
+        'execute unless entity @e[tag=ip.singer,distance=2.2..24] run return run tag @s remove ip.pulled',
+        'execute facing entity @e[tag=ip.singer,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.55 if block ~ ~ ~ #ip:passable if block ~ ~1 ~ #ip:passable run tp @s ~ ~ ~',
+        'particle minecraft:note ~ ~1.8 ~ 0.3 0.2 0.3 1 1 force @a[distance=..32]',
+    ])
+    dp.fn('creature/ab/song_resist', [
+        'playsound minecraft:entity.player.attack.knockback player @s ~ ~ ~ 0.8 1.2',
+        f'title @s actionbar {js([t("You resisted the song.", "green")])}',
+    ])
+
+    # ---------------------------------------------------------------- Angler: Lure Flash
+    # Its lure flares for 1.5s, then flashes: everyone within 9 blocks who is looking at it is blinded.
+    dp.fn('creature/ab/angler', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/angler_wind',
+        'execute if score @s ip.cd1 matches ..33 run return 0',
+        'execute unless entity @a[distance=..10,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'effect give @s minecraft:glowing 2 0 true',
+        'playsound minecraft:block.beacon.power_select hostile @a ~ ~ ~ 1 1.8',
+        f'title @a[distance=..10,gamemode=!spectator] actionbar {js([t("☀ ", "yellow"), t("An Angler's lure flares! ", "gold", bold=True), t("Look away!", "yellow")])}',
+    ])
+    dp.fn('creature/ab/angler_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:glow ~ ~1 ~ 0.3 0.3 0.3 0.1 8 force @a[distance=..32]',
+        'particle minecraft:end_rod ~ ~1.1 ~ 0.1 0.1 0.1 0.04 3 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..5 run return 0',
+        'tag @s add ip.flash',
+        'execute as @a[distance=..9,gamemode=!spectator,gamemode=!creative] at @s anchored eyes run function ip:creature/ab/angler_look',
+        'tag @s remove ip.flash',
+        'particle minecraft:end_rod ~ ~1 ~ 0.5 0.5 0.5 0.35 60 force @a[distance=..32]',
+        'particle minecraft:glow ~ ~1 ~ 1 1 1 0.2 40 force @a[distance=..32]',
+        'playsound minecraft:entity.firework_rocket.blast hostile @a ~ ~ ~ 1 1.6',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    # a cone of about 30 degrees around where the player looks
+    dp.fn('creature/ab/angler_look', [
+        'execute positioned ^ ^ ^2 if entity @e[tag=ip.flash,distance=..1.6] run return run function ip:creature/ab/angler_blind',
+        'execute positioned ^ ^ ^4 if entity @e[tag=ip.flash,distance=..2.6] run return run function ip:creature/ab/angler_blind',
+        'execute positioned ^ ^ ^6 if entity @e[tag=ip.flash,distance=..3.6] run return run function ip:creature/ab/angler_blind',
+        'execute positioned ^ ^ ^8 if entity @e[tag=ip.flash,distance=..4.6] run return run function ip:creature/ab/angler_blind',
+    ])
+    dp.fn('creature/ab/angler_blind', [
+        'scoreboard players set #base ip.t 30',
+        'function ip:util/sea_hit',
+        'execute unless entity @s[tag=ip.dark_immune] run effect give @s minecraft:blindness 3 0',
+        'effect give @s minecraft:slowness 2 1',
+        f'title @s actionbar {js([t("The lure blinds you!", "gold")])}',
+    ])
+
+    # ---------------------------------------------------------------- Drowned Bellringer: Toll
+    dp.fn('creature/ab/bell', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/bell_wind',
+        'execute if score @s ip.cd1 matches ..25 run return 0',
+        'execute unless entity @a[distance=..6,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:fx/circle {s:13.0,s100:1300,d:32,p:11}',
+        'playsound minecraft:block.bell.use hostile @a ~ ~ ~ 2 0.5',
+        'playsound minecraft:block.bell.resonate hostile @a ~ ~ ~ 1.5 0.6',
+    ])
+    dp.fn('creature/ab/bell_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:sculk_soul ~ ~2.6 ~ 0.6 0.3 0.6 0.02 3 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches 4 run playsound minecraft:block.bell.use hostile @a ~ ~ ~ 2 0.55',
+        'execute if score @s ip.cd2 matches ..9 run return 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dp.fn('creature/pay/bell_toll', [
+        'scoreboard players set #base ip.t 90',
+        'function ip:util/hit_radius {r:6.5}',
+        'execute as @a[distance=..6.5,gamemode=!spectator,gamemode=!creative] run function ip:creature/hit/darkness',
+        'execute as @a[distance=..6.5,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'particle minecraft:sonic_boom ~ ~1 ~ 0 0 0 0 1 force @a[distance=..48]',
+        'particle minecraft:sculk_charge_pop ~ ~0.5 ~ 3 0.3 3 0.05 80 force @a[distance=..48]',
+        'playsound minecraft:block.bell.use hostile @a ~ ~ ~ 3 0.4',
+        'playsound minecraft:entity.warden.sonic_boom hostile @a ~ ~ ~ 0.6 1.6',
+    ])
 
 
 # ====================================================================== loot
@@ -547,5 +789,32 @@ def loot_tables(dp):
                         pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.05)]
     L['boarding_pirate'] = [pool([item('sea_salt')], 0.3), pool([vitem('gold_nugget', (1, 3))], 0.5)]
     L['coral_guard'] = [pool([vitem('prismarine_shard', (1, 2))], 0.5)]
+    # ---- Abyss
+    L['deep_lurker'] = [pool([vitem('glow_ink_sac', (1, 3))]), pool([item('ench_ink')], 0.2),
+                        pool([vitem('prismarine_crystals', (1, 2))], 0.4),
+                        pool([empty(150), item('glow_gland', weight=6), item('ink_flay', weight=2), book('anglers_call', 3, 5),
+                              book('tidebreaker', 3, 5), book('brine_skin', 3, 4), item('shark_tooth', weight=3),
+                              item('heart_of_deep', weight=1)])]
+    L['siren'] = [pool([vitem('prismarine_crystals', (1, 3))]), pool([vitem('nautilus_shell')], 0.15),
+                  pool([item('ench_prismarine')], 0.12),
+                  pool([empty(150), book('deep_pull', 3, 5), book('sunken_riches', 3, 5), book('current', 3, 4),
+                        item('glow_gland', weight=4), item('riptide_feather', weight=3), item('bubble_charm', weight=3)])]
+    L['angler'] = [pool([vitem('glow_ink_sac', (1, 2))]), pool([vitem('pufferfish')], 0.3),
+                   pool([empty(150), item('glow_gland', weight=10), item('prismarine_core', weight=6), book('anglers_call', 3, 4),
+                         book('sunken_riches', 3, 3), item('dolphin_fin', weight=2)])]
+    L['bellringer'] = [pool([item('ench_prismarine', (1, 2))]), pool([vitem('glow_ink_sac', (3, 6))]),
+                       pool([item('great_sea_chest')], 0.25), pool([item('glow_gland')], 0.2), pool([item('ink_flay')], 0.08),
+                       pool([item('heart_of_deep')], 0.1), pool([vitem('bell')], 0.1),
+                       pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
+                             book('sunken_riches', 3), book('current', 3)]),
+                       pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.06)]
+    L['siren_thrall'] = [pool([vitem('prismarine_crystals')], 0.4)]
+    # caught with the Abyssal Rod (tag ip.bounty): the first drop rolls once more
+    bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
+              'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}
     for cid, pools in L.items():
+        if C[cid]['tier'] != 'minion':
+            extra = dict(pools[0])
+            extra['condition'] = {'type': 'minecraft:all_of', 'terms': [KBP, bounty]}
+            pools = pools + [extra]
         dp.loot(f'creatures/{cid}', table(pools))

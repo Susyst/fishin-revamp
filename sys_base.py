@@ -12,7 +12,7 @@ OBJECTIVES = {
     'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
     'ip.e_scc': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
-    'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy',
+    'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
     # tide
     'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
     # callings
@@ -27,7 +27,7 @@ OBJECTIVES = {
     # hooks
     'ip.out': 'dummy', 'ip.r1': 'dummy', 'ip.r2': 'dummy', 'ip.r3': 'dummy', 'ip.hrod': 'dummy',
     # bite alert: bobber settle counter, player setting (0 loud, 1 quiet, 2 off)
-    'ip.bst': 'dummy', 'ip.alert': 'dummy', 'ip.opens': 'dummy',
+    'ip.bst': 'dummy', 'ip.alert': 'dummy', 'ip.opens': 'dummy', 'ip.shcd': 'dummy', 'ip.pull': 'dummy',
     # mobs / bosses / effects
     'ip.age': 'dummy', 'ip.hp': 'dummy', 'ip.cd1': 'dummy', 'ip.cd2': 'dummy', 'ip.cd3': 'dummy',
     'ip.cd4': 'dummy', 'ip.stun': 'dummy', 'ip.busy': 'dummy', 'ip.alone': 'dummy', 'ip.tier': 'dummy',
@@ -86,7 +86,7 @@ def build(dp):
         'execute as @e[tag=ip.act] at @s run function ip:creature/act',
         # display bodies turn with the creature that carries them; orphans (after a death) vanish
         'execute as @e[tag=ip.has_part] run function ip:creature/part_sync',
-        'execute if score #t5 ip.var matches 0 as @e[type=minecraft:item_display,tag=ip.part] if predicate ip:no_vehicle at @s run function ip:creature/part_drop',
+        'execute as @e[type=minecraft:item_display,tag=ip.part] if predicate ip:part_loose at @s run function ip:creature/part_drop',
     ])
     dp.fn('creature/part_sync', [
         'data modify storage ip:tmp rot set from entity @s Rotation',
@@ -98,6 +98,12 @@ def build(dp):
     ])
     dp.predicate('no_vehicle', {'type': 'minecraft:inverted', 'term': {
         'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}})
+    # a body part whose creature died (it rides the corpse until it is removed) or is gone
+    dp.predicate('part_loose', {'type': 'minecraft:any_of', 'terms': [
+        {'type': 'minecraft:inverted', 'term': {
+            'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}},
+        {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {
+            'minecraft:vehicle': {'minecraft:nbt': '{Health:0.0f}'}}}]})
     # once per second
     dp.fn('tick_slow', [
         'schedule function ip:tick_slow 20t replace',
@@ -117,7 +123,8 @@ def build(dp):
         'scoreboard players set @s ip.idle 0',
         # cooldowns start at zero (an unset score fails "matches 0" checks)
         *[f'scoreboard players set @s {o} 0' for o in ('ip.lcd', 'ip.combcd', 'ip.fincd', 'ip.ripcd', 'ip.riph', 'ip.bubble',
-                                                       'ip.cc_calm', 'ip.cc_moon', 'ip.cc_storm', 'ip.sg', 'ip.alert')],
+                                                       'ip.cc_calm', 'ip.cc_moon', 'ip.cc_storm', 'ip.sg', 'ip.alert',
+                                                       'ip.shcd', 'ip.pull')],
         'function ip:eq/init_storage',
         'function ip:eq/recalc',
         'loot give @s loot ip:items/almanac',
@@ -145,6 +152,12 @@ def build(dp):
         'execute if score @s ip.sg matches 1.. run function ip:struggle/tick',
         # short knock-up from boss slams
         'execute if entity @s[tag=ip.knocked] run function ip:util/knock_tick',
+        # Siren Song drag
+        'execute if entity @s[tag=ip.pulled] at @s run function ip:creature/ab/pull_tick',
+        # Siren's Horn cooldown
+        'execute if score @s ip.shcd matches 1.. run scoreboard players remove @s ip.shcd 1',
+        # Glow Gland in the offhand
+        'execute if score #t10 ip.var matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{id:"glow_gland"}}] run effect give @s minecraft:night_vision 15 0 true',
         # movement items
         'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"dolphin_fin"}}] run function ip:gear/fin_tick',
         'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"bubble_charm"}}] run function ip:gear/bubble_tick',

@@ -81,6 +81,17 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'calm_conch', [' E ', 'ENE', ' E '], {'E': 'ench_cod', 'N': 'minecraft:nautilus_shell'}, 'calm_conch')
     shaped(dp, 'moon_conch', [' I ', 'INI', ' I '], {'I': 'ench_ink', 'N': 'minecraft:nautilus_shell'}, 'moon_conch')
     shaped(dp, 'storm_conch', [' H ', 'RNR', ' H '], {'H': 'brine_hook', 'R': 'reef_scale', 'N': 'minecraft:nautilus_shell'}, 'storm_conch')
+    # ---- Abyss
+    shaped(dp, 'abyssal_rod', ['  P', ' PH', 'P S'], {'P': 'ench_prismarine', 'S': 'minecraft:string', 'H': 'coral_heart'}, 'abyssal_rod')
+    A = {'P': 'ench_prismarine', 'S': 'siren_scale'}
+    shaped(dp, 'abyssal_helmet', ['SPS', 'P P'], A, 'abyssal_helmet')
+    shaped(dp, 'abyssal_chestplate', ['P P', 'SPS', 'PSP'], A, 'abyssal_chestplate')
+    shaped(dp, 'abyssal_leggings', ['PSP', 'S S', 'P P'], A, 'abyssal_leggings')
+    shaped(dp, 'abyssal_boots', ['S S', 'P P'], A, 'abyssal_boots')
+    shaped(dp, 'siren_chord', ['  P', ' VS', 'P S'], {'P': 'ench_prismarine', 'V': 'siren_voice', 'S': 'siren_scale'}, 'siren_chord')
+    shaped(dp, 'siren_horn', [' V ', 'PNP'], {'V': 'siren_voice', 'P': 'ench_prismarine', 'N': 'minecraft:nautilus_shell'}, 'siren_horn')
+    shaped(dp, 'siren_pendant', [' T ', 'TST', ' P '], {'T': 'minecraft:string', 'S': 'siren_scale', 'P': 'ench_prismarine'}, 'siren_pendant')
+    shaped(dp, 'abyssal_cloak', ['P P', 'SIS', 'PSP'], {'P': 'ench_prismarine', 'S': 'siren_scale', 'I': 'ench_ink'}, 'abyssal_cloak')
     # almanac
     dp.recipe('almanac', {'type': 'minecraft:crafting_shapeless', 'category': 'misc',
                           'ingredients': ['minecraft:book', 'minecraft:cod'], 'result': almanac_stack})
@@ -98,7 +109,7 @@ def tags(dp):
     # built-in enchantments are tagged as curses so a grindstone cannot strip them
     dp.json('data/minecraft/tags/enchantment/curse.json', {'replace': False, 'values': [
         f'{NS}:quick_bite', f'{NS}:coral_spikes', f'{NS}:tidewalking', f'{NS}:fin_dash',
-        f'{NS}:bubble_jump', f'{NS}:riptide_burst', f'{NS}:coral_venom']})
+        f'{NS}:bubble_jump', f'{NS}:riptide_burst', f'{NS}:coral_venom', f'{NS}:ink_mark']})
 
 
 def lin(base, per=None):
@@ -155,6 +166,12 @@ def enchantments(dp):
             'effect': {'type': 'minecraft:apply_mob_effect', 'to_apply': 'minecraft:poison',
                        'min_duration': 3.0, 'max_duration': 3.0, 'min_amplifier': 0.0, 'max_amplifier': 0.0}}]},
         weight=1)
+    ench('ink_mark', {'text': 'Ink Mark', 'color': 'dark_purple'}, 'minecraft:carrot_on_a_stick', 1, ['mainhand'], {
+        'minecraft:post_attack': [{
+            'enchanted': 'attacker', 'affected': 'victim',
+            'effect': {'type': 'minecraft:apply_mob_effect', 'to_apply': 'minecraft:glowing',
+                       'min_duration': 6.0, 'max_duration': 6.0, 'min_amplifier': 0.0, 'max_amplifier': 0.0}}]},
+        weight=1)
     sneaking_on_ground = {'type': 'minecraft:all_of', 'terms': [
         {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:flags': {'is_on_ground': True, 'is_sneaking': True}}},
         {'type': 'minecraft:inverted', 'term': {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}}]}
@@ -188,6 +205,31 @@ def enchantments(dp):
                  [0.0, 0.0, 1.0], [1.0, 1.0, 1.0], 2.1, 'minecraft:item.trident.riptide_3')
 
 
+def unplace(dp):
+    """Boss drops on placeable bases: placing one takes it straight back."""
+    from items import PLACEABLE_BASES
+    for iid, base in PLACEABLE_BASES.items():
+        dp.adv(f'gear/unplace_{iid}', {'criteria': {'p': {'trigger': 'minecraft:placed_block', 'conditions': {
+            'location': {'type': 'minecraft:match_tool',
+                         'predicate': {'predicates': {'minecraft:custom_data': {'ip': {'id': iid}}}}}}}},
+            'rewards': {'function': f'ip:gear/unplace_{iid}'}})
+        dp.fn(f'gear/unplace_{iid}', [
+            f'advancement revoke @s only ip:gear/unplace_{iid}',
+            f'execute unless entity @s[gamemode=creative] run loot give @s loot ip:items/{iid}',
+            'scoreboard players set #steps ip.t 40',
+            f'execute anchored eyes positioned ^ ^ ^ run function ip:gear/unplace_ray_{iid}',
+            'playsound minecraft:entity.item.pickup player @s ~ ~ ~ 0.6 1.2',
+        ])
+        wet = base in ('minecraft:petrified_oak_slab', 'minecraft:barrier', 'minecraft:light')
+        dp.fn(f'gear/unplace_ray_{iid}', [
+            'scoreboard players remove #steps ip.t 1',
+        ] + ([f'execute if block ~ ~ ~ {base}[waterlogged=true] run return run setblock ~ ~ ~ minecraft:water'] if wet else []) + [
+            f'execute if block ~ ~ ~ {base} run return run setblock ~ ~ ~ minecraft:air',
+            'execute if score #steps ip.t matches ..0 run return 0',
+            f'execute positioned ^ ^ ^0.2 run function ip:gear/unplace_ray_{iid}',
+        ])
+
+
 def instruments(dp):
     for cid, name, sound in [('calm', 'Calm Seas', 'ip:conch.calm'), ('moon', 'Moonrise', 'ip:conch.moon'),
                              ('storm', 'Tempest Call', 'ip:conch.storm')]:
@@ -195,6 +237,10 @@ def instruments(dp):
             'sound_event': {'sound_id': sound, 'range': 160.0},
             'range': 160.0, 'use_duration': 3.0,
             'description': {'text': name, 'color': 'aqua'}})
+    dp.json(f'data/{NS}/instrument/siren_horn.json', {
+        'sound_event': {'sound_id': 'minecraft:entity.allay.ambient_with_item', 'range': 48.0},
+        'range': 48.0, 'use_duration': 1.0,
+        'description': {'text': 'Lullaby', 'color': 'light_purple'}})
 
 
 def admin(dp):
@@ -215,6 +261,7 @@ def build(dp, almanac_stack):
     item_loot(dp)
     item_tables(dp)
     recipes(dp, almanac_stack)
+    unplace(dp)
     tags(dp)
     enchantments(dp)
     instruments(dp)

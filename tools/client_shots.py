@@ -214,7 +214,8 @@ class Shots:
 
 
 def main(out):
-    prepare(RUN, out, props={'view-distance': '5', 'simulation-distance': '5', 'difficulty': 'easy'})
+    prepare(RUN, out, props={'view-distance': '5', 'simulation-distance': '5', 'difficulty': 'easy',
+                             'white-list': 'false', 'enforce-whitelist': 'false', 'pause-when-empty-seconds': '0'})
     setup_game(out)
     if os.path.exists(SHOTS):
         shutil.rmtree(SHOTS)
@@ -232,7 +233,9 @@ def main(out):
             return 1
         joined = srv.wait_for(rf'{NAME} joined the game|{NAME}\[.*logged in', 420)
         if not joined:
-            print('client did not join; see client.log')
+            print('client did not join; client.log ends with:')
+            log.flush()
+            print(''.join(open(os.path.join(ROOT, 'client.log'), errors='replace').readlines()[-60:]))
             sh = Shots(srv)
             sh.snap('no_join', wait=0)
             return 1
@@ -250,6 +253,26 @@ def main(out):
         cl.terminate()
         srv.stop()
         xvfb.terminate()
+        dump()
+
+
+def dump():
+    """Print every shot into the job log as base64 JPEG (artifact downloads are not always reachable)."""
+    import base64
+    if not os.path.isdir(SHOTS):
+        return
+    for f in sorted(os.listdir(SHOTS)):
+        if not f.endswith('.png'):
+            continue
+        jpg = os.path.join(SHOTS, f[:-4] + '.jpg')
+        subprocess.run(['convert', os.path.join(SHOTS, f), '-quality', '85', jpg])
+        if not os.path.exists(jpg):
+            continue
+        b = base64.b64encode(open(jpg, 'rb').read()).decode()
+        print(f'@@SHOT {f[:-4]}.jpg {len(b)}')
+        for i in range(0, len(b), 3000):
+            print('@@' + b[i:i + 3000])
+        print('@@END', flush=True)
 
 
 if __name__ == '__main__':

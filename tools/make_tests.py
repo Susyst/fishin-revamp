@@ -142,7 +142,7 @@ def build(outdir):
     ])
 
     # ---------------------------------------------------------------- 5. rod tier detection
-    for iid, tier in (('driftwood_rod', 1), ('coral_rod', 2)):
+    for iid, tier in (('driftwood_rod', 1), ('coral_rod', 2), ('abyssal_rod', 3)):
         t.step(f'rodtier_{tier}', give_stand(iid) + [
             'scoreboard players set #rt ip.t 0',
             f'execute as {STAND} run function ip:fish/rodtier',
@@ -198,7 +198,7 @@ def build(outdir):
                                *check(f'creature {cid}: no display bodies left behind', 'unless entity @e[type=minecraft:item_display,tag=ip.part]')], wait=1)
 
     # ---------------------------------------------------------------- 8. bosses
-    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch')):
+    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen')):
         t.step(f'boss{tier}_a', [
             'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
             f'scoreboard players set #hrod ip.t {tier}',

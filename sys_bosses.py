@@ -9,7 +9,7 @@ from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
 from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
 
-OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy'})
+OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy', 'ip.spin': 'dummy'})
 SLOTS = 8
 
 payload(3, 'ip:boss/brinebeard/anchor_slam')
@@ -21,12 +21,18 @@ life(1, 'ip:boss/brinebeard/anchor_fx')
 life(2, 'ip:boss/matriarch/spike_fx')
 life(3, 'ip:boss/matriarch/wall_fx')
 life(4, 'ip:boss/matriarch/wall_core')
+payload(12, 'ip:boss/siren_queen/crystal_fire')
+payload(13, 'ip:boss/siren_queen/geyser')
+projectile(4, 'ip:siren_crystal', 0.75, 1.2, 30, 'minecraft:end_rod', 'ip:boss/siren_queen/crystal_hit')
+life(5, 'ip:boss/siren_queen/geyser_fx')
 
 BOSSES = {
     'brinebeard': dict(name='Brinebeard', title='Captain of the Drowned Fleet', hp=250, color='blue',
                        phases=["Captain's Wrath", 'All Hands on Deck!'], phase2=50),
     'matriarch': dict(name='The Coral Matriarch', title='Mother of the Reef', hp=450, color='green',
                       phases=['Bloom', 'Reef Wall'], phase2=60),
+    'siren_queen': dict(name='The Siren Queen', title='Voice of the Abyss', hp=600, color='purple',
+                        phases=['Song of the Deep', 'Chorus of the Abyss'], phase2=50),
 }
 
 
@@ -59,6 +65,7 @@ def build(dp):
     common(dp)
     brinebeard(dp)
     matriarch(dp)
+    siren_queen(dp)
     loot(dp)
 
 
@@ -73,7 +80,8 @@ def common(dp):
     # #hrod = rod tier, #won = 1 if the Struggle was won, players tagged ip.me = the angler. Runs at the hook.
     dp.fn('boss/spawn_for_tier', [
         'execute if score #hrod ip.t matches ..1 run function ip:boss/brinebeard/spawn',
-        'execute if score #hrod ip.t matches 2.. run function ip:boss/matriarch/spawn',
+        'execute if score #hrod ip.t matches 2 run function ip:boss/matriarch/spawn',
+        'execute if score #hrod ip.t matches 3.. run function ip:boss/siren_queen/spawn',
     ])
     dp.fn('boss/setup', [
         'tag @s remove ip.new',
@@ -153,6 +161,7 @@ def common(dp):
         'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',
         'execute if entity @s[tag=ip.b_brinebeard] run return run function ip:boss/brinebeard/tick',
         'execute if entity @s[tag=ip.b_matriarch] run return run function ip:boss/matriarch/tick',
+        'execute if entity @s[tag=ip.b_siren_queen] run return run function ip:boss/siren_queen/tick',
     ])
     dp.fn('boss/intro', [
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
@@ -173,6 +182,8 @@ def common(dp):
         'scoreboard players operation #o ip.t = @s ip.owner',
         'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.me',
         'execute if entity @s[tag=ip.b_brinebeard] if entity @a[tag=ip.me] run function ip:util/fling',
+        # the Siren Queen floats: she moves by her own tick, never by mob AI
+        'execute if entity @s[tag=ip.b_siren_queen] run data modify entity @s NoAI set value 1b',
         'tag @a[tag=ip.me] remove ip.me',
     ])
     # Opening: damage taken while tagged ip.open is doubled
@@ -230,6 +241,7 @@ def common(dp):
         'particle minecraft:poof ~ ~1 ~ 0.6 0.8 0.6 0.05 6 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_brinebeard] run particle minecraft:large_smoke ~ ~1.5 ~ 0.4 0.6 0.4 0.02 4 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_matriarch] run particle minecraft:dust{color:[1.0,0.45,0.55],scale:2.0} ~ ~1.5 ~ 1 1 1 0 8 force @a[distance=..48]',
+        'execute if entity @s[tag=ip.b_siren_queen] run particle minecraft:note ~ ~2.5 ~ 0.8 0.5 0.8 1 2 force @a[distance=..48]',
         'execute if score @s ip.cd3 matches 10 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.8',
         'execute if score @s ip.cd3 matches 25 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.6',
         'tp @s ~ ~-0.02 ~',
@@ -697,6 +709,239 @@ def matriarch(dp):
     ])
 
 
+# ====================================================================== The Siren Queen
+SPIN = ['[0f,0f,0f,1f]', '[0f,0.7071f,0f,0.7071f]', '[0f,1f,0f,0f]', '[0f,0.7071f,0f,-0.7071f]']
+
+
+def siren_queen(dp):
+    B = 'ip:boss/siren_queen'
+    eq = ('equipment:{head:' + prop('siren_queen_face') + ',chest:' + skin('siren_queen', 'chest') +
+          ',feet:' + skin('siren_queen', 'feet') + ',mainhand:' + prop('siren_scepter') + ',offhand:' + LANTERN + '},' +
+          NO_DROPS + ',' + INVISIBLE.rstrip(','))
+    attrs = ('attributes:[{id:"minecraft:max_health",base:600.0d},{id:"minecraft:attack_damage",base:6.0d},'
+             '{id:"minecraft:scale",base:1.6d},{id:"minecraft:knockback_resistance",base:1.0d},'
+             '{id:"minecraft:armor",base:8.0d},{id:"minecraft:follow_range",base:40.0d},'
+             '{id:"minecraft:spawn_reinforcements",base:0.0d}]')
+    ring = summon_display('ip:siren_crystals', ['ip.boss_part', 'ip.sq_ring'], '1.6f,1.6f,1.6f', 0.0,
+                          ',teleport_duration:2').replace('translation:[0f,0f,0f]', 'translation:[0f,-1.9f,0f]')
+    dp.fn(f'boss/siren_queen/spawn', [
+        'summon minecraft:zombie ~ ~1 ~ {Tags:["ip.sea","ip.boss","ip.b_siren_queen","ip.singer","ip.new"],'
+        'CustomName:{text:"The Siren Queen",color:"red",bold:true},CustomNameVisible:1b,PersistenceRequired:1b,'
+        'NoGravity:1b,Silent:1b,CanPickUpLoot:0b,CanBreakDoors:0b,Health:600.0f,' + attrs + ',' + eq +
+        ',DeathLootTable:"minecraft:empty"}',
+        'execute as @e[tag=ip.new,tag=ip.boss] at @s run function ip:boss/setup',
+        f'execute as @e[tag=ip.b_siren_queen,tag=ip.intro,sort=nearest,limit=1] at @s run function {B}/dress',
+    ])
+    dp.fn('boss/siren_queen/dress', [
+        ring.replace('"ip.fx",', ''),
+        'ride @e[type=minecraft:item_display,tag=ip.new,limit=1] mount @s',
+        'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
+        'scoreboard players set @s ip.spin 0',
+        'scoreboard players set @s ip.anim 0',
+    ])
+    dp.fn('boss/siren_queen/tick', [
+        'function ip:boss/siren_queen/spin',
+        'function ip:boss/siren_queen/hover',
+        'execute if score @s ip.cd2 matches 1.. run return run function ip:boss/siren_queen/attack',
+        'function ip:boss/siren_queen/drift',
+        'scoreboard players remove @s ip.cd1 1',
+        'execute if score @s ip.cd1 matches 1.. run return 0',
+        'execute unless entity @a[distance=..28,gamemode=!spectator,gamemode=!creative] run return run scoreboard players set @s ip.cd1 20',
+        'function ip:boss/siren_queen/pick',
+    ])
+    # her crystal ring turns a quarter every second (twice as fast in phase 2)
+    spin = ['scoreboard players add @s ip.spin 1',
+            'execute if score @s ip.phase matches 1 run scoreboard players add @s ip.spin 1',
+            'execute if score @s ip.spin matches ..19 run return 0',
+            'scoreboard players set @s ip.spin 0',
+            'scoreboard players add @s ip.anim 1',
+            'execute if score @s ip.anim matches 4.. run scoreboard players set @s ip.anim 0']
+    for i, q in enumerate(SPIN):
+        spin.append(f'execute if score @s ip.anim matches {i} on passengers if entity @s[tag=ip.sq_ring] run '
+                    f'data merge entity @s {{start_interpolation:0,interpolation_duration:20,transformation:{{left_rotation:{q}}}}}')
+    dp.fn('boss/siren_queen/spin', spin)
+    # float 1.5 to 2.5 blocks over whatever is below (water or land) and bob a little
+    dp.fn('boss/siren_queen/hover', [
+        'execute unless block ~ ~-1.4 ~ #ip:hover_air run return run tp @s ~ ~0.06 ~',
+        'execute if block ~ ~-2.4 ~ #ip:hover_air run tp @s ~ ~-0.05 ~',
+        'execute if score #t5 ip.var matches 0 run particle minecraft:dripping_water ~ ~0.2 ~ 0.4 0.1 0.4 0 2 force @a[distance=..48]',
+    ])
+    # glide after the nearest player, keeping 6 to 9 blocks away; always face them
+    dp.fn('boss/siren_queen/drift', [
+        'execute unless entity @p[distance=..40,gamemode=!spectator,gamemode=!creative] run return 0',
+        'execute facing entity @p[gamemode=!spectator,gamemode=!creative] feet run rotate @s ~ 0',
+        'execute if entity @p[distance=..9,gamemode=!spectator,gamemode=!creative] unless entity @p[distance=..5.5,gamemode=!spectator,gamemode=!creative] run return 0',
+        'execute if entity @p[distance=..5.5,gamemode=!spectator,gamemode=!creative] rotated as @s positioned ^ ^ ^-0.09 if block ~ ~ ~ #ip:passable if block ~ ~2 ~ #ip:passable run return run tp @s ~ ~ ~',
+        'execute rotated as @s positioned ^ ^ ^0.14 if block ~ ~ ~ #ip:passable if block ~ ~2 ~ #ip:passable run tp @s ~ ~ ~',
+    ])
+    dp.fn('boss/siren_queen/pick', [
+        'scoreboard players set @s ip.cd3 0',
+        'scoreboard players set #force ip.t 0',
+        'execute if entity @s[tag=ip.force3] run scoreboard players set #force ip.t 1',
+        'tag @s remove ip.force3',
+        'execute if score #force ip.t matches 1 run return run scoreboard players set @s ip.cd2 4',
+        'execute store result score #r ip.t run random value 0..99',
+        'execute if score #r ip.t matches 0..34 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score #r ip.t matches 35..64 run return run scoreboard players set @s ip.cd2 2',
+        'execute if score @s ip.phase matches 0 run return run scoreboard players set @s ip.cd2 3',
+        'execute if score #r ip.t matches 65..84 run return run scoreboard players set @s ip.cd2 3',
+        # Chorus: call thralls unless 3 are up
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players set #n ip.t 0',
+        'execute as @e[tag=ip.c_siren_thrall,distance=..48] if score @s ip.owner = #u ip.t run scoreboard players add #n ip.t 1',
+        'execute if score #n ip.t matches 3.. run return run scoreboard players set @s ip.cd2 1',
+        'scoreboard players set @s ip.cd2 4',
+    ])
+    dp.fn('boss/siren_queen/attack', [
+        'scoreboard players add @s ip.cd3 1',
+        'execute if score @s ip.cd2 matches 1 run return run function ip:boss/siren_queen/song',
+        'execute if score @s ip.cd2 matches 2 run return run function ip:boss/siren_queen/volley',
+        'execute if score @s ip.cd2 matches 3 run return run function ip:boss/siren_queen/shriek',
+        'execute if score @s ip.cd2 matches 4 run return run function ip:boss/siren_queen/chorus',
+        'function ip:boss/siren_queen/attack_end',
+    ])
+    dp.fn('boss/siren_queen/attack_end', [
+        'scoreboard players set @s ip.cd2 0',
+        'scoreboard players set @s ip.cd3 0',
+        'tag @s remove ip.open',
+        'scoreboard players set @s ip.cd1 60',
+        'execute if score @s ip.phase matches 1 run scoreboard players set @s ip.cd1 42',
+    ])
+    # ---- Siren's Song: everyone near her must hold sneak, or be dragged in. She is Breathless after.
+    dp.fn('boss/siren_queen/song', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/siren_queen/song_start',
+        'execute if score @s ip.cd3 matches 2..40 run function ip:boss/siren_queen/song_fx',
+        'execute if score @s ip.cd3 matches 41 run function ip:boss/siren_queen/song_land',
+        'execute if score @s ip.cd3 matches 42..101 run particle minecraft:crit ~ ~2.6 ~ 0.6 0.4 0.6 0.1 3 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 102.. run function ip:boss/siren_queen/attack_end',
+    ])
+    dp.fn('boss/siren_queen/song_start', announce('The Siren Queen', "Siren's Song!", 'light_purple') + [
+        'execute as @a[distance=..22,gamemode=!spectator,gamemode=!creative] run function ip:boss/siren_queen/song_mark',
+        'playsound minecraft:entity.allay.ambient_without_item hostile @a ~ ~ ~ 2 0.5',
+        'playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 2 0.6',
+    ])
+    dp.fn('boss/siren_queen/song_mark', [
+        'tag @s add ip.sung',
+        f'title @s actionbar {js([t("♪ ", "light_purple"), t("HOLD SNEAK", "yellow", bold=True), t(" to resist the Siren Queen's song!", "light_purple"), t(" ♪", "light_purple")])}',
+    ])
+    dp.fn('boss/siren_queen/song_fx', [
+        'particle minecraft:note ~ ~3 ~ 1.5 0.8 1.5 1 4 force @a[distance=..48]',
+        'particle minecraft:enchant ~ ~1.5 ~ 3 1 3 1 20 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 10 run playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 2 0.8',
+        'execute if score @s ip.cd3 matches 20 run playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 2 1.0',
+        'execute if score @s ip.cd3 matches 30 run playsound minecraft:block.note_block.chime hostile @a ~ ~ ~ 2 1.2',
+        'execute if score @s ip.cd3 matches 20 as @a[tag=ip.sung] run function ip:boss/siren_queen/song_mark',
+    ])
+    dp.fn('boss/siren_queen/song_land', [
+        'execute as @a[tag=ip.sung,distance=..26] at @s unless predicate ip:sneak_key run function ip:boss/siren_queen/song_pull',
+        'execute as @a[tag=ip.sung,distance=..26] at @s if predicate ip:sneak_key run function ip:creature/ab/song_resist',
+        'tag @a[tag=ip.sung] remove ip.sung',
+        'tag @s add ip.open',
+        'playsound minecraft:entity.allay.death hostile @a ~ ~ ~ 2 0.5',
+    ] + shout([t('The Queen is Breathless! ', 'gold', bold=True), t('Double damage for 3 seconds.', 'yellow')]))
+    dp.fn('boss/siren_queen/song_pull', [
+        'tag @s add ip.pulled',
+        'scoreboard players set @s ip.pull 14',
+        'effect give @s minecraft:slowness 3 1',
+        'effect give @s minecraft:nausea 4 0',
+        'scoreboard players set #base ip.t 40',
+        'function ip:util/sea_hit',
+        f'title @s actionbar {js([t("♪ ", "light_purple"), t("The song drags you to her!", "light_purple")])}',
+    ])
+    # ---- Crystal Volley: a red line to each player (up to 4), then a crystal flies down it
+    dp.fn('boss/siren_queen/volley', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/siren_queen/volley_aim',
+        'execute if score @s ip.cd3 matches 2..24 run particle minecraft:end_rod ~ ~1.5 ~ 1 0.6 1 0.02 3 force @a[distance=..48]',
+        'execute if score @s ip.phase matches 1 if score @s ip.cd3 matches 36 run function ip:boss/siren_queen/volley_aim2',
+        'execute if score @s ip.phase matches 0 if score @s ip.cd3 matches 40.. run function ip:boss/siren_queen/attack_end',
+        'execute if score @s ip.cd3 matches 70.. run function ip:boss/siren_queen/attack_end',
+    ])
+    volley = [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute positioned ~ ~-1 ~ as @a[distance=..26,gamemode=!spectator,gamemode=!creative,sort=nearest,limit=4] run function ip:boss/siren_queen/volley_line',
+        'playsound minecraft:block.amethyst_block.resonate hostile @a ~ ~ ~ 2 0.8',
+    ]
+    dp.fn('boss/siren_queen/volley_aim', announce('The Siren Queen', 'Crystal Volley!', 'aqua') + volley)
+    dp.fn('boss/siren_queen/volley_aim2', volley)
+    # runs as a player, positioned below the queen
+    dp.fn('boss/siren_queen/volley_line', [
+        'execute facing entity @s feet rotated ~ 0 run function ip:fx/line {w:1.4,l:20.0,h:10.0,l100:2000,d:24,p:12}',
+    ])
+    dp.fn('boss/siren_queen/crystal_fire', [
+        'execute positioned ~ ~1.2 ~ rotated as @s run function ip:fx/proj_spawn_4',
+        'playsound minecraft:block.amethyst_block.break hostile @a ~ ~ ~ 1.2 1.4',
+    ])
+    dp.fn('boss/siren_queen/crystal_hit', [
+        'execute positioned ~-0.7 ~-0.7 ~-0.7 as @a[dx=0.4,dy=0.4,dz=0.4,gamemode=!spectator,gamemode=!creative] run function ip:boss/siren_queen/crystal_player',
+        'particle minecraft:end_rod ~ ~ ~ 0.3 0.3 0.3 0.1 12 force @a[distance=..48]',
+        'playsound minecraft:block.amethyst_cluster.break hostile @a ~ ~ ~ 1 1.2',
+    ])
+    dp.fn('boss/siren_queen/crystal_player', [
+        'scoreboard players set #base ip.t 85',
+        'function ip:util/sea_hit',
+        'effect give @s minecraft:slowness 2 0',
+    ])
+    # ---- Tidal Shriek: a circle under everyone, then a geyser
+    dp.fn('boss/siren_queen/shriek', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/siren_queen/shriek_start',
+        'execute if score @s ip.cd3 matches 36.. run function ip:boss/siren_queen/attack_end',
+    ])
+    dp.fn('boss/siren_queen/shriek_start', announce('The Siren Queen', 'Tidal Shriek!', 'aqua') + [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute as @a[distance=..26,gamemode=!spectator,gamemode=!creative] at @s run function ip:fx/circle {s:4.6,s100:460,d:26,p:13}',
+        'playsound minecraft:entity.ghast.scream hostile @a ~ ~ ~ 1.2 1.6',
+    ])
+    dp.fn('boss/siren_queen/geyser', [
+        'scoreboard players set #base ip.t 80',
+        'function ip:util/hit_radius {r:2.3}',
+        'execute as @a[distance=..2.3,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.fx","ip.fx_life","ip.new"]}',
+        'scoreboard players set @e[type=minecraft:marker,tag=ip.new] ip.k 5',
+        'scoreboard players set @e[type=minecraft:marker,tag=ip.new] ip.age 0',
+        'scoreboard players operation @e[type=minecraft:marker,tag=ip.new] ip.owner = #u ip.t',
+        'tag @e[type=minecraft:marker,tag=ip.new] remove ip.new',
+        'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 1.5 0.6',
+        'playsound minecraft:block.bubble_column.upwards_inside hostile @a ~ ~ ~ 2 0.8',
+    ])
+    dp.fn('boss/siren_queen/geyser_fx', [
+        'particle minecraft:splash ~ ~1 ~ 0.6 1.5 0.6 0.2 40 force @a[distance=..48]',
+        'particle minecraft:bubble_column_up ~ ~0.5 ~ 0.5 1.5 0.5 0.3 25 force @a[distance=..48]',
+        'particle minecraft:cloud ~ ~2.5 ~ 0.5 0.3 0.5 0.05 4 force @a[distance=..48]',
+        'execute if score @s ip.age matches 12.. run kill @s',
+    ])
+    # ---- Chorus of the Abyss (phase 2): three Siren Thralls rise around her
+    dp.fn('boss/siren_queen/chorus', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/siren_queen/chorus_start',
+        'execute if score @s ip.cd3 matches 22 run function ip:boss/siren_queen/chorus_spawn',
+        'execute if score @s ip.cd3 matches 32.. run function ip:boss/siren_queen/attack_end',
+    ])
+    dirs = [0, 120, 240]
+    dp.fn('boss/siren_queen/chorus_start', announce('The Siren Queen', 'Chorus of the Abyss!', 'light_purple') + [
+        'playsound minecraft:entity.allay.ambient_with_item hostile @a[distance=..64] ~ ~ ~ 2 0.5',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+    ] + [f'execute rotated {d} 0 positioned ^ ^-1 ^4 run function ip:fx/circle {{s:1.8,s100:180,d:20,p:0}}' for d in dirs])
+    dp.fn('boss/siren_queen/chorus_spawn', [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players operation #me ip.t = @s ip.owner',
+    ] + [f'execute rotated {d} 0 positioned ^ ^-1 ^4 run function ip:boss/siren_queen/thrall' for d in dirs])
+    dp.fn('boss/siren_queen/thrall', [
+        'execute if block ~ ~ ~ #ip:passable if block ~ ~1 ~ #ip:passable run ' + as_minion(summon_cmd('siren_thrall')),
+        'execute as @e[tag=ip.new] run function ip:creature/setup',
+        'scoreboard players operation @e[tag=ip.just] ip.owner = #u ip.t',
+        'tag @e[tag=ip.just] remove ip.just',
+        'particle minecraft:note ~ ~1.5 ~ 0.4 0.4 0.4 1 6 force @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.5 ~ 0.4 0.3 0.4 0.1 20 force @a[distance=..48]',
+    ])
+    dp.fn('boss/siren_queen/phase2', [
+        'scoreboard players set @s ip.phase 1',
+        'function ip:boss/bar_name',
+    ] + shout([t('The Siren Queen: ', 'red', bold=True), t('"Sing with me, children of the deep!"', 'light_purple')]) + [
+        'playsound minecraft:entity.allay.ambient_with_item hostile @a[distance=..64] ~ ~ ~ 2 0.4',
+        'execute if score @s ip.cd2 matches 0 run scoreboard players set @s ip.cd1 10',
+        'tag @s add ip.force3',
+    ])
+
+
 # ====================================================================== loot
 def loot(dp):
     def chest_pool(entries, chance=None, rolls=1):
@@ -726,4 +971,17 @@ def loot(dp):
         chest_pool([item('heart_of_deep')], 0.1),
         chest_pool([calling], 0.08),
         chest_pool([item('will_of_ocean')], 0.03),
+    ]})
+    dp.loot('bosses/siren_queen', {'type': 'minecraft:chest', 'pools': [
+        chest_pool([item('siren_scale', (3, 5))]),
+        chest_pool([item('siren_voice')]),
+        chest_pool([item('siren_voice')], 0.3),
+        chest_pool([item('ench_prismarine', (2, 4))]),
+        chest_pool([item('glow_gland')], 0.4),
+        chest_pool([item('great_sea_chest')], 0.4),
+        chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
+                    book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.6),
+        chest_pool([item('heart_of_deep')], 0.12),
+        chest_pool([calling], 0.1),
+        chest_pool([item('will_of_ocean')], 0.04),
     ]})

@@ -476,10 +476,188 @@ def brinebeard():
     return s.im
 
 
+# ---------------------------------------------------------------- tier 3: the Abyss
+def deep_lurker():
+    """A lean ambush hunter from the trench: near-black scales, a pale ribbed belly, rows of glowing
+    lure-spots down the flanks and a cyan seam down the spine."""
+    s = Skin(101)
+    scales = m_scales('#18213A', '#0C1120', '#26335A')
+    hide = m_skin('#141B2E', '#0C111F', '#1F2A45', '#2C3A5E')
+    glow, glow_d = '#5EF2E0', '#2AA79B'
+    s.fill('body', scales)
+    s.fill('arm', hide)
+    s.fill('arm', scales, faces=('top',))
+    s.fill('leg', scales)
+    # pale ribbed belly
+    for v in range(1, 11):
+        for u in range(2, 6):
+            s.set('body', 'front', u, v, '#3A4A6E' if v % 2 else '#2A3656')
+    for v in range(1, 11, 2):
+        s.set('body', 'front', 1, v, '#1F2A45')
+        s.set('body', 'front', 6, v, '#1F2A45')
+    # glowing lure-spots down both flanks and a seam down the spine
+    for face in ('left', 'right'):
+        for v in (1, 4, 7, 10):
+            s.set('body', face, 1, v, glow)
+            s.set('body', face, 2, v + 1 if v < 11 else v, glow_d)
+    for v in range(0, 12):
+        s.set('body', 'back', 3 if v % 4 < 2 else 4, v, glow_d if v % 3 else glow)
+    # long forearms ending in pale hooked claws, glowing dots down the outer arm
+    s.fill('arm', m_noise('#0A0E1A', '#101627'), v0=9)
+    s.around('arm', 11, lambda k, f, u: '#BFD8E6' if k % 2 == 0 else '#0A0E1A')
+    for v in (2, 5, 8):
+        s.set('arm', 'right', 1, v, glow)
+        s.set('arm', 'left', 2, v, glow)
+    # finned shins: a dark ridge down the back of each leg, clawed toes
+    for v in range(3, 10):
+        s.set('leg', 'back', 1, v, '#0A0E1A')
+        s.set('leg', 'back', 2, v, '#2C3A5E')
+    s.around('leg', 11, lambda k, f, u: '#BFD8E6' if (f == 'front' and u % 2 == 0) else '#0A0E1A')
+    s.set('leg', 'front', 1, 5, glow_d)
+    s.set('leg', 'front', 2, 5, glow)
+    s.light(rim=0.74)
+    return s.im
+
+
+def _siren(seed, skin, top, tail, fin, gold, mark=None, chains=False):
+    """Sirens: bare shoulders, a shell-scale bodice, and the legs painted as one scaled fish tail
+    that ends in a pale fin at the feet."""
+    s = Skin(seed)
+    sk = m_skin(*skin)
+    s.fill('body', sk)
+    s.fill('arm', sk)
+    s.fill('arm', sk, faces=('top', 'bottom'))
+    # shell-scale bodice from row 3 down; a pearl strand at the collar
+    s.fill('body', m_scales(*top), v0=3, v1=7)
+    s.around('body', 2, lambda k, f, u: '#F4F1FF' if (k % 2 == 0 and f in ('front', 'back')) else None)
+    s.around('body', 7, lambda k, f, u: gold)
+    # the tail starts at the hips
+    s.fill('body', m_scales(*tail), v0=8)
+    s.fill('body', m_scales(*tail), faces=('bottom',))
+    s.fill('leg', m_scales(*tail))
+    s.fill('leg', m_scales(*tail), faces=('top',))
+    # the tail darkens toward the fin, then fans out pale at the feet
+    for v in range(6, 10):
+        s.around('leg', v, lambda k, f, u, v=v: mix(hexc(s.get('leg', f, u, v)), hexc(tail[1]), 0.25 + 0.08 * (v - 6)))
+    s.around('leg', 10, lambda k, f, u: fin[1])
+    s.around('leg', 11, lambda k, f, u: fin[0] if k % 2 else fin[1])
+    s.fill('leg', m_noise(fin[0], fin[1]), faces=('bottom',))
+    # fins on the forearms, gold bangles, webbed fingers
+    for v in range(5, 9):
+        for face in ('left', 'right'):
+            s.set('arm', face, 1 if face == 'left' else 2, v, fin[1])
+            s.set('arm', face, 2 if face == 'left' else 1, v, fin[0] if v % 2 else fin[1])
+    s.around('arm', 9, lambda k, f, u: gold)
+    s.around('arm', 11, lambda k, f, u: skin[1])
+    if mark:   # a thrall carries the queen's glowing sigil on its chest
+        for (u, v) in ((3, 4), (4, 4), (2, 5), (5, 5), (3, 6), (4, 6)):
+            s.set('body', 'front', u, v, mark)
+    if chains:
+        s.around('arm', 10, lambda k, f, u: '#6F7584' if k % 2 else '#4A4E57')
+        s.around('leg', 8, lambda k, f, u: '#6F7584' if k % 2 else '#4A4E57')
+    s.light()
+    return s.im
+
+
+def siren():
+    return _siren(113, ('#8FBFC9', '#79A3AD', '#AFD8DE', '#6E95A0'),
+                  ('#8C4FB0', '#5E2E80', '#C98AE6'), ('#2E7F8C', '#1B5662', '#5FC1C9'),
+                  ('#C9B8F0', '#9F8BD6'), '#F2C14E')
+
+
+def siren_thrall():
+    return _siren(127, ('#7A8C8F', '#5F6F72', '#94A6A8', '#4E5C5E'),
+                  ('#4E3A5E', '#33243F', '#6E5482'), ('#3A5559', '#243A3D', '#577A7E'),
+                  ('#8F86A8', '#6E6688'), '#8A7A55', mark='#C77DFF', chains=True)
+
+
+def bellringer():
+    """The drowned bell-ringer: a heavy hooded robe, a rope girdle hung with little bronze bells,
+    a chain slung over one shoulder and iron manacles on pale drowned hands."""
+    s = Skin(139)
+    robe = m_fabric('#2B2433', '#1C1724', '#3A3145', fold=2)
+    s.fill('body', robe)
+    s.fill('arm', robe)
+    s.fill('arm', robe, faces=('top',))
+    s.fill('leg', robe)
+    # chain from the left shoulder to the right hip, front and back
+    for v in range(0, 9):
+        u = int(v * 0.85)
+        s.set('body', 'front', u, v, '#8A909C' if v % 2 else '#4A4E57')
+        s.set('body', 'back', 7 - u, v, '#8A909C' if v % 2 else '#4A4E57')
+    # rope girdle with bronze bells
+    s.around('body', 8, lambda k, f, u: '#A8834B' if k % 2 else '#6E522B')
+    for u, col in ((1, '#E0A93A'), (6, '#E0A93A')):
+        s.set('body', 'front', u, 9, col)
+        s.set('body', 'front', u, 10, '#9A6A12')
+    for v in range(9, 12):
+        s.set('body', 'front', 4, v, '#A8834B' if v % 2 else '#6E522B')
+    # wide sleeves, then iron manacles and pale hands
+    s.around('arm', 7, lambda k, f, u: '#1C1724')
+    s.around('arm', 8, lambda k, f, u: '#4A4E57')
+    s.around('arm', 9, lambda k, f, u: '#8A909C' if k % 3 == 0 else '#4A4E57')
+    s.fill('arm', m_skin('#7FA59A', '#668A80', '#94BAAE', '#4E6E64'), v0=10)
+    s.fill('arm', m_noise('#668A80'), faces=('bottom',))
+    # the robe hangs to the ankles, ragged at the hem, bare dark feet below
+    s.around('leg', 9, lambda k, f, u: '#1C1724' if k % 2 else None)
+    s.fill('leg', m_noise('#1A1A1F', '#222228'), v0=10)
+    s.fill('leg', m_noise('#141418'), faces=('bottom',))
+    s.around('leg', 10, lambda k, f, u: '#2B2433' if k % 3 == 0 else None)
+    s.barnacles('body', 4, faces=('back', 'right', 'top'), v0=0, v1=7, shell='#9C958A')
+    s.barnacles('leg', 3, faces=('front', 'back'), v0=2, v1=8, shell='#9C958A')
+    s.drips('arm', 2, '#3A3145', '#5EF2E0', faces=('front',), max_len=4)
+    s.light()
+    return s.im
+
+
+def siren_queen():
+    """The Siren Queen: a deep violet gown with a gold-laced corset and pearls, gauzy sleeves,
+    and a shimmering teal-to-violet tail with a wide pale fin."""
+    s = Skin(151)
+    skin = m_skin('#A9C9D6', '#8FB0BE', '#C4E0EA', '#7E9CAA')
+    gown = m_fabric('#3A1F5C', '#26133F', '#55307F', fold=2)
+    gold, gold_d, pearl = '#F2C14E', '#9A6A12', '#F4F1FF'
+    s.fill('body', skin, v0=0, v1=2)
+    s.fill('body', skin, faces=('top',))
+    s.fill('body', gown, v0=3)
+    s.fill('body', gown, faces=('bottom',))
+    # pearl collar with a violet drop, gold lacing down the corset
+    s.around('body', 2, lambda k, f, u: pearl if k % 2 == 0 else '#D9D2F0')
+    s.set('body', 'front', 3, 3, '#C77DFF')
+    s.set('body', 'front', 4, 3, '#C77DFF')
+    for v in range(4, 9):
+        s.set('body', 'front', 3 if v % 2 else 4, v, gold)
+        s.set('body', 'front', 4 if v % 2 else 3, v, gold_d)
+        s.set('body', 'front', 1, v, '#26133F')
+        s.set('body', 'front', 6, v, '#26133F')
+    s.around('body', 9, lambda k, f, u: gold)
+    s.around('body', 10, lambda k, f, u: '#55307F' if k % 2 else '#3A1F5C')
+    # bare shoulders, gauzy sleeves from the elbow, gold bangles
+    s.fill('arm', skin)
+    s.fill('arm', skin, faces=('top', 'bottom'))
+    s.fill('arm', m_noise('#7E5BAE', '#9A7AC8', '#6A4A98'), v0=5, v1=9)
+    s.around('arm', 5, lambda k, f, u: gold_d)
+    s.around('arm', 9, lambda k, f, u: gold)
+    s.around('arm', 4, lambda k, f, u: pearl if k % 3 == 0 else None)
+    # the tail: teal at the hips shading to violet, then a wide pale fin at the feet
+    s.fill('leg', m_scales('#2E8C9A', '#1B5662', '#7FE3E8'), v0=0, v1=4)
+    s.fill('leg', m_scales('#4E5FB0', '#2E3570', '#8FA0E8'), v0=5, v1=7)
+    s.fill('leg', m_scales('#6A3E9A', '#3A1F5C', '#B080E0'), v0=8, v1=9)
+    s.fill('leg', m_scales('#2E8C9A', '#1B5662', '#7FE3E8'), faces=('top',))
+    s.around('leg', 10, lambda k, f, u: '#E6DDFF')
+    s.around('leg', 11, lambda k, f, u: '#C9B8F0' if k % 2 else '#F4F1FF')
+    s.fill('leg', m_noise('#C9B8F0', '#E6DDFF'), faces=('bottom',))
+    s.around('leg', 4, lambda k, f, u: pearl if k % 4 == 0 else None)
+    s.light(grad=0.18)
+    return s.im
+
+
 SKINS = {
     'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
     'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
     'brinebeard': brinebeard,
+    'deep_lurker': deep_lurker, 'siren': siren, 'siren_thrall': siren_thrall, 'bellringer': bellringer,
+    'siren_queen': siren_queen,
 }
 
 

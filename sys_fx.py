@@ -50,6 +50,8 @@ def line_display(model, extra_tags, scale, forward, y):
 
 
 def build(dp):
+    dp.tag('block', 'hover_air', ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'minecraft:short_grass',
+                                  'minecraft:tall_grass', 'minecraft:light'])
     dp.tag('block', 'passable', ['#minecraft:replaceable', 'minecraft:kelp', 'minecraft:kelp_plant',
                                  '#minecraft:corals', 'minecraft:sugar_cane', 'minecraft:lily_pad'])
 
