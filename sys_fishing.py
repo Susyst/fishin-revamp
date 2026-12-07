@@ -38,7 +38,8 @@ def hook(dp):
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"5"}}}}] run scoreboard players set #rt ip.t 5',
         ])
     dp.fn('fish/hook_tick', [
-        'function ip:fish/bite_watch',
+        'function ip:fish/cur_tick',
+        'execute unless entity @s[tag=ip.held] run function ip:fish/bite_watch',
         'execute if score @s ip.hrod matches ..0 run return 0',
         'scoreboard players set #found ip.t 0',
         'execute on origin run function ip:fish/hook_read',
@@ -181,8 +182,245 @@ def bite(dp):
     dp.fn('fish/bite_tick', tick)
 
 
+# ---- currents: the pack times every bite itself
+# Vanilla counts its lure and bite timers only while the bobber is inside water, and a datapack can't
+# read them. So once a bobber settles on open water the pack pins it a hair above the surface (vanilla's
+# timers stop), rolls its own wait, swims a yellow wake in from 4 blocks over the last 2 seconds, and
+# bites (red) exactly when the wake arrives. Reeling in during the bite rolls the fishing loot table at
+# a marker that followed the bobber, flings the catch to the player and runs the same catch logic.
+APPROACH = 40          # ticks the wake takes to swim in (0.1 blocks a tick, like vanilla's)
+BITE_WINDOW = 30       # ticks to reel in after the bite
+WAKE = 0xFFD54A        # yellow
+WAKE_NEAR = 0xFF8A1F   # orange, the last half second
+BITE_RED = 0xFF3030
+OBJ = {'ip.fin': 'dummy', 'ip.wy': 'dummy', 'ip.fw': 'dummy', 'ip.bw': 'dummy', 'ip.fred': 'dummy',
+       'ip.hbite': 'dummy', 'ip.vcatch': 'dummy', 'ip.fru': 'minecraft.used:minecraft.fishing_rod'}
+
+
+def currents(dp):
+    from sys_base import OBJECTIVES
+    OBJECTIVES.update(OBJ)
+    # Lure and Quick Bite shorten the pack's wait exactly as they shorten vanilla's
+    red = []
+    for hand, slot in (('main', 'weapon.mainhand'), ('off', 'weapon.offhand')):
+        lines = []
+        for lvl in (1, 2, 3):
+            lines.append(f'execute if items entity @s {slot} minecraft:fishing_rod[minecraft:enchantments~[{{enchantments:"minecraft:lure",levels:{lvl}}}]] run scoreboard players add #fred ip.t {100 * lvl}')
+        for lvl, ticks in ((1, 60), (2, 100)):
+            lines.append(f'execute if items entity @s {slot} minecraft:fishing_rod[minecraft:enchantments~[{{enchantments:"ip:quick_bite",levels:{lvl}}}]] run scoreboard players add #fred ip.t {ticks}')
+        dp.fn(f'fish/cur_lure_{hand}', lines)
+    dp.fn('fish/cur_lure', [
+        'execute if items entity @s weapon.mainhand minecraft:fishing_rod run return run function ip:fish/cur_lure_main',
+        'function ip:fish/cur_lure_off',
+    ])
+    # as the bobber, every tick
+    dp.fn('fish/cur_tick', [
+        'execute if entity @s[tag=ip.held] run return run function ip:fish/cur_held',
+        'execute unless block ~ ~ ~ minecraft:water run return run scoreboard players set @s ip.fin 0',
+        'scoreboard players add @s ip.fin 1',
+        # settled for 3 ticks, with open air above: take over
+        'execute if score @s ip.fin matches 3.. if block ~ ~1 ~ #ip:open_air run function ip:fish/cur_hold',
+    ])
+    dp.fn('fish/cur_hold', [
+        'tag @s add ip.held',
+        # pin height: the bottom of the air block over the water, +0.02 (in hundredths)
+        'execute store result score @s ip.wy run data get entity @s Pos[1] 100',
+        'scoreboard players operation @s ip.wy /= #100 ip.var',
+        'scoreboard players add @s ip.wy 1',
+        'scoreboard players operation @s ip.wy *= #100 ip.var',
+        'scoreboard players add @s ip.wy 2',
+        'data merge entity @s {NoGravity:1b,Motion:[0.0d,0.0d,0.0d]}',
+        'scoreboard players set #fred ip.t 0',
+        'execute on origin run function ip:fish/cur_lure',
+        'scoreboard players operation @s ip.fred = #fred ip.t',
+        'function ip:fish/cur_roll',
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @e[type=minecraft:marker,tag=ip.hkm] if score @s ip.owner = #o ip.t run kill @s',
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.hkm","ip.new"]}',
+        'scoreboard players operation @e[type=minecraft:marker,tag=ip.hkm,tag=ip.new] ip.owner = #o ip.t',
+        'scoreboard players set @e[type=minecraft:marker,tag=ip.hkm,tag=ip.new] ip.age 0',
+        'tag @e[type=minecraft:marker,tag=ip.hkm,tag=ip.new] remove ip.new',
+    ])
+    # a fresh wait: vanilla's 5 to 30 seconds, less Lure and Quick Bite, never under 2.5 seconds
+    dp.fn('fish/cur_roll', [
+        'execute store result score @s ip.fw run random value 100..600',
+        'scoreboard players operation @s ip.fw -= @s ip.fred',
+        f'execute if score @s ip.fw matches ..{APPROACH + 9} run scoreboard players set @s ip.fw {APPROACH + 10}',
+        'scoreboard players set @s ip.bw 0',
+    ])
+    dp.fn('fish/cur_held', [
+        # it drifted off the water (or hooked something): let vanilla have it back
+        'execute unless block ~ ~-0.6 ~ minecraft:water run return run function ip:fish/cur_release',
+        'execute if score @s ip.bw matches 1.. run return run function ip:fish/cur_biting',
+        'execute store result entity @s Pos[1] double 0.01 run scoreboard players get @s ip.wy',
+        'scoreboard players remove @s ip.fw 1',
+        f'execute if score @s ip.fw matches {APPROACH} run function ip:fish/cur_wake_start',
+        f'execute if score @s ip.fw matches 1..{APPROACH - 1} run function ip:fish/cur_wake',
+        'execute if score @s ip.fw matches ..0 run function ip:fish/cur_bite',
+        'function ip:fish/cur_follow',
+    ])
+    # the marker that remembers where the bobber is, with its outcome
+    dp.fn('fish/cur_follow', [
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'scoreboard players operation #ho ip.t = @s ip.out',
+        'scoreboard players operation #hr ip.t = @s ip.hrod',
+        'execute as @e[type=minecraft:marker,tag=ip.hkm] if score @s ip.owner = #o ip.t run function ip:fish/cur_follow_m',
+    ])
+    dp.fn('fish/cur_follow_m', [
+        'tp @s ~ ~ ~',
+        'scoreboard players operation @s ip.out = #ho ip.t',
+        'scoreboard players operation @s ip.hrod = #hr ip.t',
+        'scoreboard players set @s ip.age 0',
+    ])
+    dp.fn('fish/cur_release', [
+        'tag @s remove ip.held',
+        'scoreboard players set @s ip.fin 0',
+        'scoreboard players set @s ip.bw 0',
+        'data merge entity @s {NoGravity:0b}',
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
+    ])
+
+    # ---- the wake: starts 4 blocks out in a random direction and swims straight in
+    near = f'execute if score @s ip.fw matches ..10'
+    far = f'execute if score @s ip.fw matches 11..'
+    dp.fn('fish/cur_wake_start', [
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.wake","ip.new"]}',
+        'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] store result entity @s Rotation[0] float 1 run random value 0..359',
+        'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] at @s rotated ~ 0 run tp @s ^ ^ ^4',
+        'scoreboard players operation @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] ip.owner = #o ip.t',
+        'tag @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] remove ip.new',
+        'execute on origin at @s run playsound minecraft:block.bubble_column.upwards_ambient player @s ~ ~ ~ 0.5 1.6',
+    ])
+    dp.fn('fish/cur_wake', [
+        'tag @s add ip.hcur',
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'scoreboard players operation #fw ip.t = @s ip.fw',
+        'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t at @s facing entity @e[type=minecraft:fishing_bobber,tag=ip.hcur,limit=1] feet rotated ~ 0 run function ip:fish/cur_wake_m',
+        'tag @s remove ip.hcur',
+        # a soft ring on the bobber that tightens as it comes
+        f'execute if score @s ip.fw matches 30 run particle {V.dust(WAKE, 0.7)} ~ ~0.1 ~ 0.35 0 0.35 0 6 normal @a[distance=..48]',
+        f'execute if score @s ip.fw matches 20 run particle {V.dust(WAKE, 0.8)} ~ ~0.1 ~ 0.25 0 0.25 0 6 normal @a[distance=..48]',
+        f'execute if score @s ip.fw matches 10 run particle {V.dust(WAKE_NEAR, 0.9)} ~ ~0.1 ~ 0.15 0 0.15 0 6 normal @a[distance=..48]',
+    ])
+    # as the wake marker, facing the bobber
+    line = []
+    for k in range(1, 5):
+        d = 0.8 * k
+        need = int(d * 10) + 3   # only points short of the bobber
+        line.append(f'execute if score #fw ip.t matches {need}.. if score #tk ip.t matches 0 run particle {V.dust(WAKE, 0.55)} ^ ^0.08 ^{d:.1f} 0 0 0 0 1 normal @a[distance=..48]')
+    dp.fn('fish/cur_wake_m', [
+        'tp @s ^ ^ ^0.1',
+        'scoreboard players operation #tk ip.t = #fw ip.t',
+        'scoreboard players operation #tk ip.t %= #2 ip.var',
+        'execute unless block ~ ~-0.5 ~ minecraft:water run return 0',
+        # the wake head: churned water, yellow then orange as it closes in
+        'particle minecraft:fishing ~ ~0.05 ~ 0.05 0 0.05 0.01 2 normal @a[distance=..48]',
+        f'execute if score #fw ip.t matches 11.. run particle {V.dct(0xFFF3B0, WAKE, 1.1)} ~ ~0.12 ~ 0.06 0.02 0.06 0 2 normal @a[distance=..48]',
+        f'execute if score #fw ip.t matches ..10 run particle {V.dct(0xFFE0A0, WAKE_NEAR, 1.2)} ~ ~0.12 ~ 0.06 0.02 0.06 0 3 normal @a[distance=..48]',
+        'execute if score #tk ip.t matches 0 run particle minecraft:bubble ~ ~-0.2 ~ 0.1 0.05 0.1 0.02 1 normal @a[distance=..48]',
+    ] + line)
+
+    # ---- the bite: red, a dip, and a window to reel in
+    dp.fn('fish/cur_bite', [
+        f'scoreboard players set @s ip.bw {BITE_WINDOW}',
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
+        'function ip:fish/bite',
+        f'particle {V.flash(BITE_RED, 0.8)} ~ ~0.2 ~ 0 0 0 0 1 normal @a[distance=..48]',
+    ] + V.vel_ring(V.dust(BITE_RED, 1.0), 12, 0.18, r=0.25, y=0.12) + [
+        'playsound minecraft:entity.fishing_bobber.splash neutral @a ~ ~ ~ 0.6 1.0',
+    ])
+    # while the fish is on: bob under, then hold it low and tugging
+    dp.fn('fish/cur_biting', [
+        'scoreboard players remove @s ip.bw 1',
+        'scoreboard players operation #y ip.t = @s ip.wy',
+        f'execute if score @s ip.bw matches {BITE_WINDOW - 3}.. run scoreboard players remove #y ip.t 38',
+        f'execute if score @s ip.bw matches ..{BITE_WINDOW - 4} run scoreboard players remove #y ip.t 6',
+        'execute store result entity @s Pos[1] double 0.01 run scoreboard players get #y ip.t',
+        f'execute if score @s ip.bw matches ..{BITE_WINDOW - 4} if score #t5 ip.var matches 0 run particle {V.dust(BITE_RED, 0.8)} ~ ~0.15 ~ 0.12 0.02 0.12 0 3 normal @a[distance=..48]',
+        'execute if score #t5 ip.var matches 2 run particle minecraft:splash ~ ~0.1 ~ 0.1 0 0.1 0 4 normal @a[distance=..48]',
+        'execute on origin run scoreboard players set @s ip.hbite 2',
+        'function ip:fish/cur_follow',
+        # it got away: a new wait
+        'execute if score @s ip.bw matches 0 run function ip:fish/cur_roll',
+    ])
+
+    # ---- reeling in (run as the player, before bobbers tick; the bobber is already gone)
+    dp.fn('fish/cur_reel', [
+        'scoreboard players set @s ip.fru 0',
+        'execute unless score @s ip.hbite matches 1.. run return 0',
+        'scoreboard players set @s ip.hbite 0',
+        # vanilla caught it itself this tick (a bobber the pack never held)
+        'execute if score @s ip.vcatch matches 1.. run return 0',
+        'scoreboard players operation #me ip.t = @s ip.pid',
+        'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] if score @s ip.owner = #me ip.t run return 0',
+        'tag @s add ip.me',
+        'execute as @e[type=minecraft:marker,tag=ip.hkm] if score @s ip.owner = #me ip.t run tag @s add ip.myhook',
+        'execute as @e[type=minecraft:marker,tag=ip.myhook,limit=1] at @s run function ip:fish/cur_loot',
+        'execute at @s run summon minecraft:experience_orb ~ ~0.5 ~ {Value:1s,Tags:["ip.new"]}',
+        'execute as @e[type=minecraft:experience_orb,tag=ip.new] store result entity @s Value short 1 run random value 1..6',
+        'tag @e[type=minecraft:experience_orb,tag=ip.new] remove ip.new',
+        'scoreboard players set #out ip.t -1',
+        'execute as @e[type=minecraft:marker,tag=ip.myhook,limit=1] run scoreboard players operation #out ip.t = @s ip.out',
+        'execute as @e[type=minecraft:marker,tag=ip.myhook,limit=1] run scoreboard players operation #hrod ip.t = @s ip.hrod',
+        'execute unless score #out ip.t matches -1 at @e[type=minecraft:marker,tag=ip.myhook,limit=1] run function ip:fish/on_catch_2',
+        'kill @e[type=minecraft:marker,tag=ip.myhook]',
+        'tag @s remove ip.me',
+    ])
+    # as the marker: roll the fishing table (it reads ip.out / ip.hrod from 'this') and fling it in
+    dp.fn('fish/cur_loot', [
+        'loot spawn ~ ~ ~ fish minecraft:gameplay/fishing ~ ~ ~ minecraft:fishing_rod',
+        'execute as @e[type=minecraft:item,distance=..1,nbt={Age:0s}] run function ip:fish/cur_fling',
+        'particle minecraft:splash ~ ~0.2 ~ 0.25 0.05 0.25 0.1 14 normal @a[distance=..48]',
+    ])
+    # vanilla's throw: 0.1 of the distance a tick, plus a lift that grows with the distance
+    dp.fn('fish/cur_fling', [
+        'execute store result score #x ip.t run data get entity @s Pos[0] 100',
+        'execute store result score #y ip.t run data get entity @s Pos[1] 100',
+        'execute store result score #z ip.t run data get entity @s Pos[2] 100',
+        'execute as @p[tag=ip.me] store result score #px ip.t run data get entity @s Pos[0] 100',
+        'execute as @p[tag=ip.me] store result score #py ip.t run data get entity @s Pos[1] 100',
+        'execute as @p[tag=ip.me] store result score #pz ip.t run data get entity @s Pos[2] 100',
+        'scoreboard players operation #px ip.t -= #x ip.t',
+        'scoreboard players operation #py ip.t -= #y ip.t',
+        'scoreboard players operation #pz ip.t -= #z ip.t',
+        'execute store result entity @s Motion[0] double 0.001 run scoreboard players get #px ip.t',
+        'execute store result entity @s Motion[2] double 0.001 run scoreboard players get #pz ip.t',
+        # lift: dy*0.1 + 0.08*(distance^0.5), approximated from the horizontal distance
+        'scoreboard players operation #d ip.t = #px ip.t',
+        'execute if score #d ip.t matches ..-1 run scoreboard players operation #d ip.t *= #-1 ip.var',
+        'scoreboard players operation #dz ip.t = #pz ip.t',
+        'execute if score #dz ip.t matches ..-1 run scoreboard players operation #dz ip.t *= #-1 ip.var',
+        'scoreboard players operation #d ip.t += #dz ip.t',
+        'scoreboard players operation #d ip.t /= #10 ip.var',
+        'scoreboard players add #d ip.t 150',
+        'execute if score #d ip.t matches 351.. run scoreboard players set #d ip.t 350',
+        'scoreboard players operation #py ip.t /= #10 ip.var',
+        'scoreboard players operation #py ip.t += #d ip.t',
+        'execute store result entity @s Motion[1] double 0.001 run scoreboard players get #py ip.t',
+    ])
+    # markers outlive their bobber by a moment (so a reel-in can still find them), then go
+    dp.fn('fish/cur_marker_age', [
+        'scoreboard players add @s ip.age 1',
+        'execute if score @s ip.age matches 4.. run kill @s',
+    ])
+    dp.fn('fish/cur_wake_age', [
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..6] run kill @s',
+    ])
+    dp.tag('block', 'open_air', ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'])
+
+
 def fishing_tables(dp):
     vanilla = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref', 'vanilla_fishing.json')))
+    # catches are rolled from a marker where the bobber was (see currents), which is never 'in open water'
+    for pool in vanilla['pools']:
+        for e in pool['entries']:
+            e.pop('conditions', None)
+            e.pop('condition', None)
     dp.json(f'data/{NS}/loot_table/fishing/vanilla.json', vanilla)
 
     def out_is(lo, hi=None):
@@ -227,22 +465,24 @@ def catch(dp):
         'scoreboard players set #hrod ip.t 0',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run scoreboard players operation #out ip.t = @s ip.out',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run scoreboard players operation #hrod ip.t = @s ip.hrod',
-        'execute unless score #out ip.t matches -1 run function ip:fish/on_catch_2',
+        'scoreboard players set @s ip.vcatch 1',
+        'execute unless score #out ip.t matches -1 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/on_catch_2',
         'tag @s remove ip.me',
         'tag @e[type=minecraft:fishing_bobber,tag=ip.myhook] remove ip.myhook',
     ])
+    # run as the player, positioned where the bobber was; #out and #hrod set
     dp.fn('fish/on_catch_2', [
         'execute if score #hrod ip.t matches ..0 run return 0',
         'scoreboard players set @s ip.idle 0',
         'scoreboard players set @s ip.hud 8',
         'function ip:tide/gain_catch',
-        'execute if score #out ip.t matches 1 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:creature/spawn_roll',
+        'execute if score #out ip.t matches 1 run function ip:creature/spawn_roll',
         'function ip:creature/clear_just',
-        'execute if score #out ip.t matches 2..4 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:struggle/start',
-        'execute if score #out ip.t matches 0 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run particle minecraft:end_rod ~ ~0.3 ~ 0.2 0.2 0.2 0.05 5 force @a[distance=..32]',
-        'execute if score #out ip.t matches 5 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest1',
-        'execute if score #out ip.t matches 6 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest2',
-        'execute if score #out ip.t matches 7 at @e[type=minecraft:fishing_bobber,tag=ip.myhook,limit=1] run function ip:fish/fx_chest3',
+        'execute if score #out ip.t matches 2..4 run function ip:struggle/start',
+        'execute if score #out ip.t matches 0 run particle minecraft:end_rod ~ ~0.3 ~ 0.2 0.2 0.2 0.05 5 force @a[distance=..32]',
+        'execute if score #out ip.t matches 5 run function ip:fish/fx_chest1',
+        'execute if score #out ip.t matches 6 run function ip:fish/fx_chest2',
+        'execute if score #out ip.t matches 7 run function ip:fish/fx_chest3',
         'execute if score #out ip.t matches 5 run function ip:fish/msg_chest1',
         'execute if score #out ip.t matches 6 run function ip:fish/msg_chest2',
         'execute if score #out ip.t matches 7 run function ip:fish/msg_chest3',
@@ -739,6 +979,7 @@ def chests(dp):
 
 def build(dp):
     hook(dp)
+    currents(dp)
     fishing_tables(dp)
     catch(dp)
     tide(dp)

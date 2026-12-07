@@ -76,6 +76,8 @@ def build(dp):
         'execute as @a at @s run function ip:player/tick',
         'execute as @e[type=minecraft:fishing_bobber,tag=!ip.hk] run function ip:fish/hook_init',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s run function ip:fish/hook_tick',
+        'execute as @e[type=minecraft:marker,tag=ip.hkm] run function ip:fish/cur_marker_age',
+        'execute as @e[type=minecraft:marker,tag=ip.wake] at @s run function ip:fish/cur_wake_age',
         'execute as @e[type=minecraft:text_display,tag=ip.bite] at @s run function ip:fish/bite_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.sc] at @s run function ip:creature/tick',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
@@ -149,6 +151,10 @@ def build(dp):
         'execute if score @s ip.menu matches 1.. run function ip:menu/dispatch',
         # right click with a rod weapon (carrot on a stick base)
         'execute if score @s ip.rodu matches 1.. run function ip:weapon/use',
+        # reeling in a bite the pack timed (fishing rod use)
+        'execute if score @s ip.fru matches 1.. run function ip:fish/cur_reel',
+        'execute if score @s ip.hbite matches 1.. run scoreboard players remove @s ip.hbite 1',
+        'scoreboard players set @s ip.vcatch 0',
         # conch use
         'execute if score @s ip.hornu matches 1.. run function ip:conch/used',
         # cooldowns
