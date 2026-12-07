@@ -218,13 +218,34 @@ for cid, cname, cdesc in CALLINGS:
 
 CHESTS = [('sea_chest', 'Sea Chest', 'uncommon', 'Fishing materials, enchanted', 'materials and books.'),
           ('great_sea_chest', 'Great Sea Chest', 'rare', 'Custom fishing enchants,', 'equipment and a chance at a Calling.'),
-          ('will_of_ocean', 'Will of the Ocean', 'legendary', 'A guaranteed Calling of the Sea and', 'a chance at a chest-only item.')]
+          ('will_of_ocean', 'Will of the Ocean', 'legendary', 'A guaranteed Calling of the Sea and', 'a chance at a chest-only item.'),
+          ('tidal_cache', 'Tidal Cache', 'epic', 'Booster Pearls, chest-only enchants', 'and the spoils of a Tidal Wave.')]
 for cid, cname, crar, d1, d2 in CHESTS:
     Item(cid, MISC_BASE, cname, crar, 'TREASURE', stack=16, model='chest',
          desc=['Right click to open.', 'Contains: ' + d1, d2],
          comps={'minecraft:consumable': {'consume_seconds': 0.5, 'animation': 'none',
                                          'has_consume_particles': False,
                                          'sound': 'minecraft:block.chest.locked'}})
+
+# =============================================================== booster pearls (v0.6)
+# id: name, rarity, colour, what one pearl adds, weapons only?
+PEARLS = {
+    'sharp': ('Sharp Pearl', 'rare', '#FF5E6E', '+2 Attack Damage, +4% Sea Slayer', True),
+    'swift': ('Swift Pearl', 'rare', '#FFD45E', '+0.3 Attack Speed, +3% Cooldown Reduction', True),
+    'vital': ('Vital Pearl', 'rare', '#FF8FB8', '+1 Heart', False),
+    'guard': ('Guard Pearl', 'rare', '#6FA8FF', '+3% Sea Ward', False),
+    'tide': ('Tide Pearl', 'epic', '#5EF2E0', '+2% Sea Creature Chance', False),
+    'lucky': ('Lucky Pearl', 'epic', '#9DFF7A', '+1% Treasure Chance', False),
+}
+for pid, (pname, prar, pcol, peff, pweap) in PEARLS.items():
+    Item(f'boost_{pid}', MISC_BASE, pname, prar, 'BOOSTER PEARL', stack=16, glint=True,
+         desc=[{'text': peff, 'color': pcol, 'italic': False},
+               'Set into ' + ('a weapon, rod or tool.' if pweap else 'any weapon, rod, tool or armor.'),
+               'Hold the pearl in your main hand and the', 'gear in your off hand, then right click.',
+               'Up to 3 pearls in one item.'],
+         comps={'minecraft:consumable': {'consume_seconds': 0.0, 'animation': 'none',
+                                         'has_consume_particles': False,
+                                         'sound': 'minecraft:block.amethyst_block.resonate'}})
 
 # =============================================================== rods
 ROD_COMMON = {'minecraft:unbreakable': {}, 'minecraft:enchantable': {'value': 10}}

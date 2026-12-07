@@ -741,12 +741,48 @@ def poseidon():
     return s.im
 
 
+def wave_warden():
+    """v0.6 Wave Warden: deep-blue plate crusted with barnacles, a white foam mantle over the shoulders,
+    a glowing sea-light rune down the chest and kelp hanging from the belt and greaves."""
+    s = Skin(181)
+    plate = m_plates('#0B2F5C', '#071E3D', '#1C5DA0', rows=3)
+    s.fill('body', plate)
+    s.fill('arm', plate)
+    s.fill('arm', plate, faces=('top',))
+    s.fill('leg', m_metal('#12447E', '#0B2F5C', '#5EA8E0'))
+    foam, foam_d, sea, sea_d, kelp = '#F0FFFF', '#BFEFF8', '#5EF2E0', '#2FC8F0', '#2C6658'
+    # foam mantle: shoulders and collar
+    s.around('body', 0, lambda k, f, u: foam if (k + u) % 3 else foam_d)
+    s.around('body', 1, lambda k, f, u: foam_d if k % 2 else foam)
+    s.around('arm', 0, lambda k, f, u: foam)
+    s.around('arm', 1, lambda k, f, u: foam_d if k % 2 else foam)
+    # the rune: a wave glyph down the chest (it glows)
+    for u, v in ((2, 3), (3, 2), (4, 2), (5, 3), (5, 4), (4, 5), (3, 5), (3, 6), (4, 7), (5, 7)):
+        s.set('body', 'front', u, v, sea)
+    for u, v in ((2, 4), (4, 3), (4, 6)):
+        s.set('body', 'front', u, v, sea_d)
+    # silver belt with kelp strands, kelp on the greaves
+    s.around('body', 9, lambda k, f, u: '#AEB6C4' if k % 3 else '#6F7584')
+    s.drips('body', 4, kelp, '#4C9A33', faces=('front', 'back'), max_len=3)
+    s.drips('leg', 3, kelp, '#4C9A33', faces=('front', 'left', 'right'), max_len=5)
+    s.barnacles('arm', 3, faces=('front', 'left', 'right'), v0=2, v1=7)
+    s.barnacles('body', 3, faces=('back', 'right'), v0=2, v1=8)
+    # gauntlets lit with sea-light, dark boots
+    s.fill('arm', m_metal('#16508E', '#0B2F5C', '#7FD8F0'), v0=8)
+    for v in (9, 10):
+        s.set('arm', 'front', 1, v, sea)
+    s.fill('leg', m_noise('#06142A', '#0B1E3A'), v0=10)
+    s.light(rim=0.8)
+    return s.im
+
+
 SKINS = {
     'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
     'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
     'brinebeard': brinebeard,
     'deep_lurker': deep_lurker, 'siren': siren, 'siren_thrall': siren_thrall, 'bellringer': bellringer,
     'siren_queen': siren_queen, 'storm_rider': storm_rider, 'poseidon': poseidon,
+    'wave_warden': wave_warden,
 }
 
 

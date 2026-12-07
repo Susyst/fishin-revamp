@@ -175,6 +175,16 @@ def enchantments(dp):
     ench('current', {'text': 'Current'}, '#minecraft:enchantable/foot_armor', 3, ['feet'], {
         'minecraft:attributes': [{'attribute': 'minecraft:water_movement_efficiency', 'id': f'{NS}:enchantment.current',
                                   'amount': lin(0.12), 'operation': 'add_value'}]})
+    # ---- v0.6: found only in Sea Chests and Tidal Caches (never on the enchanting table)
+    ench('treasure_sense', {'text': 'Treasure Sense'}, '#minecraft:enchantable/head_armor', 3, ['head'], weight=1)
+    ench('chest_magnet', {'text': 'Chest Magnet'}, '#minecraft:enchantable/chest_armor', 2, ['chest'], weight=1)
+    ench('bountiful', {'text': 'Bountiful'}, f'#{NS}:enchantable/sea_weapon', 2, ['mainhand'], weight=1)
+    ench('seastride', {'text': 'Seastride'}, '#minecraft:enchantable/leg_armor', 2, ['legs'], {
+        'minecraft:attributes': [
+            {'attribute': 'minecraft:water_movement_efficiency', 'id': f'{NS}:enchantment.seastride',
+             'amount': lin(0.15), 'operation': 'add_value'},
+            {'attribute': 'minecraft:oxygen_bonus', 'id': f'{NS}:enchantment.seastride_air',
+             'amount': lin(1.0), 'operation': 'add_value'}]}, weight=1)
     # ---- built-in (curse-tagged so the grindstone keeps them; colored so they do not look like curses)
     ench('quick_bite', {'text': 'Quick Bite', 'color': 'aqua'}, fishing, 2, ['mainhand'], {
         'minecraft:fishing_time_reduction': [{'effect': {'type': 'minecraft:add', 'value': lin(3.0, 2.0)}}]},
@@ -276,7 +286,7 @@ def admin(dp):
     """Operator test helpers: /function ip:admin/..."""
     gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'SWORD', 'TRIDENT', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
                   'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE')
-    mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE', 'SUMMON')
+    mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE', 'SUMMON', 'BOOSTER PEARL')
     for name, kinds in (('give_gear', gear_kinds), ('give_materials', mat_kinds)):
         dp.fn(f'admin/{name}', [f'loot give @s loot {NS}:items/{i}' for i, it in ITEMS.items() if it.kind in kinds])
     # builds a finished Altar of Poseidon (underwater) in front of you, for testing

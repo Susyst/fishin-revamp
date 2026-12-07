@@ -501,6 +501,7 @@ def loot(dp, chest_pool, item, book, calling):
         chest_pool([item('leviathan_scale', (4, 7))]),
         chest_pool([item('storm_core', (1, 2))]),
         chest_pool([item('leviathan_fang')], 0.25),
+        chest_pool([item('trident_shard')]),
         chest_pool([item('trident_shard')], 0.35),
         chest_pool([item('ench_prismarine', (2, 4))]),
         chest_pool([item('great_sea_chest')], 0.5),

@@ -9,7 +9,7 @@ OBJECTIVES = {
     'ip.menu': 'trigger',
     # computed stats
     'ip.scc': 'dummy', 'ip.tg': 'dummy', 'ip.trc': 'dummy', 'ip.sw': 'dummy', 'ip.ss': 'dummy',
-    'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.rodt': 'dummy',
+    'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.cmag': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
     'ip.e_scc': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
     'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
@@ -34,7 +34,7 @@ OBJECTIVES = {
     'ip.bossuid': 'dummy', 'ip.anim': 'dummy',
 }
 
-CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 40, 50, 60, 100, 400, 1000, -1]
+CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 40, 50, 60, 80, 100, 150, 400, 1000, -1]
 
 
 def build(dp):
@@ -92,6 +92,9 @@ def build(dp):
         'execute if score #t10 ip.var matches 0 run function ip:altar/tick',
         'execute as @e[type=minecraft:item_display,tag=ip.pb] at @s run function ip:weapon/pbolt_tick',
         'execute as @e[type=minecraft:marker,tag=ip.wave] at @s run function ip:weapon/wave_tick',
+        # v0.6 Tidal Waves
+        'execute as @e[type=minecraft:marker,tag=ip.tidal] at @s run function ip:tidal/tick',
+        'execute if score #t10 ip.var matches 0 if score #wave ip.var matches 1.. run function ip:tidal/watch',
         'execute as @e[tag=ip.qpend] run function ip:weapon/squall_flush',
         # the Leviathan's body
         'execute as @e[type=minecraft:interaction,tag=ip.lhit] if data entity @s attack run function ip:boss/leviathan/body_hit',

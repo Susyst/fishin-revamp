@@ -60,6 +60,10 @@ def stats(dp):
         'execute if score @s ip.rodt matches 4 if score #conch ip.var matches 3 run scoreboard players add @s ip.scc 20',
         # rod enchantments (on any fishing rod in the main hand)
         'execute if items entity @s weapon.mainhand minecraft:fishing_rod run function ip:stats/rod_enchants',
+        # v0.6: chest-only armour enchants and booster pearls
+        'scoreboard players set @s ip.cmag 0',
+        'function ip:stats/gear_enchants',
+        'function ip:boost/stats',
     ]
     # equipment, callings
     body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'trc', 'sw', 'sz', 'cdr']]
@@ -99,6 +103,12 @@ def stats(dp):
                 continue
             re.append(f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:{ench}",levels:{lvl}}}]] run scoreboard players add @s ip.{stat} {per * lvl}')
     dp.fn('stats/rod_enchants', re)
+    ge = []
+    for lvl in range(1, 4):
+        ge.append(f'execute if items entity @s armor.head *[minecraft:enchantments~[{{enchantments:"ip:treasure_sense",levels:{lvl}}}]] run scoreboard players add @s ip.trc {2 * lvl}')
+    for lvl in range(1, 3):
+        ge.append(f'execute if items entity @s armor.chest *[minecraft:enchantments~[{{enchantments:"ip:chest_magnet",levels:{lvl}}}]] run scoreboard players set @s ip.cmag {lvl}')
+    dp.fn('stats/gear_enchants', ge)
 
     # set bonuses
     sets = []

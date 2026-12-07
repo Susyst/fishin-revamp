@@ -1,6 +1,6 @@
 """The Fisher's Almanac (dialog pages), the Bestiary and the menu trigger. Also Sea Chest loot."""
 from core import NS, js, t, snbt
-from items import ITEMS, CALLINGS
+from items import ITEMS, CALLINGS, PEARLS
 from sys_items import stack
 from sys_creatures import C, book, item, vitem
 from sys_bosses import BOSSES
@@ -50,7 +50,7 @@ MAIN_BUTTONS = [
     ('Equipment Slots', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
     ('Callings of the Sea', 'callings', 'light_purple'), ('Bosses', 'bosses', 'red'),
-    ('Drops for Other Skills', 'other', 'green'),
+    ('Drops for Other Skills', 'other', 'green'), ('Tidal Waves & Pearls', 'tidal', 'dark_aqua'),
 ]
 
 
@@ -187,7 +187,7 @@ def build(dp):
         item_body('undertow', "Leviathan Fang over 1 Storm Core over 1 Siren's Voice (a polespear). Rip Current (RIGHT CLICK): ride 8 blocks forward, stopping at walls; a wave hits every mob within 5 blocks for 15 (bosses take a quarter), heals 2 hearts and gives 2 hearts of Absorption (heal once per 2s). 0.6s cooldown."),
         item_body('squall_trident', '3 across the top: Trident Shard, Storm Core, Trident Shard; then 2 Leviathan Scales down the middle. Squall Volley (HOLD RIGHT CLICK): twin homing tridents, 10 a second, 8 damage each (bosses take half). They bend toward the nearest mob.'),
         item_body('leviathan_fang', 'The Leviathan drops one about 1 time in 4.'),
-        item_body('trident_shard', 'The Leviathan drops one about 1 time in 3; the Maelstrom Kraken rarely.'),
+        item_body('trident_shard', 'The Leviathan always drops one (sometimes two); the Maelstrom Kraken rarely.'),
     ])
     page(dp, 'altar', 'The Altar of Poseidon', [
         msg(txt((('Build it yourself, in water:', 'aqua', True),),
@@ -263,6 +263,11 @@ def build(dp):
         '  Tidebreaker I-V: +1.5 damage to sea creatures per level (weapons, rod weapons)',
         '  Brine Skin I-IV: blocks damage from sea creatures (armor)',
         '  Current I-III: faster swimming (boots)',
+        (('Chest-only books', 'gold', True), (' (Sea Chests and Tidal Caches):', 'gray')),
+        '  Treasure Sense I-III: +2% Treasure Chance per level (helmet)',
+        '  Chest Magnet I-II: better chests when you fish one up (chestplate)',
+        '  Bountiful I-II: 15% per level for a sea creature to drop everything twice (weapons)',
+        '  Seastride I-II: faster swimming and longer breath (leggings)',
         'Apply them with an anvil, like any enchanted book.',
     ))])
     page(dp, 'chests', 'Sea Chests', [
@@ -271,11 +276,25 @@ def build(dp):
         item_body('sea_chest', 'Materials, enchanted materials, Sea Salt and books.'),
         item_body('great_sea_chest', 'Better books, equipment, movement items, sometimes a Calling of the Sea.'),
         item_body('will_of_ocean', 'Always a Calling of the Sea, and a chance at a chest-only item.'),
+        item_body('tidal_cache', 'From the Wave Warden: Booster Pearls, chest-only books, top materials.'),
         item_body('tidewalker_boots', 'Chest-only: sneak to walk on water.'),
         item_body('pearl_abyss', 'Chest-only: your Tide never drains.'),
         item_body('mermaid_comb', 'Chest-only: lashes heal you.'),
         item_body('kraken_ink', 'Chest-only: a cloud that blinds and Drenches mobs.'),
     ])
+    page(dp, 'tidal', 'Tidal Waves & Pearls', [
+        msg(txt((('Tidal Wave', 'dark_aqua', True), (': a rare catch (about 1 in 150) once your Tide is', 'gray')),
+                'at stage 3 or higher. The whole server is warned. Three waves of your',
+                "rod tier's sea creatures come up, then the Wave Warden. Beat it for a",
+                (('Tidal Cache', 'dark_aqua', True), (". If nobody stays near, the wave recedes.", 'gray')),
+                (('Wave Warden: ', 'aqua', True), ('back off from its small ring; when the wide ring of foam', 'gray')),
+                'rolls out, the safe spot (green) is right next to it.',
+                '',
+                (('Booster Pearls', 'light_purple', True), (': set up to 3 into one item.', 'gray')),
+                'Hold the pearl in your main hand and the gear in your off hand, then',
+                'right click. They stay in the item for good.')),
+    ] + [item_body(f'boost_{k}', v[3] + (' (weapons, rods, tools)' if v[4] else ' (any gear)'))
+         for k, v in PEARLS.items()])
     page(dp, 'callings', 'Callings of the Sea', [
         msg(txt('Permanent buffs. Up to 5 of each. You keep them when you die.',
                 'Found in Great Sea Chests (sometimes), Will of the Ocean chests (always),',
@@ -433,7 +452,8 @@ def chest_loot(dp):
            w(item('reef_scale', (1, 2)), 5), w(item('sea_salt', (2, 4)), 10), w(item('kelp_essence', (1, 2)), 6),
            w(vitem('prismarine_shard', (3, 6)), 6), w(vitem('ink_sac', (3, 6)), 6), w(vitem('nautilus_shell'), 3),
            w(vitem('gold_ingot', (2, 4)), 4), book('anglers_call', 1, 2), book('deep_pull', 1, 2),
-           book('sunken_riches', 1, 2), book('tidebreaker', 1, 2), vbook('luck_of_the_sea', 2, 2), vbook('lure', 2, 2)],
+           book('sunken_riches', 1, 2), book('tidebreaker', 1, 2), vbook('luck_of_the_sea', 2, 2), vbook('lure', 2, 2),
+           book('treasure_sense', 1, 2), book('seastride', 1, 1), book('bountiful', 1, 1)],
           rolls={'type': 'minecraft:uniform', 'min': 2, 'max': 3})]})
     dp.loot('chests/great_sea_chest', {'type': 'minecraft:chest', 'pools': [
         p([w(item('ench_cod', (2, 3)), 6), w(item('ench_salmon', (1, 2)), 6), w(item('ench_prismarine'), 5),
@@ -443,7 +463,9 @@ def chest_loot(dp):
            w(item('rope_belt'), 1), w(item('coral_bracelet'), 1), w(item('dolphin_fin'), 2), w(item('bubble_charm'), 2),
            w(item('riptide_feather', 2), 2), w(item('prismarine_core'), 4), w(item('shark_tooth'), 3),
            w(vitem('diamond', (1, 3)), 3), w(item('heart_of_deep'), 1), vbook('luck_of_the_sea', 3, 2), vbook('lure', 3, 2),
-           w(item('glow_gland'), 2), w(vitem('glow_ink_sac', (3, 6)), 3)],
+           w(item('glow_gland'), 2), w(vitem('glow_ink_sac', (3, 6)), 3),
+           book('treasure_sense', 2, 2), book('chest_magnet', 1, 2), book('bountiful', 1, 2), book('seastride', 1, 2),
+           book('seastride', 2, 1), book('treasure_sense', 1, 1)],
           rolls=3),
         p([calling], chance=0.08),
         p([item('will_of_ocean')], chance=0.02)]})
@@ -453,4 +475,6 @@ def chest_loot(dp):
         p([w(book('anglers_call', 4), 3), w(book('anglers_call', 5), 1), w(book('tidebreaker', 4), 3), w(book('tidebreaker', 5), 1),
            w(book('brine_skin', 4), 2), w(book('deep_pull', 3), 3), w(book('sunken_riches', 3), 3), w(book('current', 3), 2),
            w(item('heart_of_deep'), 3), w(item('ench_salmon', (3, 4)), 4), w(item('ench_prismarine', (2, 3)), 3),
-           w(item('great_sea_chest'), 3), w(vitem('diamond', (3, 6)), 3), w(vitem('netherite_scrap'), 1)], rolls=2)]})
+           w(item('great_sea_chest'), 3), w(vitem('diamond', (3, 6)), 3), w(vitem('netherite_scrap'), 1),
+           w(book('treasure_sense', 3), 2), w(book('chest_magnet', 2), 2), w(book('bountiful', 2), 2), w(book('seastride', 2), 2)],
+          rolls=2)]})

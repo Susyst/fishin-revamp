@@ -189,6 +189,11 @@ def build(outdir):
         *decide('treasure roll gives a chest', 0, 0, 0, 999, 0, 999, '5..7'),
         *decide('lucky treasure roll gives Will of the Ocean', 0, 0, 0, 999, 0, 0, '7'),
         *decide('trophy roll gives a trophy fish', 0, 0, 0, 999, 999, 0, '4'),
+        'scoreboard players set #wave ip.var 0',
+        *decide('top roll at Tide stage 3 gives a Tidal Wave', 800, 0, 0, 999, 999, 999, '8'),
+        'scoreboard players set #wave ip.var 1',
+        *decide('no second Tidal Wave while one is out', 800, 0, 0, 999, 999, 999, '0'),
+        'scoreboard players set #wave ip.var 0',
     ])
 
     # ---------------------------------------------------------------- 7. sea creatures
@@ -343,6 +348,57 @@ def build(outdir):
                        *check_score('calm conch timer set', '#conch_t', 'ip.var', '300')], wait=1)
     t.step('conch_b', ['scoreboard players set #conch_t ip.var 1'], wait=30)
     t.step('conch_c', [*check_score('conch ends when the timer runs out', '#conch', 'ip.var', '0')], wait=1)
+
+    # ---------------------------------------------------------------- 10b. v0.6 Tidal Wave
+    tw = '@e[type=minecraft:marker,tag=ip.tidal,limit=1]'
+    t.step('tw_a', [
+        'kill @e[type=minecraft:marker,tag=ip.tidal]', 'kill @e[tag=ip.sc]',
+        'scoreboard players set #wave ip.var 0', 'scoreboard players set #hrod ip.t 2',
+        f'execute as {STAND} positioned {X + 12} {Y - 1} {Z} run function ip:tidal/start',
+        *check('tidal wave: the wave marker is placed', f'if entity {tw}'),
+        *check_score('tidal wave: one wave at a time', '#wave', 'ip.var', '1'),
+        *check_score('tidal wave: rod tier 2 wave', tw, 'ip.tier', '2'),
+    ], wait=70)
+    t.step('tw_b', [
+        *check_score('tidal wave: the first wave came up', tw, 'ip.tph', '1'),
+        'execute store result score #twn ip.t if entity @e[tag=ip.wmob]',
+        *check_score('tidal wave: wave 1 has 4 creatures', '#twn', 'ip.t', '4'),
+        *check('tidal wave: wave 1 creatures are reef tier', 'if entity @e[tag=ip.wmob,tag=ip.t2]'),
+        'execute as @e[tag=ip.wmob] run function ip:creature/silent_kill',
+    ], wait=10)
+    t.step('tw_c', [
+        *check_score('tidal wave: a cleared wave starts the countdown to the next', tw, 'ip.cd1', '1..60'),
+        f'scoreboard players set {tw} ip.tph 3', f'scoreboard players set {tw} ip.cd1 1',
+    ], wait=5)
+    t.step('tw_d', [
+        *check('tidal wave: the Wave Warden rises after wave 3', 'if entity @e[tag=ip.warden,tag=ip.c_wave_warden_2]'),
+        'execute as @e[tag=ip.wmob] run function ip:creature/silent_kill',
+    ], wait=10)
+    t.step('tw_e', [
+        *check('tidal wave: beating the Warden ends the wave', f'unless entity {tw}'),
+        *check_score('tidal wave: a new wave can come', '#wave', 'ip.var', '0'),
+    ], wait=1)
+    # booster pearls: the pearl in one hand sets into the gear in the other
+    def pearl(k):
+        return f'execute as {STAND} run function ip:boost/use_{k}'
+    t.step('pearl_a', [
+        f'item replace entity {STAND} weapon.mainhand with minecraft:air',
+        f'item replace entity {STAND} weapon.offhand with minecraft:diamond_sword',
+        pearl('sharp'),
+        *check('pearl: Sharp sets into a sword', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"sharp",bn:"1"}}}}]'),
+        pearl('vital'), pearl('guard'), pearl('tide'),
+        *check('pearl: three pearls fit', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp2:"vital",bp3:"guard",bn:"3"}}}}]'),
+        *check('pearl: a fourth is refused', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp3:"tide"}}}}]'),
+        f'item replace entity {STAND} weapon.offhand with minecraft:leather_helmet',
+        pearl('sharp'),
+        *check('pearl: Sharp does not set into armor', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bst:"1"}}}}]'),
+        pearl('guard'),
+        *check('pearl: Guard sets into armor', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"guard"}}}}]'),
+        f'item replace entity {STAND} weapon.offhand with minecraft:stick',
+        pearl('vital'),
+        *check('pearl: non-gear is refused', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bst:"1"}}}}]'),
+        f'item replace entity {STAND} weapon.offhand with minecraft:air',
+    ], wait=1)
 
     # ---------------------------------------------------------------- 11. Poseidon: the altar, then his fight
     AX, AY, AZ = X - 14, Y + 1, Z + 14          # the Conduit block

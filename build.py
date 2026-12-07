@@ -18,8 +18,9 @@ import sys_gear
 import sys_weapons
 import sys_guide
 import sys_vfx
+import sys_tidal
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 
 
 def build_datapack():
@@ -35,6 +36,7 @@ def build_datapack():
     sys_gear.build(dp)
     sys_weapons.build(dp)
     sys_guide.build(dp)
+    sys_tidal.build(dp)
     sys_vfx.build(dp)        # after every module has registered its labels
     sys_fx.build(dp)
     sys_base.build(dp)       # last: writes every objective registered by the other modules

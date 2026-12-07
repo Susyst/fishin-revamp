@@ -523,6 +523,20 @@ def chests():
         Box((7.2, 15.2, 7.2), (8.8, 16.4, 8.8), PEARL, light=15),
         Box((1.6, 1.0, 1.9), (2.6, 2.6, 2.4), glow, light=12), Box((13.4, 1.0, 1.9), (14.4, 2.6, 2.4), glow, light=12),
     ])
+    # v0.6 Tidal Cache: sea-blue planks bound in silver, a cresting wave of foam over the lid, a pearl latch
+    tide_wood = wood('#0B2F5C', '#12447E', '#1C5DA0', '#071E3D')
+    silver = metal('#4A5566', '#8C98AA', '#D6DEE8')
+    foam = noise(['#E8FFFF', '#C8F6FF', '#FFFFFF'])
+    sea = noise(['#2FC8F0', '#5EDCF5', '#1FA8D8'])
+    M['tidal_cache'] = chest('tidal_cache', tide_wood, silver, PEARL, [
+        Box((1, 12.6, 1.8), (15, 13.4, 14.2), silver),
+        Box((2, 13.6, 4), (14, 14.6, 12), sea, light=6),
+        Box((3, 14.6, 5), (13, 15.6, 9), sea, light=8),
+        Box((4, 15.6, 6), (12, 16.8, 8.5), foam, light=10),
+        Box((9, 16.8, 6.5), (12, 17.8, 8.0), foam, light=12),
+        Box((6.8, 6.8, 0.9), (9.2, 9.2, 1.6), PEARL, light=14),
+        Box((1, 4.2, 1.8), (15, 5.0, 14.2), sea, light=9),
+    ])
     return M
 
 
@@ -909,6 +923,29 @@ def tempest_props():
         Box((10.6, 7.7, -8.4), (11.2, 8.3, -7.0), tip, light=15),
         Box((7.2, 7.2, 1.0), (8.8, 8.8, 2.4), BOLT_Y, light=15),
     ], display=NONE_DISP, seed=185)
+    # ---- v0.6 Wave Warden: a drowned face behind a helm that curls up into a breaking wave, eyes of sea-light
+    wface = face_mat(['#4E6E78', '#3E5C66', '#628892'], [
+        '........', '........', '.ee..ee.', '........', '...nn...', '.kkkkkk.', '.kmmmmk.', '..kkkk..'],
+        {'e': '#9CFFF3', 'n': '#2E4A54', 'm': '#0E1A20', 'k': '#2C6658'})
+    wplate = metal('#0B2F5C', '#16508E', '#5EA8E0', rivet='#071E3D')
+    wfoam = noise(['#E8FFFF', '#C8F6FF', '#FFFFFF'])
+    wsea = noise(['#2FC8F0', '#5EDCF5', '#1FA8D8'])
+    M['wave_warden_face'] = head('wave_warden_face', [
+        B(-4, -4, -4, 4, 4, 4, wface),
+        B(-4.6, 1.2, -4.6, 4.6, 4.8, 4.6, wplate),
+        B(-4.8, -4.4, -2.6, -4.0, 1.2, 4.6, wplate), B(4.0, -4.4, -2.6, 4.8, 1.2, 4.6, wplate),
+        B(-4.0, -4.6, 3.8, 4.0, 1.2, 4.8, wplate),
+        B(-3.0, 1.0, -4.8, -0.6, 1.6, -4.55, wsea, light=15), B(0.6, 1.0, -4.8, 3.0, 1.6, -4.55, wsea, light=15),
+        # the crest: a wave that rises at the back and curls forward over the brow
+        B(-1.2, 4.8, 0.0, 1.2, 7.4, 4.6, wsea, light=8),
+        B(-1.2, 7.4, -1.6, 1.2, 9.0, 3.0, wsea, light=10),
+        B(-1.2, 8.2, -3.4, 1.2, 9.4, -1.0, wfoam, light=12),
+        B(-1.0, 6.8, -4.2, 1.0, 8.2, -2.6, wfoam, light=12),
+        B(-4.9, 3.0, -1.0, -4.5, 4.2, 1.6, wfoam, light=10), B(4.5, 3.0, -1.0, 4.9, 4.2, 1.6, wfoam, light=10),
+        # a kelp beard
+        B(-2.4, -6.6, -4.4, -1.2, -4.0, -3.8, KELP_LT), B(-0.6, -7.4, -4.4, 0.6, -4.0, -3.8, KELP_LT),
+        B(1.2, -6.2, -4.4, 2.4, -4.0, -3.8, KELP_LT),
+    ], seed=181)
     return M
 
 

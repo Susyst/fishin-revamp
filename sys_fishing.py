@@ -51,6 +51,7 @@ def hook(dp):
         'scoreboard players set #found ip.t 1',
         'scoreboard players operation #scc ip.t = @s ip.scc',
         'scoreboard players operation #trc ip.t = @s ip.trc',
+        'scoreboard players operation #cmag ip.t = @s ip.cmag',
         'scoreboard players operation #tide ip.t = @s ip.tide',
         'scoreboard players set #sg ip.t 0',
         'execute if score @s ip.sg matches 1.. run scoreboard players set #sg ip.t 1',
@@ -68,6 +69,8 @@ def hook(dp):
         'function ip:fish/stage',
         # Full Tide: the boss of this rod's tier
         'execute if score #tide ip.t matches 1000.. run return run scoreboard players set @s ip.out 3',
+        # v0.6 Tidal Wave: 0.7% of casts from Tide stage 3 up, one wave in the world at a time
+        'execute if score #stage ip.t matches 3 unless score #wave ip.var matches 1.. if score @s ip.r2 matches 993.. run return run scoreboard players set @s ip.out 8',
         # sea creature chance in per-mille, capped at 60%
         'scoreboard players operation #c ip.t = #stage ip.t',
         'scoreboard players operation #c ip.t *= #2 ip.var',
@@ -103,10 +106,17 @@ def hook(dp):
         'scoreboard players operation #gc ip.t = #stage ip.t',
         'scoreboard players operation #gc ip.t *= #50 ip.var',
         'scoreboard players add #gc ip.t 220',
+        # Chest Magnet: +8% Great Sea Chest and +1.5% Will of the Ocean odds per level
+        'scoreboard players operation #cm ip.t = #cmag ip.t',
+        'scoreboard players operation #cm ip.t *= #80 ip.var',
+        'scoreboard players operation #gc ip.t += #cm ip.t',
         'execute if score @s ip.r3 < #gc ip.t run scoreboard players set @s ip.out 6',
         'scoreboard players operation #wc ip.t = #stage ip.t',
         'scoreboard players operation #wc ip.t *= #10 ip.var',
         'scoreboard players add #wc ip.t 20',
+        'scoreboard players operation #cm ip.t = #cmag ip.t',
+        'scoreboard players operation #cm ip.t *= #15 ip.var',
+        'scoreboard players operation #wc ip.t += #cm ip.t',
         'execute if score @s ip.r3 < #wc ip.t run scoreboard players set @s ip.out 7',
     ])
 
@@ -117,6 +127,7 @@ def hook(dp):
 BITE_STYLE = {  # ip.out -> colour of the !!! and its title
     0: ('red', None), 1: ('aqua', 'Sea Creature'), 2: ('aqua', 'Sea Creature'), 3: ('dark_red', 'BOSS'),
     4: ('light_purple', 'Trophy'), 5: ('gold', 'Treasure'), 6: ('gold', 'Treasure'), 7: ('gold', 'Treasure'),
+    8: ('dark_aqua', 'TIDAL WAVE'),
 }
 BITE_SCALES = [(0.35, 0), (2.1, 3), (1.6, 3)]
 
@@ -436,6 +447,7 @@ def fishing_tables(dp):
         'pools': [
             {'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [
                 {'type': 'minecraft:empty', 'condition': out_is(1, 4)},
+                {'type': 'minecraft:empty', 'condition': out_is(8)},
                 {'type': 'minecraft:loot_table', 'value': 'ip:items/sea_chest', 'condition': out_is(5)},
                 {'type': 'minecraft:loot_table', 'value': 'ip:items/great_sea_chest', 'condition': out_is(6)},
                 {'type': 'minecraft:loot_table', 'value': 'ip:items/will_of_ocean', 'condition': out_is(7)},
@@ -491,6 +503,7 @@ def catch(dp):
         'execute if score #out ip.t matches 5 run function ip:fish/msg_chest1',
         'execute if score #out ip.t matches 6 run function ip:fish/msg_chest2',
         'execute if score #out ip.t matches 7 run function ip:fish/msg_chest3',
+        'execute if score #out ip.t matches 8 run function ip:tidal/start',
     ])
     dp.fn('fish/fx_chest1', ['function ip:vfx/burst/uncommon',
                              V.label('chest1', V.grad('✦ Sea Chest ✦', 0xE6FFE6, 0x55FF55, bold=True))])
@@ -918,7 +931,7 @@ def struggle(dp):
 
 
 # ------------------------------------------------------------------ chests
-CHEST_TIERS = [('sea_chest', 1), ('great_sea_chest', 2), ('will_of_ocean', 3)]
+CHEST_TIERS = [('sea_chest', 1), ('great_sea_chest', 2), ('will_of_ocean', 3), ('tidal_cache', 4)]
 
 
 def chests(dp):
@@ -951,6 +964,9 @@ def chests(dp):
         'execute if score @s ip.age matches 1 if score @s ip.tier matches 2 run function ip:vfx/helix/rare',
         'execute if score @s ip.age matches 1 if score @s ip.tier matches 3 run function ip:vfx/helix/legendary',
         'execute if score @s ip.age matches 12 if score @s ip.tier matches 3 run function ip:vfx/charge/legendary',
+        'execute if score @s ip.age matches 1 if score @s ip.tier matches 4 run function ip:vfx/helix/tidal',
+        'execute if score @s ip.age matches 12 if score @s ip.tier matches 4 run function ip:vfx/charge/tidal',
+        'execute if score @s ip.tier matches 4 if score @s ip.age matches ..24 run particle minecraft:bubble_pop ~ ~0.2 ~ 0.4 0.4 0.4 0.05 3 force @a[distance=..32]',
         'execute if score @s ip.age matches 8 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 0.9',
         'execute if score @s ip.age matches 16 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 1.2',
         'execute if score @s ip.age matches 24 run playsound minecraft:block.note_block.chime player @a ~ ~ ~ 0.6 1.6',
@@ -977,6 +993,9 @@ def chests(dp):
         'execute if score @s ip.tier matches 1 as @a if score @s ip.pid = #o ip.t run loot give @s loot ip:chests/sea_chest',
         'execute if score @s ip.tier matches 2 as @a if score @s ip.pid = #o ip.t run loot give @s loot ip:chests/great_sea_chest',
         'execute if score @s ip.tier matches 3 as @a if score @s ip.pid = #o ip.t run loot give @s loot ip:chests/will_of_ocean',
+        'execute if score #given ip.t matches 0 if score @s ip.tier matches 4 run loot spawn ~ ~ ~ loot ip:chests/tidal_cache',
+        'execute if score @s ip.tier matches 4 as @a if score @s ip.pid = #o ip.t run loot give @s loot ip:chests/tidal_cache',
+        'execute if score @s ip.tier matches 4 run function ip:tidal/cache_pop',
         'execute if score @s ip.tier matches 3 as @a if score @s ip.pid = #o ip.t run tellraw @a [{"text":"✦ ","color":"gold"},{"selector":"@s","color":"yellow"},{"text":" opened a ","color":"gray"},{"text":"Will of the Ocean","color":"gold","bold":true},{"text":"!","color":"gray"}]',
         'kill @s',
     ])

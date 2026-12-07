@@ -49,7 +49,11 @@ SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute
               'deep_lurker': 'lurker_face', 'siren': 'siren_face', 'bellringer': 'bellringer_face',
               'siren_thrall': 'siren_thrall_face', 'storm_rider': 'storm_rider_face'}
 SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate',
-           'deep_lurker', 'siren', 'bellringer', 'siren_thrall', 'storm_rider'}
+           'deep_lurker', 'siren', 'bellringer', 'siren_thrall', 'storm_rider',
+           'wave_warden_1', 'wave_warden_2', 'wave_warden_3', 'wave_warden_4'}
+# creatures that share one skin (the Wave Warden comes in one strength per rod tier)
+SKIN_ALIAS = {f'wave_warden_{n}': 'wave_warden' for n in range(1, 5)}
+SKIN_HEADS.update({f'wave_warden_{n}': 'wave_warden_face' for n in range(1, 5)})
 HEAD_ONLY = {'brine_squid', 'thunder_squid', 'maelstrom_kraken'}     # the 3D head model is the whole creature
 # guardian-based creatures: an invisible guardian carries a display model that turns with it
 BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body',
@@ -68,7 +72,7 @@ def creature(cid, name, mob, hp, tier, dmg=None, speed=None, equip=None, scale=N
     armor = None
     equip = equip or {}
     if cid in SKINNED:
-        equip, leather = skinned(cid, equip, SKIN_HEADS.get(cid))
+        equip, leather = skinned(SKIN_ALIAS.get(cid, cid), equip, SKIN_HEADS.get(cid))
         armor = 2.0 + leather          # zombie base armour + what the leather gave before
         extra = INVISIBLE + extra
     elif cid in HEAD_ONLY:
@@ -173,6 +177,17 @@ creature('maelstrom_kraken', 'Maelstrom Kraken', 'zombie', 280, 'rare', dmg=11, 
          equip={'head': prop('kraken_head')}, flags={'melee', 'fling'}, rare=True,
          lore=dict(where='Rare Tempest catch (Struggle)', drops='Storm Cores, Great Sea Chests, Stormlash, Trident Shards (rare)',
                    tip='Sidestep the three tentacle lines; run out of the whirlpool ring.'))
+
+# v0.6 Tidal Wave: the elite that rides in on the last wave, one strength per rod tier
+WARDEN_HP = {1: 140, 2: 220, 3: 340, 4: 520}
+WARDEN_DMG = {1: 7, 2: 9, 3: 12, 4: 15}
+for _n in range(1, 5):
+    creature(f'wave_warden_{_n}', 'Wave Warden', 'zombie', WARDEN_HP[_n], 'rare', dmg=WARDEN_DMG[_n], speed=0.22,
+             scale=1.7, kb=0.9, equip={'mainhand': held('trident')}, flags={'melee', 'fling', 'warden'}, rare=True,
+             bestiary=(_n == 1),
+             lore=dict(where='The last wave of a Tidal Wave (rare catch at Tide 3+)',
+                       drops='A Tidal Cache, Booster Pearls, chest-only books',
+                       tip='Back off from the small ring. When the wide ring of foam rolls out, get in close.'))
 
 KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 't3': 60, 't4': 70, 'rare': 120}
 ABYSS = ['deep_lurker', 'siren', 'angler']
@@ -391,6 +406,7 @@ def build(dp):
         'execute if entity @s[tag=ip.c_storm_rider] run return run function ip:creature/ab/rider',
         'execute if entity @s[tag=ip.c_tempest_eel] run return run function ip:creature/ab/eel',
         'execute if entity @s[tag=ip.c_maelstrom_kraken] run return run function ip:creature/ab/kraken',
+        'execute if entity @s[tag=ip.warden] run return run function ip:tidal/warden_ab',
     ]
     dp.fn('creature/tick', tick)
     # Sea Ward: the creature hits its current target for less
@@ -1029,7 +1045,8 @@ EVERYDAY = {
             _v('redstone', (4, 8), 3), _v('obsidian', (1, 2), 2), _v('golden_apple', 1, 1)], 0.6],
     'minion': [[_v('experience_bottle', 1, 3), _v('iron_nugget', (1, 3), 3), _v('gold_nugget', (1, 3), 2), _v('arrow', (2, 4), 2)], 0.25],
 }
-RARE_TIER = {'barnacle_brute': 't2', 'reef_knight': 't2', 'bellringer': 't3', 'maelstrom_kraken': 't4'}
+RARE_TIER = {'barnacle_brute': 't2', 'reef_knight': 't2', 'bellringer': 't3', 'maelstrom_kraken': 't4',
+             'wave_warden_1': 't1', 'wave_warden_2': 't2', 'wave_warden_3': 't3', 'wave_warden_4': 't4'}
 BOSS_EVERYDAY = {
     'brinebeard': [_ev([_v('emerald', (3, 6))], 1.0), _ev([_v('gold_ingot', (2, 4))], 1.0),
                    _ev([_v('golden_apple', 1, 3), _v('name_tag', 1, 2), _v('saddle', 1, 1), _v('diamond', 1, 2)], 0.5)],
@@ -1119,6 +1136,17 @@ def loot_tables(dp):
                              pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
                                    book('sunken_riches', 3), book('current', 3)]),
                              pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.08)]
+    # the Wave Warden: a Tidal Cache every time, a pearl and the tier's best materials
+    from items import PEARLS
+    mats = {1: [item('ench_cod', (1, 2)), item('kelp_essence', (1, 2))],
+            2: [item('ench_salmon', (1, 2)), item('reef_scale', (3, 5))],
+            3: [item('ench_ink', (1, 2)), item('glow_gland', (1, 2))],
+            4: [item('storm_core', (1, 2)), item('ench_prismarine', (1, 2))]}
+    for n in range(1, 5):
+        L[f'wave_warden_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARLS], 0.25 + 0.1 * n),
+                                 pool(mats[n], rolls=2),
+                                 pool([book('treasure_sense', min(3, n)), book('chest_magnet', 1 + n // 3),
+                                       book('bountiful', 1 + n // 3), book('seastride', 1 + n // 3)], 0.3 + 0.1 * n)]
     # caught with the Abyssal Rod (tag ip.bounty): the first drop rolls once more
     bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
               'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}
@@ -1131,4 +1159,11 @@ def loot_tables(dp):
             extra = dict(pools[0])
             extra['condition'] = {'type': 'minecraft:all_of', 'terms': [KBP, bounty]}
             pools = pools + [extra]
+            # Bountiful (chest-only sword enchant): 15% per level to drop everything twice
+            dp.loot(f'creatures/{cid}_bonus', table(pools))
+            pools = pools + [{'rolls': 1, 'condition': {
+                'type': 'minecraft:random_chance_with_enchanted_bonus', 'enchantment': 'ip:bountiful',
+                'unenchanted_chance': 0.0,
+                'enchanted_chance': {'type': 'minecraft:linear', 'base': 0.15, 'per_level_above_first': 0.15}},
+                'entries': [{'type': 'minecraft:loot_table', 'value': f'ip:creatures/{cid}_bonus'}]}]
         dp.loot(f'creatures/{cid}', table(pools))

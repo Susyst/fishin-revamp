@@ -39,6 +39,8 @@ PAL = {
     'legendary': dict(core=0xFFFBE0, main=0xFFB52E, deep=0xB8600B, acc=0xFFFFFF),
     # Poseidon: sea-glass aqua with gold
     'divine': dict(core=0xFFFFFF, main=0x5FF2E0, deep=0x1A6B8A, acc=0xFFD54A),
+    # v0.6 Tidal Wave: deep blue water with white foam
+    'tidal': dict(core=0xF4FFFF, main=0x2FC8F0, deep=0x0B3F9A, acc=0xB8FFF4),
 }
 PAL_ID = {name: i + 1 for i, name in enumerate(PAL)}
 TIER_PAL = {'t1': 'shore', 't1s': 'shore', 't2': 'reef', 't3': 'abyss', 't4': 'tempest',

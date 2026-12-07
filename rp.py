@@ -447,7 +447,7 @@ def box_models(rp):
     allm.update(props.tempest_props())
     allm.update(props.poseidon_props())
     for name, bm in allm.items():
-        sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
+        sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean', 'tidal_cache') else 'chest'
         tex = f'ip:item/{sub}/{name}'
         model, atlas = bm.build(tex)
         rp.png(f'assets/ip/textures/item/{sub}/{name}.png', atlas)

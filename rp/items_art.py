@@ -891,7 +891,42 @@ def build():
     poseidon()
     poseidon_layers()
     roster()
+    pearls()
     return T
+
+
+def pearls():
+    """v0.6 booster pearls: a lustrous pearl in a silver claw setting, each with its own glow and glyph."""
+    kinds = {
+        'sharp': (ramp('#3A0A12', '#7A1424', '#C42A40', '#FF5E6E', '#FFB0B8', '#FFF0F2'),
+                  ['..W..', '.WHW.', '..H..', '..H..', '.....'], '#FFFFFF'),
+        'swift': (ramp('#3A2A04', '#7A5A08', '#C49412', '#FFD45E', '#FFEDA8', '#FFFBEA'),
+                  ['..WW.', '.WW..', 'WWWW.', '..WW.', '.WW..'], '#FFFFFF'),
+        'vital': (ramp('#3A0A22', '#7A1448', '#C42A78', '#FF8FB8', '#FFC8DC', '#FFF2F7'),
+                  ['.W.W.', 'WWWWW', 'WWWWW', '.WWW.', '..W..'], '#FFFFFF'),
+        'guard': (ramp('#0A1A3A', '#14347A', '#2A5AC4', '#6FA8FF', '#B8D6FF', '#F0F7FF'),
+                  ['WWWWW', 'WHHHW', 'WHHHW', '.WHW.', '..W..'], '#FFFFFF'),
+        'tide': (ramp('#04262E', '#08475A', '#0F8F9E', '#5EF2E0', '#B0FFF4', '#F0FFFE'),
+                 ['.....', 'W..W.', '.WW.W', '....W', '.....'], '#FFFFFF'),
+        'lucky': (ramp('#0E2A06', '#1E5A0C', '#3A9A1A', '#9DFF7A', '#D2FFC0', '#F6FFF0'),
+                  ['.W.W.', 'WWWWW', '.WHW.', 'WWWWW', '.W.W.'], '#FFFFFF'),
+    }
+    for k, (rmp, glyph, gcol) in kinds.items():
+        im = shaded(16, 16, [Shape(7.5, 7.5, 5.6, 5.6, 0, 0.85)], rmp, spec=0.97, ambient=0.4)
+        for y, row in enumerate(glyph):
+            for x, ch in enumerate(row):
+                if ch in 'WH':
+                    f = 0.75 if ch == 'W' else 0.45
+                    r, g, b, a = im.getpixel((x + 6, y + 5))
+                    wr, wg, wb, _ = C(gcol)
+                    im.putpixel((x + 6, y + 5), (int(r + (wr - r) * f), int(g + (wg - g) * f), int(b + (wb - b) * f), max(a, 255)))
+        put(im, [(5, 4), (6, 4), (5, 5)], '#FFFFFF')
+        im = add_outline(im, C('#141020'))
+        # four silver claws gripping the pearl
+        put(im, [(3, 4), (12, 4), (3, 11), (12, 11)], '#D6DEE8')
+        put(im, [(4, 3), (11, 3), (4, 12), (11, 12)], '#8C98AA')
+        put(im, [(13, 13), (2, 2)], '#FFFFFF')
+        T['boost_' + k] = im
 
 
 # ====================================================================== armor icons and layers
