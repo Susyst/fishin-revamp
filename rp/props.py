@@ -52,6 +52,45 @@ IRON_N = noise(['#3A3D44', '#4A4E57', '#42464E'])
 RUST = noise(['#5A3A28', '#6B4430', '#4E3222'])
 
 
+def face_mat(skin, rows, pal):
+    """A head cube: the front gets the painted face (8x8 rows), the other sides mottled skin."""
+    sk = [C(c) for c in skin]
+
+    def f(w, h, face, rnd):
+        from PIL import Image as _I
+        im = _I.new('RGBA', (w, h), (0, 0, 0, 0))
+        px = im.load()
+        for y in range(h):
+            for x in range(w):
+                c = rnd.choices(sk, [5, 2, 1])[0]
+                if face == 'down':
+                    c = tuple(int(v * 0.7) for v in c[:3]) + (255,)
+                px[x, y] = c
+        if face == 'north':
+            for y, row in enumerate(rows[:h]):
+                for x, ch in enumerate(row[:w]):
+                    if ch != '.':
+                        px[x, y] = C(pal[ch])
+        return im
+    return Mat(f)
+
+
+FACES = {
+    'sea_walker': face_mat(['#4F8A78', '#3B6E60', '#69A590'], [
+        '........', '........', '.kk..kk.', '.kc..ck.', '...dd...', '..b.....', '.dmmmmd.', '..mtm...'],
+        {'k': '#1A2E28', 'c': '#9FF5E8', 'd': '#2A5247', 'm': '#152620', 't': '#D9D2BC', 'b': '#BDB59C'}),
+    'barnacle_brute': face_mat(['#3E4A52', '#2C353C', '#56636B'], [
+        '........', '.bbbbbb.', '.ko..ok.', '........', '...dd...', '.mmmmmm.', '.tm..mt.', '.t....t.'],
+        {'b': '#1E252A', 'k': '#141A1E', 'o': '#FFB347', 'd': '#2C353C', 'm': '#11161A', 't': '#E2DCC6'}),
+    'boarding_pirate': face_mat(['#5E8F6A', '#4A7556', '#76A884'], [
+        'pppppppp', '.pp.....', '.pp..ky.', '.pp.....', '...dd...', '.s.s.s.s', '.mttttm.', '..mmmm..'],
+        {'p': '#141414', 'k': '#1A2A1E', 'y': '#F2D04A', 'd': '#3A5E46', 's': '#3A5E46', 'm': '#1A2A1E', 't': '#EFE6D6'}),
+    'brinebeard': face_mat(['#4F7F6A', '#3B6252', '#669A82'], [
+        '........', '.dddddd.', '.ky..yk.', '.kk..kk.', '...nn...', '........', '........', '........'],
+        {'d': '#2A4A3C', 'k': '#16261F', 'y': '#D8F25A', 'n': '#2A4A3C'}),
+}
+
+
 def build_props():
     M = {}
     # ---- Brinebeard's tricorn hat with a seaweed beard
@@ -192,6 +231,11 @@ def build_props():
         B(4.6, 1.0, -0.6, 5.6, 4.2, 0.6, CORAL_LT, rot=('z', -25, (4.6, 1, 0))),
         B(-5.0, -5.2, -5.0, 5.0, -4.4, 5.0, solid('#7A1830')),             # gorget
     ], seed=18)
+    # ---- faces: creatures are invisible zombies wearing a skin, so their headgear needs a head under it
+    for prop_name, face in (('sea_walker_hood', 'sea_walker'), ('barnacle_crown', 'barnacle_brute'),
+                            ('pirate_bandana', 'boarding_pirate'), ('brinebeard_hat', 'brinebeard')):
+        src = M[prop_name]
+        M[f'{face}_face'] = head(f'{face}_face', [B(-4, -4, -4, 4, 4, 4, FACES[face])] + list(src.boxes), seed=src.seed + 7)
     return M
 
 
@@ -329,4 +373,91 @@ def fx_models():
         Box((13.0, 12.0, 7.4), (14.2, 16.0, 8.6), CORAL_LT, rot=('z', -25, (13, 12, 8))),
     ]
     M['matriarch_crown'] = BoxModel('matriarch_crown', crown, display=NONE_DISP, seed=35)
+    return M
+
+
+# ---------------------------------------------------------------- creature bodies (ride invisible guardians)
+def fish_side(back, mid, belly, line=None, spot=None):
+    """Side of a fish: dark back fading to a pale belly, an optional lateral line and spots."""
+    cb, cm, cl = C(back), C(mid), C(belly)
+
+    def f(w, h, face, rnd):
+        from PIL import Image as _I
+        im = _I.new('RGBA', (w, h), (0, 0, 0, 0))
+        px = im.load()
+        for y in range(h):
+            t = y / max(1, h - 1)
+            for x in range(w):
+                if face == 'up':
+                    c = cb if rnd.random() > 0.2 else cm
+                elif face == 'down':
+                    c = cl
+                else:
+                    c = cb if t < 0.4 else (cm if t < 0.78 else cl)
+                    if line and abs(t - 0.5) < 0.5 / h:
+                        c = C(line)
+                    if spot and t < 0.5 and rnd.random() < 0.08:
+                        c = C(spot)
+                    if (x + y) % 3 == 0 and t < 0.7 and rnd.random() < 0.5:
+                        c = tuple(int(v * 0.86) for v in c[:3]) + (255,)
+                px[x, y] = c
+        return im
+    return Mat(f)
+
+
+def creature_bodies():
+    M = {}
+    disp = {'gui': {'rotation': [20, 135, 0], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]}}
+    # ---- Reef Stalker: a long coral-spined predator fish, head toward -z
+    body = fish_side('#0F4C5C', '#1F7A8C', '#CFE9E4', line='#7FE3D6', spot='#FF8FA3')
+    head_s = fish_side('#0F4C5C', '#1F7A8C', '#CFE9E4')
+    belly = solid('#DCEFEA')
+    spine = noise(['#FF8FA3', '#EE6E86', '#FFB3C1'])
+    spine_d = noise(['#C23B57', '#D04A64'])
+    fin = noise(['#3FB1C4', '#2C93A6', '#5CC9D9'])
+    eye = painted(['ky', 'kk'], {'k': '#101418', 'y': '#FFE14D'}, head_s)
+    teeth = solid('#F4F1E6')
+    M['reef_stalker_body'] = BoxModel('reef_stalker_body', [
+        Box((4.5, 4.0, -1.0), (11.5, 11.0, 13.0), body),                 # body
+        Box((5.0, 3.4, 0.0), (11.0, 4.0, 12.0), belly),
+        Box((5.0, 4.6, -6.0), (11.0, 10.4, -1.0), head_s,                  # head
+            faces={'east': painted(['bbbbb', 'bkybb', 'bkkbb', 'bbbbb', 'bbbbb', 'bbbbb'],
+                                   {'b': '#1F7A8C', 'k': '#101418', 'y': '#FFE14D'}, head_s),
+                   'west': painted(['bbbbb', 'bbykb', 'bbkkb', 'bbbbb', 'bbbbb', 'bbbbb'],
+                                   {'b': '#1F7A8C', 'k': '#101418', 'y': '#FFE14D'}, head_s)}),
+        Box((5.6, 3.0, -8.0), (10.4, 5.0, -1.0), head_s),                  # underbite jaw
+        Box((6.0, 5.0, -7.8), (6.8, 6.0, -6.8), teeth), Box((9.2, 5.0, -7.8), (10.0, 6.0, -6.8), teeth),
+        Box((7.6, 5.0, -8.1), (8.4, 5.8, -7.5), teeth),
+        Box((6.0, 5.4, 13.0), (10.0, 9.6, 18.0), body),                    # tail stock
+        Box((7.5, 7.0, 17.0), (8.5, 13.5, 20.0), fin, rot=('x', -30, (8, 7.5, 17.5))),   # forked tail
+        Box((7.5, 1.5, 17.0), (8.5, 8.0, 20.0), fin, rot=('x', 30, (8, 7.5, 17.5))),
+        Box((3.0, 4.6, 2.0), (4.5, 6.0, 7.0), fin, rot=('z', -25, (4.5, 5.3, 4.5))),   # pectoral fins
+        Box((11.5, 4.6, 2.0), (13.0, 6.0, 7.0), fin, rot=('z', 25, (11.5, 5.3, 4.5))),
+        Box((7.4, 11.0, -0.5), (8.6, 15.5, 1.0), spine),                   # coral dorsal spines
+        Box((7.4, 11.0, 3.0), (8.6, 16.5, 4.5), spine),
+        Box((7.4, 11.0, 6.5), (8.6, 15.0, 8.0), spine),
+        Box((7.4, 11.0, 10.0), (8.6, 13.5, 11.5), spine),
+        Box((7.0, 15.0, 2.6), (9.0, 15.6, 4.9), spine_d),
+        Box((7.0, 13.6, -0.8), (9.0, 14.2, 1.3), spine_d),
+        Box((7.6, 1.6, 6.0), (8.4, 3.4, 10.0), fin),                       # belly fin
+    ], display=disp, seed=41)
+    # ---- Coral Guard: a lumpy coral-grown sentinel with one big eye (boss minion)
+    reef = noise(['#B23250', '#C23B57', '#8E2E47', '#D04A64'])
+    knob = noise(['#FF8FA3', '#FFB3C1'])
+    tube = noise(['#E8A33A', '#F2C14E'])
+    big_eye = painted(['wwww', 'wgkw', 'wkgw', 'wwww'],
+                      {'w': '#F4F1E6', 'g': '#2FD6A0', 'k': '#0B1A14'}, reef)
+    M['coral_guard_body'] = BoxModel('coral_guard_body', [
+        Box((4.0, 3.0, 4.0), (12.0, 13.0, 12.0), reef, faces={'north': big_eye}),     # rounded core
+        Box((3.0, 4.0, 5.0), (13.0, 12.0, 11.0), reef),
+        Box((5.0, 4.0, 3.0), (11.0, 12.0, 13.0), reef, faces={'north': big_eye}),
+        Box((5.0, 2.0, 5.0), (11.0, 14.0, 11.0), reef),
+        Box((5.6, 5.6, 2.4), (10.4, 10.4, 3.0), solid('#2B0E18')),                    # eye socket rim
+        Box((6.2, 6.2, 2.2), (9.8, 9.8, 2.6), big_eye, light=9),
+        Box((4.0, 14.0, 4.0), (5.4, 18.0, 5.4), tube), Box((10.6, 14.0, 9.0), (12.0, 17.0, 10.4), tube),
+        Box((7.3, 14.0, 10.0), (8.7, 19.5, 11.4), knob), Box((6.6, 18.0, 9.4), (9.4, 19.0, 12.0), knob),
+        Box((13.0, 8.0, 5.6), (16.5, 9.4, 7.0), tube), Box((15.2, 9.4, 5.6), (16.6, 12.0, 7.0), tube),
+        Box((-0.5, 6.0, 9.0), (3.0, 7.4, 10.4), knob), Box((-0.5, 7.4, 9.0), (0.9, 10.0, 10.4), knob),
+        Box((6.0, 0.0, 7.0), (7.4, 2.0, 8.4), tube), Box((9.4, 0.5, 4.0), (10.8, 2.0, 5.4), knob),
+    ], display=disp, seed=43)
     return M

@@ -531,3 +531,35 @@ def preview(skin, head_quads=(), size=360, yaw=210, pitch=12, arms_forward=True,
         quads.append(q)
     return P.render({'elements': []}, Image.new('RGBA', (16, 16)), extra_quads=quads, yaw=yaw, pitch=pitch,
                     size=size, scale=scale or size / 44, center=(8, 16, 8))
+
+
+def head_quads(model, atlas):
+    """Quads of a head item model (BoxModel head: 1.6 model units per head pixel) placed on the preview head."""
+    import preview as P
+    S = atlas.size[0]
+    ap = atlas.load()
+    quads = []
+
+    def tr(p):
+        return (8 + (p[0] - 8) / 1.6, 28 + (p[1] - 8) / 1.6, 8 + (p[2] - 8) / 1.6)
+
+    for el in model['elements']:
+        rot = el.get('rotation')
+        for face, fd in el['faces'].items():
+            u0, v0, u1, v1 = [c * S / 16 for c in fd['uv']]
+            cs = [tr(P.rot_point(c, rot)) for c in P.face_corners(el['from'], el['to'], face)]
+            nu = max(1, int(round(abs(u1 - u0))))
+            nv = max(1, int(round(abs(v1 - v0))))
+            for j in range(nv):
+                for i in range(nu):
+                    col = ap[min(S - 1, int(u0) + i), min(S - 1, int(v0) + j)]
+                    if col[3] == 0:
+                        continue
+                    a, b = i / nu, (i + 1) / nu
+                    c, d = j / nv, (j + 1) / nv
+                    top = lambda t: P.lerp(cs[0], cs[1], t)
+                    bot = lambda t: P.lerp(cs[3], cs[2], t)
+                    pts = [P.lerp(top(a), bot(a), c), P.lerp(top(b), bot(b), c),
+                           P.lerp(top(b), bot(b), d), P.lerp(top(a), bot(a), d)]
+                    quads.append((pts, col, P.SHADE[face]))
+    return quads

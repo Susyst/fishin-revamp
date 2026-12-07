@@ -291,6 +291,11 @@ def items(rp):
     # armor worn layers + equipment assets
     for (layer, setname), im in items_art.LAYERS.items():
         rp.png(f'assets/ip/textures/entity/equipment/{layer}/{setname}.png', im)
+    # creature skins: worn as a full custom 'armour' skin by invisible zombies
+    import mobs
+    for name, im in mobs.build_skins().items():
+        rp.png(f'assets/ip/textures/entity/equipment/humanoid/mob_{name}.png', im)
+        rp.json(f'assets/ip/equipment/mob_{name}.json', {'layers': {'humanoid': [{'texture': f'ip:mob_{name}'}]}})
     for setname in ARMOR_SETS:
         layers = {}
         for layer in ('humanoid', 'humanoid_leggings'):
@@ -306,6 +311,7 @@ def box_models(rp):
     allm['anchor'] = props.anchor()
     allm.update(props.chests())
     allm.update(props.fx_models())
+    allm.update(props.creature_bodies())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
         tex = f'ip:item/{sub}/{name}'

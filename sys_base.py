@@ -84,7 +84,20 @@ def build(dp):
         'execute if score #t5 ip.var matches 0 as @e[type=minecraft:area_effect_cloud,tag=ip.kraken] at @s run function ip:gear/kraken_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.drenched] at @s run function ip:gear/drench_tick',
         'execute as @e[tag=ip.act] at @s run function ip:creature/act',
+        # display bodies turn with the creature that carries them; orphans (after a death) vanish
+        'execute as @e[tag=ip.has_part] run function ip:creature/part_sync',
+        'execute if score #t5 ip.var matches 0 as @e[type=minecraft:item_display,tag=ip.part] if predicate ip:no_vehicle at @s run function ip:creature/part_drop',
     ])
+    dp.fn('creature/part_sync', [
+        'data modify storage ip:tmp rot set from entity @s Rotation',
+        'execute on passengers if entity @s[tag=ip.part] run data modify entity @s Rotation set from storage ip:tmp rot',
+    ])
+    dp.fn('creature/part_drop', [
+        'particle minecraft:poof ~ ~0.3 ~ 0.3 0.3 0.3 0.02 8',
+        'kill @s',
+    ])
+    dp.predicate('no_vehicle', {'type': 'minecraft:inverted', 'term': {
+        'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}})
     # once per second
     dp.fn('tick_slow', [
         'schedule function ip:tick_slow 20t replace',

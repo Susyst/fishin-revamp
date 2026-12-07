@@ -7,7 +7,7 @@ and everyone who hit the boss gets their own loot.
 from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
-from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem
+from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
 
 OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy'})
 SLOTS = 8
@@ -289,12 +289,12 @@ def common(dp):
 # ====================================================================== Brinebeard
 def brinebeard(dp):
     B = 'ip:boss/brinebeard'
-    eq = ('equipment:{head:' + prop('brinebeard_hat') + ',chest:' + dyed('chestplate', 0x1F2A44) +
-          ',legs:' + dyed('leggings', 0x2B2B2B) + ',feet:' + dyed('boots', 0x1A1A1A) +
-          ',mainhand:' + prop('anchor') + ',offhand:' + LANTERN + '},' + NO_DROPS)
+    eq = ('equipment:{head:' + prop('brinebeard_face') + ',chest:' + skin('brinebeard', 'chest') +
+          ',feet:' + skin('brinebeard', 'feet') +
+          ',mainhand:' + prop('anchor') + ',offhand:' + LANTERN + '},' + NO_DROPS + ',' + INVISIBLE.rstrip(','))
     attrs = ('attributes:[{id:"minecraft:max_health",base:250.0d},{id:"minecraft:attack_damage",base:7.0d},'
              '{id:"minecraft:movement_speed",base:0.24d},{id:"minecraft:scale",base:1.4d},'
-             '{id:"minecraft:knockback_resistance",base:0.7d},{id:"minecraft:armor",base:4.0d},'
+             '{id:"minecraft:knockback_resistance",base:0.7d},{id:"minecraft:armor",base:10.0d},'
              '{id:"minecraft:follow_range",base:40.0d},{id:"minecraft:spawn_reinforcements",base:0.0d},'
              '{id:"minecraft:step_height",base:1.0d}]')
     dp.fn('boss/brinebeard/spawn', [

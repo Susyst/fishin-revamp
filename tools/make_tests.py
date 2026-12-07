@@ -190,9 +190,12 @@ def build(outdir):
         t.step(f'cr/{cid}_b', [
             *check(f'creature {cid} still alive after 3s of ticking', 'if entity @e[tag=ip.sc]'),
             *check(f'creature {cid} has its custom name', 'if data entity @e[tag=ip.sc,limit=1] CustomName'),
+            *check(f'creature {cid}: invisible bodies still show a model', f'unless entity @e[tag=ip.sc,predicate={TNS}:bare]'),
+            *check(f'creature {cid}: display bodies stay mounted', f'unless entity @e[type=minecraft:item_display,tag=ip.part,predicate=ip:no_vehicle]'),
             'execute as @e[tag=ip.sc] run function ip:creature/silent_kill',
-        ], wait=5)
-        t.step(f'cr/{cid}_c', [*check(f'creature {cid} cleaned up', 'unless entity @e[tag=ip.sc]')], wait=1)
+        ], wait=8)
+        t.step(f'cr/{cid}_c', [*check(f'creature {cid} cleaned up', 'unless entity @e[tag=ip.sc]'),
+                               *check(f'creature {cid}: no display bodies left behind', 'unless entity @e[type=minecraft:item_display,tag=ip.part]')], wait=1)
 
     # ---------------------------------------------------------------- 8. bosses
     for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch')):
@@ -243,6 +246,15 @@ def build(outdir):
                     f'function {TNS}:report_m with storage iptest:r'])
     t.fn('report_m', ['$say [TEST] DONE $(p) $(f)'])
 
+    # an invisible creature with nothing on its head and no display passenger would be invisible in game
+    t.files[f'data/{TNS}/predicate/bare.json'] = json.dumps({'type': 'minecraft:all_of', 'terms': [
+        {'type': 'minecraft:entity_properties', 'entity': 'this',
+         'predicate': {'minecraft:effects': {'minecraft:invisibility': {}}}},
+        {'type': 'minecraft:inverted', 'term': {'type': 'minecraft:entity_properties', 'entity': 'this',
+                                                'predicate': {'minecraft:equipment': {'head': {}}}}},
+        {'type': 'minecraft:inverted', 'term': {'type': 'minecraft:entity_properties', 'entity': 'this',
+                                                'predicate': {'minecraft:passenger': {}}}},
+    ]}, indent=1)
     t.files['pack.mcmeta'] = json.dumps({'pack': {'description': 'Item Progression test harness',
                                                   'min_format': 121, 'max_format': 121}}, indent=1)
     root = os.path.join(outdir, 'testpack')

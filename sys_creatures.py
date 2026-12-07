@@ -20,15 +20,60 @@ def held(item):
 
 
 NO_DROPS = 'drop_chances:{head:0.0f,chest:0.0f,legs:0.0f,feet:0.0f,mainhand:0.0f,offhand:0.0f}'
+INVISIBLE = 'active_effects:[{id:"minecraft:invisibility",duration:-1,amplifier:0b,show_particles:0b,show_icon:0b,ambient:1b}],'
+LEATHER_ARMOR = {'chest': 3, 'legs': 2, 'feet': 1}
+
+
+def skin(name, slot):
+    """A custom skin piece (rp/mobs.py): chest = torso and arms, feet = whole legs."""
+    return ('{id:"minecraft:music_disc_far",count:1,components:{"minecraft:equippable":{slot:"%s",asset_id:"ip:mob_%s"},'
+            '"minecraft:attribute_modifiers":[],"!minecraft:jukebox_playable":{}}}' % (slot, name))
+
+
+def skinned(name, equip, head_model=None):
+    """Swap dyed leather for the creature's own skin; keeps held items. Returns (equip, armor points kept)."""
+    armor = sum(LEATHER_ARMOR.get(k, 0) for k in equip if equip[k].startswith('{id:"minecraft:leather_'))
+    out = {k: v for k, v in equip.items() if k not in ('chest', 'legs', 'feet')}
+    out['chest'] = skin(name, 'chest')
+    out['feet'] = skin(name, 'feet')
+    if head_model:
+        out['head'] = prop(head_model)
+    return out, armor
 
 # id: name, color, mob, hp, dmg, speed, extra attrs, equipment, tier tag, extra nbt, flags
 C = {}
 
 
+SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute_face', 'boarding_pirate': 'boarding_pirate_face'}
+SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate'}
+HEAD_ONLY = {'brine_squid'}     # the 3D head model is the whole creature
+# guardian-based creatures: an invisible guardian carries a display model that turns with it
+BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body'}
+
+
+def body_passenger(model, y=-0.42, scale=1.0):
+    return ('Passengers:[{id:"minecraft:item_display",Tags:["ip.part"],item_display:"fixed",teleport_duration:2,'
+            'item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:%s"}},'
+            'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,%sf,0f],'
+            'scale:[%sf,%sf,%sf]}}],' % (model, y, scale, scale, scale))
+
+
 def creature(cid, name, mob, hp, tier, dmg=None, speed=None, equip=None, scale=None, kb=None,
              extra='', flags=(), rare=False, bestiary=True, lore=None):
-    C[cid] = dict(name=name, mob=mob, hp=hp, tier=tier, dmg=dmg, speed=speed, equip=equip or {},
-                  scale=scale, kb=kb, extra=extra, flags=set(flags), rare=rare, bestiary=bestiary, lore=lore or {})
+    armor = None
+    equip = equip or {}
+    if cid in SKINNED:
+        equip, leather = skinned(cid, equip, SKIN_HEADS.get(cid))
+        armor = 2.0 + leather          # zombie base armour + what the leather gave before
+        extra = INVISIBLE + extra
+    elif cid in HEAD_ONLY:
+        extra = INVISIBLE + extra
+    elif cid in BODY:
+        extra = INVISIBLE + body_passenger(BODY[cid]) + extra
+        flags = set(flags) | {'has_part'}
+    C[cid] = dict(name=name, mob=mob, hp=hp, tier=tier, dmg=dmg, speed=speed, equip=equip,
+                  scale=scale, kb=kb, extra=extra, flags=set(flags), rare=rare, bestiary=bestiary, lore=lore or {},
+                  armor=armor)
 
 
 creature('sea_walker', 'Sea Walker', 'zombie', 20, 't1', dmg=4, speed=0.23,
@@ -108,6 +153,8 @@ def summon_cmd(cid, pos='~ ~ ~'):
         attrs.append(('scale', float(c['scale'])))
     if c['kb']:
         attrs.append(('knockback_resistance', float(c['kb'])))
+    if c.get('armor') is not None:
+        attrs.append(('armor', float(c['armor'])))
     if c['mob'] == 'zombie':
         attrs.append(('spawn_reinforcements', 0.0))
     at = ','.join('{id:"minecraft:%s",base:%sd}' % (a, v) for a, v in attrs)
