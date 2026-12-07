@@ -823,6 +823,58 @@ def poseidon_layers():
     LAYERS[('humanoid', 'poseidon_crown')] = im
 
 
+
+# ====================================================================== v0.5 weapon roster
+def spear(shaft, head, band):
+    im = blank()
+    for i in range(10):
+        put(im, [(1 + i, 14 - i)], shaft[1])
+        put(im, [(2 + i, 14 - i)], shaft[0])
+    put(im, [(10, 5), (11, 5), (10, 4)], band)
+    put(im, [(11, 4), (12, 3), (13, 2), (14, 1)], head[1])
+    put(im, [(12, 4), (13, 3), (14, 2)], head[0])
+    put(im, [(11, 3), (12, 2), (13, 1), (14, 0)], head[2])
+    return add_outline(im, C('#0B0B14'))
+
+
+def cannon(body, ring_col, accent):
+    im = blank()
+    for i in range(9):
+        x, y = 3 + i, 12 - i
+        put(im, [(x, y)], body[1])
+        put(im, [(x + 1, y)], body[2])
+        put(im, [(x, y + 1)], body[0])
+    put(im, [(11, 2), (12, 2), (13, 2), (13, 3), (13, 4), (11, 1), (14, 3)], ring_col)
+    put(im, [(12, 3)], '#05070C')
+    put(im, [(2, 12), (2, 13), (3, 14), (4, 14)], body[0])
+    put(im, [(6, 12), (5, 13)], body[1])
+    put(im, [(6, 9), (8, 7), (10, 5)], accent)
+    return add_outline(im, C('#0B0B14'))
+
+
+def wand(shaft, rim, fill, shine='#FFFFFF'):
+    im = blank()
+    for i in range(7):
+        put(im, [(2 + i, 13 - i)], shaft[i % 2])
+    put(im, [(10, 2), (11, 2), (12, 2), (9, 3), (13, 3), (9, 4), (13, 4), (9, 5), (13, 5), (10, 6), (11, 6), (12, 6)], rim)
+    put(im, [(10, 3), (11, 3), (12, 3), (10, 4), (11, 4), (12, 4), (10, 5), (11, 5), (12, 5)], fill)
+    put(im, [(10, 3), (11, 3)], shine)
+    put(im, [(14, 1), (8, 1)], rim)
+    return add_outline(im, C('#0B0B14'))
+
+
+def roster():
+    T['brine_cannon'] = cannon(('#2E4A66', '#5B87AE', '#A9D3F2'), '#E8FBFF', '#5FD6C9')
+    T['abyssal_geyser'] = cannon(('#140B22', '#2A1847', '#5E3A9A'), '#B26BFF', '#E6D2FF')
+    T['coral_polespear'] = spear(('#B8A58A', '#EDE3CF'), ('#B8324F', '#FF6F91', '#FFE8EE'), '#5FD6C9')
+    T['undertow'] = spear(('#6B4A12', '#F2C14E'), ('#0A2A4A', '#2FA8C0', '#BFF8F2'), '#FFFFFF')
+    T['bubble_wand'] = wand(('#5B87AE', '#A9D3F2'), '#BFF8F2', '#2FA8C0')
+    T['anchor_mace'] = gmap(vanilla('item/mace'), ramp('#0A0F1C', '#1E2A44', '#3A4F78', '#6A86B8', '#A9C2E8', '#EAF2FF'))
+    put(T['anchor_mace'], [(5, 10), (10, 5)], '#B26BFF')
+    T['twin_tides'] = gmap(vanilla('item/mace'), ramp('#0B2A2A', '#1A6B66', '#2FB8A8', '#5FF2E0', '#FFE14D', '#FFFFFF'))
+    put(T['twin_tides'], [(7, 8), (8, 7)], '#FFC83D')
+
+
 def build():
     recolours()
     rods()
@@ -838,6 +890,7 @@ def build():
     tempest_layers()
     poseidon()
     poseidon_layers()
+    roster()
     return T
 
 

@@ -263,7 +263,8 @@ Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHI
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # =============================================================== rod weapons
-def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
+def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None,
+               kind='ROD WEAPON', pierce=True):
     dmg = round(dmg * 1.5)                      # v0.4.2: weapons hit half again as hard
     lash_lines = [re.sub(r'for (\d+)', lambda m: f'for {round(int(m.group(1)) * 1.5)}', l) for l in lash_lines]
     comps = {
@@ -272,54 +273,54 @@ def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_
             attr('attack_damage', float(dmg - 1), 'add_value', 'mainhand', 'rodweapon_damage'),
             attr('attack_speed', float(speed - 4.0), 'add_value', 'mainhand', 'rodweapon_speed'),
         ],
-        'minecraft:attack_range': {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.4},
-        'minecraft:piercing_weapon': {'deals_knockback': True, 'dismounts': False,
-                                      'sound': 'minecraft:entity.player.attack.sweep',
-                                      'hit_sound': 'minecraft:item.trident.hit'},
         'minecraft:enchantable': {'value': 10},
     }
+    if pierce:
+        comps['minecraft:attack_range'] = {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.4}
+        comps['minecraft:piercing_weapon'] = {'deals_knockback': True, 'dismounts': False,
+                                              'sound': 'minecraft:entity.player.attack.sweep',
+                                              'hit_sound': 'minecraft:item.trident.hit'}
     if extra_ench:
         comps['minecraft:enchantments'] = dict(extra_ench)
     comps.update(HIDE_GEAR)
     lore_top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')),
-                line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow')),
-                line(('Reach: ', 'gray'), (f'{reach} blocks', 'yellow'))]
-    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, 'ROD WEAPON', stack=1, model='rodweapon',
-         data=dict({'rw': '1'}, **data), desc=desc, lore_stats_extra=lore_top,
-         ability=[ability(lash_name, 'RIGHT CLICK', *lash_lines), ability('Pierce', 'LEFT CLICK', *left_lines)],
-         comps=comps)
+                line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow'))]
+    abil = [ability(lash_name, 'RIGHT CLICK', *lash_lines)]
+    if pierce:
+        lore_top.append(line(('Reach: ', 'gray'), (f'{reach} blocks', 'yellow')))
+        abil.append(ability('Pierce', 'LEFT CLICK', *left_lines))
+    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, kind, stack=1, model='rodweapon',
+         data=dict({'rw': '1'}, **data), desc=desc, lore_stats_extra=lore_top, ability=abil, comps=comps)
 
 
 rod_weapon('kelp_whip', 'Kelp Whip', 'uncommon', 4, 1.4, 5.0, 'Kelp Lash',
-           ['Lash out 8 blocks, hitting every', 'mob in the line for 5 damage and', 'slowing them. 1s cooldown.'],
+           ['Lash out 8 blocks, hitting every', 'mob in the line for 5 damage and', 'slowing them. 0.6s cooldown.'],
            ['Strikes up to 5 blocks away and', 'pierces every mob in the line.'],
            {'lash': 'kelp'}, ['A whip of braided kelp.'])
-rod_weapon('brine_flail', 'Brine Flail', 'rare', 6, 1.2, 5.5, 'Salt Spray',
-           ['Lash out 10 blocks for 7 damage.', 'Hit mobs are Drenched (take 20%', 'more rod weapon damage, -4 armor)', 'and yanked 3 blocks toward you.', '1.5s cooldown.'],
-           ['Strikes up to 5.5 blocks away and', 'pierces every mob in the line.'],
-           {'lash': 'brine'}, ["Made from the captain's own hooks."])
-rod_weapon('coral_lash', 'Coral Lash', 'epic', 8, 1.4, 6.0, 'Coral Chain',
-           ['Lash out 10 blocks for 9 damage.', 'The first mob hit chains to up to', '3 nearby mobs for 6 damage each.', '1.2s cooldown.'],
-           ['Strikes up to 6 blocks away,', 'pierces the line and poisons.'],
-           {'lash': 'coral'}, ['It grows a little after every fight.'], extra_ench={'ip:coral_venom': 1})
-
-rod_weapon('ink_flay', 'Ink Flay', 'epic', 9, 1.3, 6.0, 'Ink Burst',
-           ['Lash out 10 blocks for 10 damage.', 'Where it ends, a cloud of ink', 'slows and weakens mobs for 4s.', '1.3s cooldown.'],
-           ['Strikes up to 6 blocks away,', 'pierces the line and makes', 'mobs glow.'],
-           {'lash': 'ink'}, ['Dropped by the things that', 'live where light ends.'], extra_ench={'ip:ink_mark': 1})
+rod_weapon('brine_cannon', 'Brine Cannon', 'rare', 6, 1.2, 0, 'Pressure Jet',
+           ['Blasts a jet of water 10 blocks', 'for 7 damage. Hit mobs are', 'Drenched (take 20% more rod weapon', 'damage, -4 armor) and blown back.', '0.9s cooldown.'],
+           [], {'lash': 'brine'}, ["Built around the captain's own hooks."], kind='PRESSURE CANNON', pierce=False)
+rod_weapon('coral_polespear', 'Coral Polespear', 'epic', 9, 1.3, 7.0, 'Coral Thrust',
+           ['Thrusts 6 blocks ahead for 9', 'damage. The first mob hit chains', 'to up to 3 nearby mobs for 6 each.', '0.7s cooldown.'],
+           ['Strikes up to 7 blocks away,', 'pierces the line and poisons.'],
+           {'lash': 'coral'}, ['It grows a little after every fight.'], extra_ench={'ip:coral_venom': 1}, kind='POLESPEAR')
+rod_weapon('abyssal_geyser', 'Abyssal Geyser', 'epic', 9, 1.0, 0, 'Geyser Blast',
+           ['Fires a crushing blast 14 blocks', 'that pierces every mob for 14', 'damage. Where it ends, an ink', 'cloud slows and weakens mobs.', '1.5s cooldown.'],
+           [], {'lash': 'ink'}, ['Dropped by the things that', 'live where light ends.'], extra_ench={'ip:ink_mark': 1},
+           kind='PRESSURE CANNON', pierce=False)
 rod_weapon('siren_chord', "Siren's Chord", 'legendary', 10, 1.2, 6.0, 'Sound Wave',
-           ['Sends a wave of sound 8 blocks', 'ahead: 9 damage to every mob in', 'the cone, knocks them back and', 'heals you 1 heart per mob hit.', '1.6s cooldown.'],
+           ['Sends a wave of sound 8 blocks', 'ahead: 9 damage to every mob in', 'the cone, knocks them back and', 'heals you 1 heart per mob hit.', '1s cooldown.'],
            ['Strikes up to 6 blocks away and', 'pierces every mob in the line.'],
-           {'lash': 'chord'}, ["Strung with the Queen's own voice."])
+           {'lash': 'chord'}, ["Strung with the Queen's own voice."], kind='MAGIC WEAPON')
 
 rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning',
-           ['Lash out 11 blocks for 12 damage.', 'Lightning jumps from the first mob', 'hit to 4 more for 7 damage each.', '1.4s cooldown.'],
+           ['Lash out 11 blocks for 12 damage.', 'Lightning jumps from the first mob', 'hit to 4 more for 7 damage each.', '0.8s cooldown.'],
            ['Strikes up to 6.5 blocks away and', 'pierces every mob in the line.'],
            {'lash': 'storm'}, ['Braided from storm-core wire.'])
 
 
 # =============================================================== endgame weapons (Leviathan drops)
-def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon', rarity='mythic'):
+def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon', rarity='mythic', kind=None):
     dmg = round(dmg * 1.5)
     comps = {
         'minecraft:unbreakable': {},
@@ -334,7 +335,7 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
         comps['minecraft:attack_range'] = {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.3}
     comps.update(HIDE_GEAR)
     top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')), line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow'))]
-    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, 'SWORD' if 'blink' in data.values() else 'TRIDENT',
+    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, kind or 'TRIDENT',
          stack=1, model=model, data=dict({'ew': data['ew']}), desc=desc, lore_stats_extra=top,
          ability=abil if isinstance(abil[0], list) else [abil], comps=comps)
 
@@ -342,14 +343,20 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
 endgame_weapon('driftwood_trident', 'Driftwood Trident', 4, 1.4,
                ability('Driftwood Toss', 'RIGHT CLICK', 'Throws a trident straight ahead', 'for 6 damage. Hold right click to', 'throw about 2 a second.', 'Bosses take half.'),
                {'ew': 'drift'}, ['Whittled from a washed-up mast.'], rarity='uncommon')
-endgame_weapon('coral_trident', 'Coralspine Trident', 6, 1.4,
-               ability('Coral Volley', 'RIGHT CLICK', 'Throws a coral trident that bends', 'toward the nearest mob for 8', 'damage. Hold right click to', 'throw 5 every 2 seconds.', 'Bosses take half.'),
-               {'ew': 'cspine'}, ['Its prongs keep growing.'], rarity='epic')
+endgame_weapon('bubble_wand', 'Bubble Wand', 3, 1.6,
+               ability('Bubble Bolt', 'RIGHT CLICK', 'Fires a glowing bubble that homes', 'in on the nearest mob for 9', 'damage. Hold right click to fire', '5 every 2 seconds.', 'Bosses take half.'),
+               {'ew': 'bubble'}, ['Every bubble remembers a breath.'], rarity='rare', kind='MAGIC WEAPON')
+endgame_weapon('anchor_mace', 'Anchor Mace', 10, 0.9,
+               ability('Anchor Orbit', 'WHILE HELD', 'An anchor circles you, close and', 'fast. It springs at the nearest', 'mob within 7 blocks for 9 damage', 'and swings back. Bosses take half.'),
+               {'ew': 'anchor'}, ['Still trailing a little seaweed.'], rarity='epic', kind='MACE')
+endgame_weapon('twin_tides', 'Twin Tides', 14, 1.0,
+               ability('Twin Tides', 'WHILE HELD', 'Two maces circle you, close and', 'fast, and take turns springing', 'at mobs within 8 blocks for 14', 'damage each. Bosses take half.'),
+               {'ew': 'twin'}, ["Poseidon's own pair, ebb and flow."], kind='MACE')
 endgame_weapon('undertow', 'Undertow', 13, 1.6,
                ability('Rip Current', 'RIGHT CLICK', 'Ride a current 8 blocks forward.',
                        'Where you land, a wave bursts out:', '22 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
                        '0.6s cooldown. Bosses only take', 'half of the burst.'),
-               {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'])
+               {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'], reach=6.5, kind='POLESPEAR')
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
                ability('Squall Volley', 'RIGHT CLICK', 'Throws twin spectral tridents that', 'curve into the nearest mob ahead', 'for 8 damage each. Hold right click', 'to throw 10 a second. Bosses only', 'take half.'),
                {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])

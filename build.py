@@ -19,7 +19,7 @@ import sys_weapons
 import sys_guide
 import sys_vfx
 
-VERSION = '0.4.3'
+VERSION = '0.5.0'
 
 
 def build_datapack():

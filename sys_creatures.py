@@ -1077,7 +1077,7 @@ def loot_tables(dp):
     # ---- Abyss
     L['deep_lurker'] = [pool([vitem('glow_ink_sac', (1, 3))]), pool([item('ench_ink')], 0.2),
                         pool([vitem('prismarine_crystals', (1, 2))], 0.4),
-                        pool([empty(150), item('glow_gland', weight=6), item('ink_flay', weight=2), book('anglers_call', 3, 5),
+                        pool([empty(150), item('glow_gland', weight=6), item('abyssal_geyser', weight=2), book('anglers_call', 3, 5),
                               book('tidebreaker', 3, 5), book('brine_skin', 3, 4), item('shark_tooth', weight=3),
                               item('heart_of_deep', weight=1)])]
     L['siren'] = [pool([vitem('prismarine_crystals', (1, 3))]), pool([vitem('nautilus_shell')], 0.15),
@@ -1088,7 +1088,7 @@ def loot_tables(dp):
                    pool([empty(150), item('glow_gland', weight=10), item('prismarine_core', weight=6), book('anglers_call', 3, 4),
                          book('sunken_riches', 3, 3), item('dolphin_fin', weight=2)])]
     L['bellringer'] = [pool([item('ench_prismarine', (1, 2))]), pool([vitem('glow_ink_sac', (3, 6))]),
-                       pool([item('great_sea_chest')], 0.25), pool([item('glow_gland')], 0.2), pool([item('ink_flay')], 0.08),
+                       pool([item('great_sea_chest')], 0.25), pool([item('glow_gland')], 0.2), pool([item('abyssal_geyser')], 0.08),
                        pool([item('heart_of_deep')], 0.1), pool([vitem('bell')], 0.1),
                        pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
                              book('sunken_riches', 3), book('current', 3)]),

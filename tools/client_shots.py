@@ -266,7 +266,7 @@ class Shots:
                  'execute positioned 10 -60 12 run function ip:vfx/shock/tempest')
         self.snap('vfx_pillar', wait=0.3)
         self.cmd(f'gamemode survival {NAME}', f'tp {NAME} 10 -60 4 0 0')
-        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay'):
+        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser'):
             self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_{wid}')
             self.snap(f'vfx_lash_{wid}', wait=0.25)
             time.sleep(1.0)

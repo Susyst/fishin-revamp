@@ -156,7 +156,7 @@ class Tests:
         self.check('bite alert setting cycles back to loud', (self.score('Angler', 'ip.alert') or 0) == 0)
 
     def t_lashes(self):
-        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'):
+        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser', 'siren_chord', 'stormlash'):
             self.reset(x=196.5)
             self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
                      f'summon minecraft:husk {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
@@ -175,7 +175,7 @@ class Tests:
             hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
             self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
         # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
-        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'):
+        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser', 'siren_chord', 'stormlash'):
             self.reset()
             self.give(wid)
             self.check(f'{wid}: has a long attack reach', self.q('if items entity Angler weapon.mainhand *[minecraft:attack_range]'))
@@ -492,7 +492,7 @@ class Tests:
         self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
         # each fight uses the rod weapon of its tier, like a player at that point would
-        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_lash', 3: 'ink_flay', 4: 'stormlash'}[tier]
+        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_polespear', 3: 'abyssal_geyser', 4: 'stormlash'}[tier]
         self.cmd(weapon,
                  'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
                  'item replace entity Angler armor.legs with minecraft:diamond_leggings',

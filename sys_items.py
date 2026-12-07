@@ -54,13 +54,13 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'coral_rod', ['  E', ' EH', 'E S'], {'E': 'ench_salmon', 'S': 'minecraft:string', 'H': 'brine_hook'}, 'coral_rod')
     # rod weapons
     shaped(dp, 'kelp_whip', ['  K', ' EK', 'E K'], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'kelp_whip')
-    shaped(dp, 'brine_flail', ['  H', ' EK', 'E H'], {'E': 'ench_cod', 'K': 'tangled_kelp', 'H': 'brine_hook'}, 'brine_flail')
+    shaped(dp, 'brine_cannon', [' E ', 'HEH', ' K '], {'E': 'ench_cod', 'K': 'tangled_kelp', 'H': 'brine_hook'}, 'brine_cannon')
+    shaped(dp, 'bubble_wand', ['  P', ' H ', 'S  '], {'P': 'ench_prismarine', 'H': 'brine_hook', 'S': 'ench_salmon'}, 'bubble_wand')
     shaped(dp, 'driftwood_trident', ['EEE', ' K ', ' K '], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'driftwood_trident')
-    shaped(dp, 'coral_trident', ['RCR', ' S ', ' S '], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_trident')
     # a plain vanilla Trident: 3 diamonds and 4 iron
     shaped(dp, 'trident', ['DDD', 'III', ' I '], {'D': 'minecraft:diamond', 'I': 'minecraft:iron_ingot'},
            {'id': 'minecraft:trident', 'count': 1})
-    shaped(dp, 'coral_lash', ['  R', ' SC', 'S R'], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_lash')
+    shaped(dp, 'coral_polespear', ['  C', 'RSR', 'S  '], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_polespear')
     # shoreline armor
     E = {'E': 'ench_cod'}
     shaped(dp, 'shoreline_helmet', ['EEE', 'E E'], E, 'shoreline_helmet')
@@ -93,6 +93,7 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'abyssal_chestplate', ['P P', 'SPS', 'PSP'], A, 'abyssal_chestplate')
     shaped(dp, 'abyssal_leggings', ['PSP', 'S S', 'P P'], A, 'abyssal_leggings')
     shaped(dp, 'abyssal_boots', ['S S', 'P P'], A, 'abyssal_boots')
+    shaped(dp, 'anchor_mace', ['GIG', ' V ', ' S '], {'G': 'glow_gland', 'I': 'minecraft:iron_block', 'V': 'siren_voice', 'S': 'ench_ink'}, 'anchor_mace')
     shaped(dp, 'siren_chord', ['  P', ' VS', 'P S'], {'P': 'ench_prismarine', 'V': 'siren_voice', 'S': 'siren_scale'}, 'siren_chord')
     shaped(dp, 'siren_horn', [' V ', 'PNP'], {'V': 'siren_voice', 'P': 'ench_prismarine', 'N': 'minecraft:nautilus_shell'}, 'siren_horn')
     shaped(dp, 'siren_pendant', [' T ', 'TST', ' P '], {'T': 'minecraft:string', 'S': 'siren_scale', 'P': 'ench_prismarine'}, 'siren_pendant')
@@ -118,6 +119,7 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'poseidon_chestplate', ['E E', 'ECE', 'EEE'], PZ, 'poseidon_chestplate')
     shaped(dp, 'poseidon_leggings', ['ECE', 'E E', 'E E'], PZ, 'poseidon_leggings')
     shaped(dp, 'poseidon_boots', ['E E', 'C C'], PZ, 'poseidon_boots')
+    shaped(dp, 'twin_tides', ['A A', 'ECE'], {'A': 'anchor_mace', 'E': 'tidal_essence', 'C': 'poseidon_crest'}, 'twin_tides')
     shaped(dp, 'poseidon_trident', [' C ', 'ETE', ' E '], {'C': 'poseidon_crest', 'E': 'tidal_essence', 'T': 'minecraft:trident'}, 'poseidon_trident')
     # almanac
     dp.recipe('almanac', {'type': 'minecraft:crafting_shapeless', 'category': 'misc',
