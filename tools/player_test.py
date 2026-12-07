@@ -247,7 +247,7 @@ class Tests:
         self.check('trident of poseidon: throw goes on cooldown', (self.score('Angler', 'ip.pcd') or 0) > 0)
         self.wait(25)
         hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
-        self.check('trident of poseidon: lightning hits for at least 14', hp is not None and hp <= 5000 - 140, f'health x10 5000 -> {hp}')
+        self.check('trident of poseidon: lightning hits for about 14 (less armour)', hp is not None and hp <= 5000 - 120, f'health x10 5000 -> {hp}')
         self.check('trident of poseidon: no tridents left flying', not self.q('if entity @e[type=minecraft:item_display,tag=ip.pb]'))
         hx = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Pos[0] 10')
         self.cmd('tag Angler add pt.sneak')

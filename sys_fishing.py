@@ -349,14 +349,15 @@ def currents(dp):
     ])
 
     # ---- reeling in (run as the player, before bobbers tick; the bobber is already gone)
+    # (vanilla only counts a rod 'used' when casting, so a reel-in is: the biting bobber is gone and the
+    # rod is still in hand; walking away or switching items also removes it, but leaves no rod in hand)
     dp.fn('fish/cur_reel', [
-        'scoreboard players set @s ip.fru 0',
-        'execute unless score @s ip.hbite matches 1.. run return 0',
-        'scoreboard players set @s ip.hbite 0',
-        # vanilla caught it itself this tick (a bobber the pack never held)
-        'execute if score @s ip.vcatch matches 1.. run return 0',
         'scoreboard players operation #me ip.t = @s ip.pid',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] if score @s ip.owner = #me ip.t run return 0',
+        'scoreboard players set @s ip.hbite 0',
+        'execute unless items entity @s weapon.mainhand minecraft:fishing_rod unless items entity @s weapon.offhand minecraft:fishing_rod run return 0',
+        # vanilla caught it itself this tick (a bobber the pack never held)
+        'execute if score @s ip.vcatch matches 1.. run return 0',
         'tag @s add ip.me',
         'execute as @e[type=minecraft:marker,tag=ip.hkm] if score @s ip.owner = #me ip.t run tag @s add ip.myhook',
         'execute as @e[type=minecraft:marker,tag=ip.myhook,limit=1] at @s run function ip:fish/cur_loot',

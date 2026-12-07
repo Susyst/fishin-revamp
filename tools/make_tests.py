@@ -348,7 +348,9 @@ def build(outdir):
     AX, AY, AZ = X - 14, Y + 1, Z + 14          # the Conduit block
     pos = '@e[tag=ip.b_poseidon,limit=1]'
     t.fn('offer', [f'loot spawn {AX + 0.5} {AY + 1.5} {AZ + 0.5} loot ip:items/trident_offering',
-                   'execute as @e[type=minecraft:item,tag=!t_off] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] run tag @s add t_off'])
+                   'execute as @e[type=minecraft:item,tag=!t_off] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] run tag @s add t_off',
+                   # hold it over the Conduit (water spilling off a waterlogged Conduit would carry it away)
+                   'data merge entity @e[type=minecraft:item,tag=t_off,limit=1,sort=nearest] {NoGravity:1b,Motion:[0.0d,0.0d,0.0d]}'])
     offer = f'function {TNS}:offer'
     offering = '@e[type=minecraft:item,tag=t_off]'
     pillars = [f'fill {AX + x} {AY - 1} {AZ + z} {AX + x} {AY + 1} {AZ + z} minecraft:sea_lantern'
@@ -369,6 +371,7 @@ def build(outdir):
     t.step('pos_c', [
         *check('poseidon: a dry Conduit does nothing', 'unless entity @e[tag=ip.b_poseidon]'),
         f'setblock {AX} {AY} {AZ} minecraft:conduit[waterlogged=true]',
+        f'kill {offering}', offer,
     ], wait=25)
     t.step('pos_d', [
         *check('poseidon rises from a finished, underwater altar', 'if entity @e[tag=ip.b_poseidon]'),
@@ -394,6 +397,8 @@ def build(outdir):
         'execute store result score #n iptest if entity @e[tag=ip.minion]',
         *check_score('poseidon: Call of the Deep raises Brinebeard\'s crew', '#n', 'iptest', '3'),
         *check('poseidon: the tide shield is up while they stand', 'if entity @e[tag=ip.b_poseidon,tag=ip.guard]'),
+        'execute store result score #np iptest if entity @e[tag=ip.b_poseidon]',
+        *info('poseidons alive', '#np', 'iptest'),
         f'execute store result score #h0 iptest run data get entity {pos} Health',
         f'execute store result score #hp0 iptest run scoreboard players get {pos} ip.hp',
         *info('poseidon health before the shield test', '#h0', 'iptest'),

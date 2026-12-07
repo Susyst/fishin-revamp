@@ -152,7 +152,7 @@ def build(dp):
         # right click with a rod weapon (carrot on a stick base)
         'execute if score @s ip.rodu matches 1.. run function ip:weapon/use',
         # reeling in a bite the pack timed (fishing rod use)
-        'execute if score @s ip.fru matches 1.. run function ip:fish/cur_reel',
+        'execute if score @s ip.hbite matches 1.. run function ip:fish/cur_reel',
         'execute if score @s ip.hbite matches 1.. run scoreboard players remove @s ip.hbite 1',
         'scoreboard players set @s ip.vcatch 0',
         # conch use
