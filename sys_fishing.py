@@ -493,7 +493,8 @@ def catch(dp):
         'function ip:tide/streak',
         'scoreboard players set @s ip.idle 0',
         'scoreboard players set @s ip.hud 8',
-        'function ip:tide/gain_catch',
+        # a Struggle pays its Tide only when it is won (struggle/win)
+        'execute unless score #out ip.t matches 2..4 run function ip:tide/gain_catch',
         'execute if score #out ip.t matches 1 run function ip:creature/spawn_roll',
         'function ip:creature/clear_just',
         'execute if score #out ip.t matches 2..4 run function ip:struggle/start',
@@ -897,6 +898,7 @@ def struggle(dp):
         'title @s title {"text":"LANDED!","color":"green","bold":true}',
         'playsound minecraft:entity.player.levelup player @s ~ ~ ~ 0.8 1.2',
         'scoreboard players set #won ip.t 1',
+        'execute unless score #kind ip.t matches 3 run function ip:tide/gain_catch',
         'execute as @e[type=minecraft:marker,tag=ip.sgm,predicate=ip:same_owner_marker,limit=1] at @s run function ip:struggle/result',
     ] + end_tail)
     dp.fn('struggle/snap', end_common + [
@@ -930,6 +932,7 @@ def struggle(dp):
         # Tidebound (the Poseidon set): the Tide never goes back out
         'execute as @a[tag=ip.me,tag=!ip.set_poseidon] run scoreboard players remove @s ip.tide 50',
         'execute as @a[tag=ip.me] if score @s ip.tide matches ..-1 run scoreboard players set @s ip.tide 0',
+        'scoreboard players set @a[tag=ip.me] ip.streak 0',
         'particle minecraft:splash ~ ~0.3 ~ 0.6 0.2 0.6 0.1 40 force @a[distance=..48]',
         'particle minecraft:poof ~ ~0.4 ~ 0.4 0.2 0.4 0.03 12 force @a[distance=..48]',
         V.label('escaped', [t('It got away...', 'gray', italic=True)]),
