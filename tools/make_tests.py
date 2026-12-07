@@ -63,6 +63,13 @@ def check_score(name, holder, obj, rng):
         f'execute unless score {holder} {obj} matches {rng} run function {TNS}:info with storage iptest:r']
 
 
+def info(name, holder, obj):
+    """Print a score in the log without passing or failing anything."""
+    return [f'execute store result storage iptest:r v int 1 run scoreboard players get {holder} {obj}',
+            f'data modify storage iptest:r n set value "{name}"',
+            f'function {TNS}:info with storage iptest:r']
+
+
 def give_stand(item_id):
     return [f'item replace entity {STAND} weapon.mainhand with minecraft:air',
             f'loot replace entity {STAND} weapon.mainhand loot ip:items/{item_id}']
@@ -288,9 +295,22 @@ def build(outdir):
         f'summon minecraft:husk {X - 6} {Y} {Z - 1} {{Tags:["t_q"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Health:100f,'
         'attributes:[{id:"minecraft:max_health",base:100d}]}',
         bolt, *check('squall bolt spawned', 'if entity @e[type=minecraft:item_display,tag=ip.qb]'),
-    ], wait=3)
+    ], wait=2)
+    # where the first bolt is after 2 ticks (it flies 1.1 blocks a tick from z -8)
+    t.step('squall_a2', [
+        'execute store result score #qz iptest run data get entity @e[type=minecraft:item_display,tag=ip.qb,limit=1] Pos[2] 10',
+        *check_score('squall bolt flies forward', '#qz', 'iptest', '-70..-30'),
+    ], wait=1)
     t.step('squall_b', [bolt], wait=3)
-    t.step('squall_c', [bolt], wait=30)
+    t.step('squall_c', [bolt], wait=6)
+    t.step('squall_c2', [
+        'execute store result score #qn iptest if entity @e[type=minecraft:item_display,tag=ip.qb]',
+        'execute store result score #qp iptest run scoreboard players get @e[type=minecraft:husk,tag=t_q,limit=1] ip.qpend',
+        'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
+        *check_score('squall: the first bolt has hit by now', '#h', 'iptest', '..95'),
+        *info('squall bolts in flight', '#qn', 'iptest'),
+        *info('squall banked damage', '#qp', 'iptest'),
+    ], wait=24)
     t.step('squall_d', [
         'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
         # three 7-damage bolts inside one 10-tick hurt window still deal all 21 damage
