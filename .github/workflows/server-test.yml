@@ -1,0 +1,64 @@
+name: Build and test on a real 26.3 server
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Fetch vanilla 26.3 (reports, textures, server jar)
+        id: vanilla
+        run: |
+          python3 tools/fetch_vanilla.py
+          echo "java=$(cat vendor/server/java_version.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.vanilla.outputs.java }}
+
+      - name: Build datapack and resource pack
+        run: python3 build.py out
+
+      - name: Static checks (commands, JSON, models, textures)
+        run: |
+          python3 tools/validate.py out
+          python3 tools/validate_rp.py out
+
+      - name: Generate in-game tests
+        run: python3 tools/make_tests.py out
+
+      - name: Run on a real 26.3 server
+        run: python3 tools/server_test.py out
+
+      - name: Package zips
+        if: always()
+        run: python3 tools/package.py out dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-log
+          path: |
+            run/logs/
+            run/crash-reports/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: packs
+          path: dist/
+          if-no-files-found: ignore

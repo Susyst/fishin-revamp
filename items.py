@@ -1,0 +1,393 @@
+"""Every custom item in v0.3: base item, name, rarity, lore, stats and components."""
+from core import (t, line, BLANK, COL, RARITY_LABEL, VANILLA_RARITY, NS, roman)
+
+MISC_BASE = 'minecraft:music_disc_far'   # non-ingredient items (no recipes use music discs)
+
+STAT_INFO = {
+    'scc': ('Sea Creature Chance', '%', 'dark_aqua'),
+    'tg': ('Tide Gain', '%', 'aqua'),
+    'trc': ('Treasure Chance', '%', 'gold'),
+    'sw': ('Sea Ward', '%', 'blue'),
+    'ss': ('Sea Slayer', '%', 'red'),
+    'sz': ('Struggle Zone', '%', 'green'),
+    'cdr': ('Rod Weapon Cooldown', '%', 'light_purple'),
+}
+
+ITEMS = {}
+
+
+def stat_line(key, val):
+    name, unit, colr = STAT_INFO[key]
+    sign = '-' if key == 'cdr' else '+'
+    return line((f'{name}: ', 'gray'), (f'{sign}{val}{unit}', colr))
+
+
+class Item:
+    def __init__(self, id, base, name, rarity, kind, desc=(), stats=None, ability=None,
+                 stack=64, glint=None, comps=None, data=None, model='flat', extra_lore=(),
+                 lore_stats_extra=()):
+        self.id = id
+        self.base = base
+        self.name = name
+        self.rarity = rarity
+        self.kind = kind
+        self.desc = list(desc)
+        self.stats = stats or {}
+        self.ability = ability or []
+        self.stack = stack
+        self.glint = glint
+        self.comps = comps or {}
+        self.data = data or {}
+        self.model = model
+        self.extra_lore = list(extra_lore)
+        self.lore_stats_extra = list(lore_stats_extra)
+        ITEMS[id] = self
+
+    def lore(self):
+        out = []
+        for ln in self.lore_stats_extra:
+            out.append(ln)
+        for k in ['scc', 'tg', 'trc', 'sw', 'ss', 'sz', 'cdr']:
+            if self.stats.get(k):
+                out.append(stat_line(k, self.stats[k]))
+        if out:
+            out.append(BLANK)
+        for d in self.desc:
+            out.append(d if isinstance(d, dict) else line((d, 'gray')))
+        if self.desc:
+            out.append(BLANK)
+        for ab in self.ability:
+            out.extend(ab)
+            out.append(BLANK)
+        for e in self.extra_lore:
+            out.append(e)
+        if self.extra_lore:
+            out.append(BLANK)
+        out.append(line((f'{RARITY_LABEL[self.rarity]} {self.kind}', COL[self.rarity], True)))
+        return out
+
+    def components(self):
+        c = {
+            'minecraft:item_name': t(self.name, COL[self.rarity]),
+            'minecraft:lore': self.lore(),
+            'minecraft:rarity': VANILLA_RARITY[self.rarity],
+            'minecraft:item_model': f'{NS}:{self.id}',
+            'minecraft:custom_data': {NS: dict({'id': self.id}, **self.data)},
+        }
+        if self.stats:
+            c['minecraft:custom_data'][NS]['st'] = dict(self.stats)
+        if self.stack != 64 or self.base in ('minecraft:debug_stick',) or self.base == MISC_BASE:
+            c['minecraft:max_stack_size'] = self.stack
+        if self.base == MISC_BASE:
+            c['!minecraft:jukebox_playable'] = {}
+        if self.glint is not None:
+            c['minecraft:enchantment_glint_override'] = self.glint
+        c.update(self.comps)
+        return c
+
+
+def ability(title, trigger, *lines):
+    head = line((f'Ability: {title} ', 'gold'), (trigger, 'yellow', True))
+    return [head] + [line((x, 'gray')) for x in lines]
+
+
+def bonus(title, *lines):
+    head = line((f'Full Set Bonus: {title}', 'gold'))
+    return [head] + [line((x, 'gray')) for x in lines]
+
+
+# Hide vanilla attribute lines (stats are listed in our own lore) and the unbreakable line.
+HIDE_GEAR = {'minecraft:tooltip_display': {'hidden_components': [
+    'minecraft:attribute_modifiers', 'minecraft:unbreakable', 'minecraft:dyed_color']}}
+
+
+def attr(attribute, amount, op, slot, name=None):
+    return {'type': f'minecraft:{attribute}', 'id': f'{NS}:{name or attribute}_{slot}',
+            'amount': amount, 'operation': op, 'slot': slot}
+
+
+# =============================================================== materials
+# Ingredient bases are survival-unobtainable and cannot be placed or used in survival,
+# so crafting recipes can match them by item id without any validation.
+MAT_DESC = 'Used to craft fishing gear.'
+Item('ench_cod', 'minecraft:command_block', 'Enchanted Raw Cod', 'uncommon', 'MATERIAL',
+     desc=['Nine raw cod pressed into one.', 'Shoreline gear is made from it.'], glint=True)
+Item('ench_salmon', 'minecraft:chain_command_block', 'Enchanted Raw Salmon', 'uncommon', 'MATERIAL',
+     desc=['Nine raw salmon pressed into one.', 'Reef gear is made from it.'], glint=True)
+Item('ench_prismarine', 'minecraft:repeating_command_block', 'Enchanted Prismarine Shard', 'uncommon', 'MATERIAL',
+     desc=['Eight shards bound to a crystal.', 'Used in Reef equipment.'], glint=True)
+Item('ench_ink', 'minecraft:structure_block', 'Enchanted Ink Sac', 'uncommon', 'MATERIAL',
+     desc=['Nine ink sacs, thick as tar.', 'Used in conches and bracelets.'], glint=True)
+Item('tangled_kelp', 'minecraft:test_instance_block', 'Tangled Kelp', 'common', 'MATERIAL',
+     desc=['Kelp torn from a Sea Walker.', MAT_DESC])
+Item('reef_scale', 'minecraft:debug_stick', 'Reef Scale', 'uncommon', 'MATERIAL',
+     desc=['A hard scale from the Reef.', MAT_DESC], glint=False)
+Item('brine_hook', 'minecraft:jigsaw', "Brinebeard's Hook", 'rare', 'BOSS DROP',
+     desc=['The rusted hook of the captain.', 'Crafts the Coral Rod, the Brine', 'Flail and the Storm Conch.'])
+Item('coral_heart', 'minecraft:test_block', 'Living Coral Heart', 'epic', 'BOSS DROP',
+     desc=['It still beats, slowly.', 'Crafts Reef Armor and the', 'Coral Lash.'], glint=True)
+
+INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
+                  'reef_scale', 'brine_hook', 'coral_heart']
+
+# =============================================================== consumables and drops
+Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
+     desc=['Eat it for Haste I for 5 minutes.', 'Handy when you go mining.'],
+     comps={'minecraft:food': {'nutrition': 2, 'saturation': 1.0, 'can_always_eat': True},
+            'minecraft:consumable': {'consume_seconds': 0.8, 'animation': 'eat',
+                                     'sound': 'minecraft:entity.generic.eat',
+                                     'on_consume_effects': [{'type': 'minecraft:apply_effects', 'effects': [
+                                         {'id': 'minecraft:haste', 'amplifier': 0, 'duration': 6000,
+                                          'show_particles': False, 'show_icon': True}]}]}})
+Item('kelp_essence', 'minecraft:bone_meal', 'Kelp Essence', 'uncommon', 'CONSUMABLE',
+     desc=['Use it on a crop to fully grow', 'every crop in a 3x3 around it.'])
+Item('prismarine_core', MISC_BASE, 'Prismarine Core', 'rare', 'UPGRADE', stack=16,
+     desc=['Hold a pickaxe in your main hand', 'and this in your offhand, then', 'right click: the pickaxe gets', '+15% Mining Speed (once per pickaxe).'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.0, 'animation': 'brush', 'has_consume_particles': False,
+                                     'sound': 'minecraft:block.amethyst_block.resonate'}})
+Item('shark_tooth', MISC_BASE, 'Shark Tooth', 'rare', 'UPGRADE', stack=16,
+     desc=['Hold a sword or axe in your main', 'hand and this in your offhand, then', 'right click: the weapon gets', '+2 Attack Damage (once per weapon).'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.0, 'animation': 'brush', 'has_consume_particles': False,
+                                     'sound': 'minecraft:block.grindstone.use'}})
+Item('heart_of_deep', MISC_BASE, 'Heart of the Deep', 'epic', 'CONSUMABLE', stack=16, glint=True,
+     desc=['Eat it to gain +1 permanent', 'heart (up to 5).'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'eat',
+                                     'sound': 'minecraft:entity.generic.eat'}})
+Item('trophy_fish', MISC_BASE, 'Trophy Fish', 'rare', 'TROPHY', stack=16,
+     desc=['A fish that fought you and lost.', 'Eat it for Regeneration II.'],
+     comps={'minecraft:food': {'nutrition': 8, 'saturation': 12.0},
+            'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'eat',
+                                     'on_consume_effects': [{'type': 'minecraft:apply_effects', 'effects': [
+                                         {'id': 'minecraft:regeneration', 'amplifier': 1, 'duration': 200}]}]}})
+
+CALLINGS = [
+    # id, name, color, desc, cap
+    ('vitality', 'Calling of Vitality', ['Permanently gain +1 heart.']),
+    ('hunt', 'Calling of the Hunt', ['Permanently gain +2% Sea', 'Creature Chance.']),
+    ('shell', 'Calling of the Shell', ['Permanently gain +3% Sea Ward.']),
+    ('current', 'Calling of the Current', ['Permanently gain +5% swim speed', 'and +5% Tide Gain.']),
+    ('fortune', 'Calling of Fortune', ['Permanently gain +3% Treasure', 'Chance.']),
+]
+for cid, cname, cdesc in CALLINGS:
+    Item(f'calling_{cid}', MISC_BASE, cname, 'epic', 'CALLING OF THE SEA', stack=16, glint=True,
+         desc=cdesc + ['Up to 5 of each kind. Callings', 'stay with you after you die.'],
+         comps={'minecraft:consumable': {'consume_seconds': 1.2, 'animation': 'toot_horn',
+                                         'has_consume_particles': False,
+                                         'sound': 'minecraft:block.conduit.activate'}})
+
+CHESTS = [('sea_chest', 'Sea Chest', 'uncommon', 'Fishing materials, enchanted', 'materials and books.'),
+          ('great_sea_chest', 'Great Sea Chest', 'rare', 'Custom fishing enchants,', 'equipment and a chance at a Calling.'),
+          ('will_of_ocean', 'Will of the Ocean', 'legendary', 'A guaranteed Calling of the Sea and', 'a chance at a chest-only item.')]
+for cid, cname, crar, d1, d2 in CHESTS:
+    Item(cid, MISC_BASE, cname, crar, 'TREASURE', stack=16, model='chest',
+         desc=['Right click to open.', 'Contains: ' + d1, d2],
+         comps={'minecraft:consumable': {'consume_seconds': 0.5, 'animation': 'none',
+                                         'has_consume_particles': False,
+                                         'sound': 'minecraft:block.chest.locked'}})
+
+# =============================================================== rods
+ROD_COMMON = {'minecraft:unbreakable': {}, 'minecraft:enchantable': {'value': 10}}
+Item('driftwood_rod', 'minecraft:fishing_rod', 'Driftwood Rod', 'uncommon', 'FISHING ROD', stack=1, model='rod',
+     stats={'scc': 5}, data={'rod': '1'},
+     desc=['Sea-worn wood that the Shoreline', 'answers to. Catches build your Tide.'],
+     extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline', 'aqua')),
+                 line(('Full Tide boss: ', 'gray'), ('Brinebeard', 'red'))],
+     comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 1}}, **HIDE_GEAR))
+Item('coral_rod', 'minecraft:fishing_rod', 'Coral Rod', 'rare', 'FISHING ROD', stack=1, model='rod',
+     stats={'scc': 10, 'tg': 25, 'sz': 15}, data={'rod': '2'},
+     desc=['Living coral wound around a hook.', 'The Reef wakes up when it bites.'],
+     extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef', 'aqua')),
+                 line(('Full Tide boss: ', 'gray'), ('The Coral Matriarch', 'red'))],
+     comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 2}}, **HIDE_GEAR))
+
+# =============================================================== rod weapons
+def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
+    comps = {
+        'minecraft:unbreakable': {},
+        'minecraft:attribute_modifiers': [
+            attr('attack_damage', float(dmg - 1), 'add_value', 'mainhand', 'rodweapon_damage'),
+            attr('attack_speed', float(speed - 4.0), 'add_value', 'mainhand', 'rodweapon_speed'),
+        ],
+        'minecraft:attack_range': {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.4},
+        'minecraft:piercing_weapon': {'deals_knockback': True, 'dismounts': False,
+                                      'sound': 'minecraft:entity.player.attack.sweep',
+                                      'hit_sound': 'minecraft:item.trident.hit'},
+        'minecraft:enchantable': {'value': 10},
+    }
+    if extra_ench:
+        comps['minecraft:enchantments'] = dict(extra_ench)
+    comps.update(HIDE_GEAR)
+    lore_top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')),
+                line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow')),
+                line(('Reach: ', 'gray'), (f'{reach} blocks', 'yellow'))]
+    Item(id, 'minecraft:carrot_on_a_stick', name, rarity, 'ROD WEAPON', stack=1, model='rodweapon',
+         data=dict({'rw': '1'}, **data), desc=desc, lore_stats_extra=lore_top,
+         ability=[ability(lash_name, 'RIGHT CLICK', *lash_lines), ability('Pierce', 'LEFT CLICK', *left_lines)],
+         comps=comps)
+
+
+rod_weapon('kelp_whip', 'Kelp Whip', 'uncommon', 4, 1.4, 5.0, 'Kelp Lash',
+           ['Lash out 8 blocks, hitting every', 'mob in the line for 5 damage and', 'slowing them. 1s cooldown.'],
+           ['Strikes up to 5 blocks away and', 'pierces every mob in the line.'],
+           {'lash': 'kelp'}, ['A whip of braided kelp.'])
+rod_weapon('brine_flail', 'Brine Flail', 'rare', 6, 1.2, 5.5, 'Salt Spray',
+           ['Lash out 10 blocks for 7 damage.', 'Hit mobs are Drenched (take 20%', 'more rod weapon damage, -4 armor)', 'and yanked 3 blocks toward you.', '1.5s cooldown.'],
+           ['Strikes up to 5.5 blocks away and', 'pierces every mob in the line.'],
+           {'lash': 'brine'}, ["Made from the captain's own hooks."])
+rod_weapon('coral_lash', 'Coral Lash', 'epic', 8, 1.4, 6.0, 'Coral Chain',
+           ['Lash out 10 blocks for 9 damage.', 'The first mob hit chains to up to', '3 nearby mobs for 6 damage each.', '1.2s cooldown.'],
+           ['Strikes up to 6 blocks away,', 'pierces the line and poisons.'],
+           {'lash': 'coral'}, ['It grows a little after every fight.'], extra_ench={'ip:coral_venom': 1})
+
+# =============================================================== armor
+ARMOR_SLOTS = [('helmet', 'head', 'Helmet', 'HELMET'), ('chestplate', 'chest', 'Chestplate', 'CHESTPLATE'),
+               ('leggings', 'legs', 'Leggings', 'LEGGINGS'), ('boots', 'feet', 'Boots', 'BOOTS')]
+BASES = {'helmet': 'minecraft:leather_helmet', 'chestplate': 'minecraft:leather_chestplate',
+         'leggings': 'minecraft:leather_leggings', 'boots': 'minecraft:leather_boots'}
+
+
+def armor_set(setid, setname, rarity, armor, toughness, stats_by_piece, set_bonus, desc, enchants=None,
+              health=None):
+    for i, (piece, slot, pname, kind) in enumerate(ARMOR_SLOTS):
+        st = {k: v[i] for k, v in stats_by_piece.items() if v[i]}
+        mods = [attr('armor', float(armor[i]), 'add_value', slot, f'{setid}_armor')]
+        if toughness:
+            mods.append(attr('armor_toughness', float(toughness), 'add_value', slot, f'{setid}_toughness'))
+        top = [line(('Armor: ', 'gray'), (f'+{armor[i]}', 'green'))]
+        if toughness:
+            top.append(line(('Toughness: ', 'gray'), (f'+{toughness}', 'green')))
+        if health and health[i]:
+            mods.append(attr('max_health', float(health[i]), 'add_value', slot, f'{setid}_health'))
+            top.append(line(('Health: ', 'gray'), (f'+{health[i]}', 'red')))
+        comps = {
+            'minecraft:unbreakable': {},
+            'minecraft:attribute_modifiers': mods,
+            'minecraft:equippable': {'slot': slot, 'asset_id': f'{NS}:{setid}',
+                                     'equip_sound': 'minecraft:item.armor.equip_turtle'},
+            'minecraft:enchantable': {'value': 12},
+        }
+        if enchants:
+            comps['minecraft:enchantments'] = dict(enchants)
+        comps.update(HIDE_GEAR)
+        Item(f'{setid}_{piece}', BASES[piece], f'{setname} {pname}', rarity, kind, stack=1,
+             stats=st, data={'set': setid}, lore_stats_extra=top, desc=desc,
+             ability=[set_bonus], comps=comps, model='armor')
+
+
+armor_set('shoreline', 'Shoreline', 'uncommon', [2, 4, 3, 1], 0,
+          {'scc': [2, 2, 2, 2], 'sw': [3, 5, 4, 3], 'ss': [2, 3, 3, 2]},
+          bonus('Tidewalker', 'Water Breathing, and you swim', '30% faster.'),
+          ['Woven from enchanted cod scales.'])
+armor_set('reef', 'Reef', 'rare', [3, 6, 5, 2], 1,
+          {'scc': [4, 4, 4, 4], 'sw': [5, 8, 7, 5], 'ss': [4, 6, 6, 4]},
+          bonus('Heart of the Reef', 'Conduit Power while you wear', 'the full set.'),
+          ['Grown, not forged. Attackers', 'get pricked by Coral Spikes.'],
+          enchants={'ip:coral_spikes': 1}, health=[0, 2, 0, 0])
+
+Item('tidewalker_boots', 'minecraft:leather_boots', 'Tidewalker Boots', 'legendary', 'BOOTS', stack=1,
+     stats={'sw': 4}, data={'set': 'tidewalker'},
+     lore_stats_extra=[line(('Armor: ', 'gray'), ('+2', 'green'))],
+     desc=['Only found in a Will of the Ocean.'],
+     ability=[ability('Tidewalk', 'SNEAK', 'Sneak to walk on water.', 'You also swim like a dolphin.')],
+     comps=dict({'minecraft:unbreakable': {},
+                 'minecraft:attribute_modifiers': [
+                     attr('armor', 2.0, 'add_value', 'feet', 'tidewalker_armor'),
+                     attr('water_movement_efficiency', 0.6, 'add_value', 'feet', 'tidewalker_swim'),
+                     attr('oxygen_bonus', 2.0, 'add_value', 'feet', 'tidewalker_air')],
+                 'minecraft:equippable': {'slot': 'feet', 'asset_id': f'{NS}:tidewalker',
+                                          'equip_sound': 'minecraft:item.armor.equip_turtle'},
+                 'minecraft:enchantments': {'ip:tidewalking': 1},
+                 'minecraft:enchantable': {'value': 12}}, **HIDE_GEAR), model='armor')
+
+# =============================================================== equipment (4 extra slots)
+EQ_SLOTS = {'neck': 'NECKLACE', 'cloak': 'CLOAK', 'belt': 'BELT', 'brace': 'BRACELET'}
+EQ_SLOT_NAMES = {'neck': 'Necklace', 'cloak': 'Cloak', 'belt': 'Belt', 'brace': 'Bracelet'}
+
+
+def equipment(id, name, rarity, slot, stats=None, desc=(), effect_lines=(), flags=None):
+    d = {'eq': slot}
+    if flags:
+        d.update(flags)
+    ab = []
+    if effect_lines:
+        ab = [[line(('Effect: ', 'gold'))] + [line((x, 'gray')) for x in effect_lines]]
+    Item(id, MISC_BASE, name, rarity, EQ_SLOTS[slot], stack=1, stats=stats or {}, data=d,
+         desc=list(desc) + ['Right click to equip it in your', f'{EQ_SLOT_NAMES[slot]} slot.'],
+         ability=ab,
+         comps={'minecraft:consumable': {'consume_seconds': 0.0, 'animation': 'none',
+                                         'has_consume_particles': False,
+                                         'sound': 'minecraft:item.armor.equip_chain'}})
+
+
+equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 3}, ['A nautilus shell on a string.'])
+equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {}, ['Damp, heavy, comfortable.'],
+          ['Your Tide drains 50% slower.'], {'slowdrain': 1})
+equipment('rope_belt', 'Rope Belt', 'uncommon', 'belt', {'trc': 3}, ['Knotted the sailor way.'])
+equipment('coral_bracelet', 'Coral Bracelet', 'uncommon', 'brace', {'sw': 5}, ['Bright coral beads.'])
+equipment('angler_pendant', "Angler's Pendant", 'rare', 'neck', {'scc': 5, 'sz': 25}, ['A lure of polished reef scale.'])
+equipment('reef_cloak', 'Reef Cloak', 'rare', 'cloak', {'sw': 10}, ['Sewn from Reef Scales.'],
+          ['Night Vision while underwater.'], {'nv': 1})
+equipment('anchor_belt', 'Anchor Belt', 'rare', 'belt', {'trc': 4}, ['Heavy enough to stand your ground.'],
+          ['+50% Knockback Resistance.'], {'kb': 1})
+equipment('ink_bracelet', 'Ink Bracelet', 'rare', 'brace', {'cdr': 15}, ['Ink that never quite dries.'])
+equipment('pearl_abyss', 'Pearl of the Abyss', 'legendary', 'neck', {'scc': 5}, ['Only found in a Will of the Ocean.'],
+          ['Your Tide never drains.'], {'nodrain': 1})
+equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 3}, ['Only found in a Will of the Ocean.'],
+          ['Rod weapon lashes that hit heal', 'you 2 hearts (3s cooldown).'], {'comb': 1})
+
+EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
+
+# =============================================================== conches
+CONCH_INFO = {
+    'calm': ('Calm Conch', 'rare', 'Calm Seas', ['Clears the weather for everyone for', '5 minutes. While it lasts: +20% Tide', 'Gain and +5% Treasure Chance.']),
+    'moon': ('Moon Conch', 'rare', 'Moonrise', ['Turns it to midnight for everyone.', 'For 5 minutes: +5% Sea Creature', 'Chance and rare creatures twice', 'as often.']),
+    'storm': ('Storm Conch', 'epic', 'Tempest Call', ['Calls a thunderstorm for 5 minutes.', 'While it lasts, the Tide fills', 'twice as fast.']),
+}
+for cid, (cname, crar, inst, lines_) in CONCH_INFO.items():
+    Item(f'{cid}_conch', 'minecraft:goat_horn', cname, crar, 'CONCH', stack=1, data={'conch': cid},
+         desc=['Only one conch can rule the sea', 'at a time.'],
+         ability=[ability(inst, 'RIGHT CLICK', *lines_, '10 minute cooldown.')],
+         comps={'minecraft:instrument': f'{NS}:{cid}_conch',
+                'minecraft:use_cooldown': {'seconds': 600.0, 'cooldown_group': f'{NS}:{cid}_conch'},
+                'minecraft:tooltip_display': {'hidden_components': ['minecraft:instrument']}})
+
+# =============================================================== movement items
+Item('dolphin_fin', MISC_BASE, 'Dolphin Fin', 'rare', 'MOVEMENT', stack=1, glint=False,
+     ability=[ability('Fin Dash', 'SNEAK', 'Hold in your offhand. While', 'swimming, tap sneak to dash', 'forward. 3s cooldown.')],
+     comps={'minecraft:enchantments': {'ip:fin_dash': 1},
+            'minecraft:tooltip_display': {'hidden_components': ['minecraft:enchantments']}})
+Item('bubble_charm', MISC_BASE, 'Bubble Charm', 'rare', 'MOVEMENT', stack=1, glint=False,
+     ability=[ability('Bubble Jump', 'JUMP', 'Hold in your offhand. Press jump', 'in mid-air while in or near water', 'to jump again.')],
+     comps={'minecraft:enchantments': {'ip:bubble_jump': 1},
+            'minecraft:tooltip_display': {'hidden_components': ['minecraft:enchantments']}})
+Item('riptide_feather', MISC_BASE, 'Riptide Feather', 'rare', 'MOVEMENT', stack=16, glint=False,
+     ability=[ability('Riptide Burst', 'HOLD RIGHT CLICK', 'Launches you the way you look,', 'like Riptide, even without rain.', 'Uses up one feather.')],
+     comps={'minecraft:enchantments': {'ip:riptide_burst': 1},
+            'minecraft:tooltip_display': {'hidden_components': ['minecraft:enchantments']},
+            'minecraft:consumable': {'consume_seconds': 3600.0, 'animation': 'trident',
+                                     'has_consume_particles': False,
+                                     'sound': 'minecraft:intentionally_empty'}})
+Item('kraken_ink', 'minecraft:lingering_potion', 'Kraken Ink Bottle', 'legendary', 'THROWABLE', stack=16,
+     desc=['Only found in a Will of the Ocean.'],
+     ability=[ability('Ink Cloud', 'RIGHT CLICK', 'Throw it to cover an area in ink.', 'Mobs inside are blinded, slowed,', 'weakened and Drenched for 6s.')],
+     comps={'minecraft:potion_contents': {'custom_color': 1315880, 'custom_effects': [
+         {'id': 'minecraft:blindness', 'amplifier': 0, 'duration': 120},
+         {'id': 'minecraft:slowness', 'amplifier': 2, 'duration': 120},
+         {'id': 'minecraft:weakness', 'amplifier': 1, 'duration': 120}]},
+         'minecraft:tooltip_display': {'hidden_components': ['minecraft:potion_contents']}})
+
+# =============================================================== the Fisher's Almanac (right click opens it)
+Item('almanac', 'minecraft:carrot_on_a_stick', "Fisher's Almanac", 'special', 'GUIDE', stack=1, model='flat',
+     data={'book': '1'}, glint=False,
+     desc=['Everything about fishing in this', 'world: the Tide, the Struggle,', 'Conches, recipes and a Bestiary.'],
+     ability=[ability('Read', 'RIGHT CLICK', 'Opens the Almanac.')],
+     extra_lore=[line(('Lost it? Craft a book with a raw cod,', 'dark_gray')),
+                 line(('or type /trigger ip.menu set 10', 'dark_gray'))],
+     comps=dict({'minecraft:unbreakable': {}}, **HIDE_GEAR))
+
+# =============================================================== guide book model only
+Item('sea_book', 'minecraft:enchanted_book', 'Sea Enchantment', 'rare', 'BOOK', model='flat')
+
+# =============================================================== props (never given to players)
+PROPS = ['brinebeard_hat', 'anchor', 'cannonball', 'pirate_bandana', 'sea_walker_hood', 'ink_hood',
+         'diver_helmet', 'barnacle_crown', 'boss_lantern']

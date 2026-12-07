@@ -1,0 +1,215 @@
+"""Load, tick, scoreboards, player setup and shared utilities."""
+from core import NS, js, t
+
+OBJECTIVES = {
+    'ip.var': 'dummy', 'ip.t': 'dummy', 'ip.pid': 'dummy', 'ip.uid': 'dummy', 'ip.owner': 'dummy',
+    'ip.rodu': 'minecraft.used:minecraft.carrot_on_a_stick',
+    'ip.hornu': 'minecraft.used:minecraft.goat_horn',
+    'ip.leave': 'minecraft.custom:minecraft.leave_game',
+    'ip.menu': 'trigger',
+    # computed stats
+    'ip.scc': 'dummy', 'ip.tg': 'dummy', 'ip.trc': 'dummy', 'ip.sw': 'dummy', 'ip.ss': 'dummy',
+    'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.rodt': 'dummy',
+    # equipment contributions
+    'ip.e_scc': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
+    'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy',
+    # tide
+    'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.hud': 'dummy',
+    # callings
+    'ip.c_vit': 'dummy', 'ip.c_hunt': 'dummy', 'ip.c_shell': 'dummy', 'ip.c_cur': 'dummy',
+    'ip.c_fort': 'dummy', 'ip.hotd': 'dummy', 'ip.vitap': 'dummy', 'ip.curap': 'dummy',
+    # cooldowns
+    'ip.lcd': 'dummy', 'ip.combcd': 'dummy', 'ip.fincd': 'dummy', 'ip.ripcd': 'dummy', 'ip.bubble': 'dummy',
+    'ip.cc_calm': 'dummy', 'ip.cc_moon': 'dummy', 'ip.cc_storm': 'dummy',
+    # struggle
+    'ip.sg': 'dummy', 'ip.sgt': 'dummy', 'ip.sgz': 'dummy', 'ip.sgv': 'dummy', 'ip.sgp': 'dummy',
+    'ip.sgtime': 'dummy', 'ip.sgw': 'dummy', 'ip.sglow': 'dummy', 'ip.sgtier': 'dummy',
+    # hooks
+    'ip.out': 'dummy', 'ip.r1': 'dummy', 'ip.r2': 'dummy', 'ip.r3': 'dummy', 'ip.hrod': 'dummy',
+    # mobs / bosses / effects
+    'ip.age': 'dummy', 'ip.hp': 'dummy', 'ip.cd1': 'dummy', 'ip.cd2': 'dummy', 'ip.cd3': 'dummy',
+    'ip.cd4': 'dummy', 'ip.stun': 'dummy', 'ip.busy': 'dummy', 'ip.alone': 'dummy', 'ip.tier': 'dummy',
+    'ip.bossuid': 'dummy', 'ip.anim': 'dummy',
+}
+
+CONSTS = [2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 40, 50, 60, 100, 1000, -1]
+
+
+def build(dp):
+    lines = []
+    for obj, crit in OBJECTIVES.items():
+        lines.append(f'scoreboard objectives add {obj} {crit}')
+    for c in CONSTS:
+        lines.append(f'scoreboard players set #{c} ip.var {c}')
+    lines += [
+        'execute unless score #ver ip.var matches 3.. run function ip:setup/first_load',
+        'scoreboard players set #ver ip.var 3',
+        'function ip:setup/hud_tables',
+        'function ip:setup/item_tables',
+        'function ip:setup/bossbars',
+        'function ip:setup/conch_bar',
+        'schedule function ip:tick_slow 20t replace',
+    ]
+    dp.fn('load', lines)
+    dp.fn('setup/first_load', [
+        'scoreboard players set #pid ip.var 0',
+        'scoreboard players set #uid ip.var 0',
+        'scoreboard players set #conch ip.var 0',
+        'scoreboard players set #conch_t ip.var 0',
+        # leftovers from v0.2 (enchanting-table version)
+        *[f'scoreboard objectives remove {o}' for o in
+          ('ip', 'ip.pick', 'ip.bow', 'ip.life', 'ip.cd_melon', 'ip.cd_reaper', 'ip.cd_void', 'ip.cd_hit')],
+        f'tellraw @a {js([t("[Item Progression] ", "dark_aqua"), t("v0.3.2 Fishing loaded. Read your Fisher’s Almanac to start.", "aqua")])}',
+    ])
+    dp.json('data/minecraft/tags/function/load.json', {'values': [f'{NS}:load']})
+    dp.json('data/minecraft/tags/function/tick.json', {'values': [f'{NS}:tick']})
+
+    dp.fn('tick', [
+        'scoreboard players add #tick ip.var 1',
+        'scoreboard players operation #t10 ip.var = #tick ip.var',
+        'scoreboard players operation #t10 ip.var %= #10 ip.var',
+        'scoreboard players operation #t5 ip.var = #tick ip.var',
+        'scoreboard players operation #t5 ip.var %= #5 ip.var',
+        'execute as @a[tag=!ip.init] run function ip:player/init',
+        'execute as @a at @s run function ip:player/tick',
+        'execute as @e[type=minecraft:fishing_bobber,tag=!ip.hk] run function ip:fish/hook_init',
+        'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s run function ip:fish/hook_tick',
+        'execute if score #t5 ip.var matches 0 as @e[tag=ip.sc] at @s run function ip:creature/tick',
+        'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
+        'execute as @e[tag=ip.fx] at @s run function ip:fx/tick',
+        'execute as @e[type=minecraft:area_effect_cloud,tag=!ip.aecseen] run function ip:gear/kraken_check',
+        'execute if score #t5 ip.var matches 0 as @e[type=minecraft:area_effect_cloud,tag=ip.kraken] at @s run function ip:gear/kraken_tick',
+        'execute if score #t5 ip.var matches 0 as @e[tag=ip.drenched] at @s run function ip:gear/drench_tick',
+        'execute as @e[tag=ip.act] at @s run function ip:creature/act',
+    ])
+    # once per second
+    dp.fn('tick_slow', [
+        'schedule function ip:tick_slow 20t replace',
+        'execute as @a at @s run function ip:player/tick_slow',
+        'function ip:conch/tick_slow',
+        'function ip:boss/bars_cleanup',
+        'execute as @e[tag=ip.sc,tag=!ip.boss] at @s run function ip:creature/tick_slow',
+        'execute as @e[tag=ip.boss] at @s run function ip:boss/tick_slow',
+    ])
+
+    # ------------------------------------------------------------ player
+    dp.fn('player/init', [
+        'tag @s add ip.init',
+        'scoreboard players add #pid ip.var 1',
+        'scoreboard players operation @s ip.pid = #pid ip.var',
+        'scoreboard players set @s ip.tide 0',
+        'scoreboard players set @s ip.idle 0',
+        'function ip:eq/init_storage',
+        'function ip:eq/recalc',
+        'loot give @s loot ip:items/almanac',
+        f'tellraw @s {js([t("⚓ ", "dark_aqua"), t("Welcome! You got the ", "aqua"), t("Fisher’s Almanac", "gold"), t(". It explains everything in this pack.", "aqua")])}',
+        'scoreboard players enable @s ip.menu',
+    ])
+    dp.fn('player/tick', [
+        'execute if score @s ip.deaths matches 1.. run function ip:player/died',
+        'execute if score @s ip.menu matches 1.. run function ip:menu/dispatch',
+        # right click with a rod weapon (carrot on a stick base)
+        'execute if score @s ip.rodu matches 1.. run function ip:weapon/use',
+        # conch use
+        'execute if score @s ip.hornu matches 1.. run function ip:conch/used',
+        # cooldowns
+        'execute if score @s ip.lcd matches 1.. run scoreboard players remove @s ip.lcd 1',
+        'execute if score @s ip.combcd matches 1.. run scoreboard players remove @s ip.combcd 1',
+        'execute if score @s ip.fincd matches 1.. run scoreboard players remove @s ip.fincd 1',
+        'execute if score @s ip.ripcd matches 1.. run scoreboard players remove @s ip.ripcd 1',
+        # one-tick impulse tags from last tick
+        'tag @s remove ip.imp_dash',
+        'tag @s remove ip.imp_jump',
+        'tag @s remove ip.imp_launch',
+        'tag @s remove ip.busy',
+        # struggle
+        'execute if score @s ip.sg matches 1.. run function ip:struggle/tick',
+        # short knock-up from boss slams
+        'execute if entity @s[tag=ip.knocked] run function ip:util/knock_tick',
+        # movement items
+        'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"dolphin_fin"}}] run function ip:gear/fin_tick',
+        'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"bubble_charm"}}] run function ip:gear/bubble_tick',
+        'function ip:gear/riptide_tick',
+        # every 10 ticks: stats, set bonuses, sea slayer, HUD
+        'execute if score #t10 ip.var matches 0 run function ip:stats/calc',
+        'execute unless score @s ip.sg matches 1.. if score #t10 ip.var matches 0 run function ip:hud/tide_maybe',
+        # remember input state for edge detection
+        'tag @s remove ip.was_sneak',
+        'execute if predicate ip:sneak_key run tag @s add ip.was_sneak',
+        'tag @s remove ip.was_jump',
+        'execute if predicate ip:jump_key run tag @s add ip.was_jump',
+    ])
+    dp.fn('player/tick_slow', [
+        'scoreboard players enable @s ip.menu',
+        'function ip:tide/drain',
+        'function ip:gear/callings_apply',
+        'execute if score @s ip.cc_calm matches 1.. run scoreboard players remove @s ip.cc_calm 1',
+        'execute if score @s ip.cc_moon matches 1.. run scoreboard players remove @s ip.cc_moon 1',
+        'execute if score @s ip.cc_storm matches 1.. run scoreboard players remove @s ip.cc_storm 1',
+        'execute if score @s ip.hud matches 1.. run scoreboard players remove @s ip.hud 1',
+        # rejoin: cancel a struggle that was running when they left
+        'execute if score @s ip.leave matches 1.. run function ip:player/rejoin',
+    ])
+    dp.fn('player/rejoin', [
+        'scoreboard players set @s ip.leave 0',
+        'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
+    ])
+
+    # ------------------------------------------------------------ input predicates
+    dp.predicate('sneak_key', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                               'predicate': {'minecraft:type_specific/player': {'input': {'sneak': True}}}})
+    dp.predicate('jump_key', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                              'predicate': {'minecraft:type_specific/player': {'input': {'jump': True}}}})
+    dp.predicate('on_ground', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                               'predicate': {'minecraft:flags': {'is_on_ground': True}}})
+    dp.predicate('in_water', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                              'predicate': {'minecraft:flags': {'is_in_water': True}}})
+    dp.predicate('swimming', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                              'predicate': {'minecraft:flags': {'is_swimming': True}}})
+
+    # ------------------------------------------------------------ utilities
+    # Deal damage from a player: run as the victim, attacker tagged ip.atk. Needs storage ip:tmp dmg.amt
+    dp.fn('util/dmg_by_player', [
+        '$damage @s $(amt) minecraft:player_attack by @p[tag=ip.atk,limit=1]',
+    ])
+    # Deal damage from a mob: run as the victim, attacker tagged ip.atkm
+    dp.fn('util/dmg_by_mob', [
+        '$damage @s $(amt) minecraft:mob_attack by @e[tag=ip.atkm,limit=1]',
+    ])
+    dp.fn('util/dmg_generic', [
+        '$damage @s $(amt) minecraft:magic',
+    ])
+    # Fling the executing entity toward the player tagged ip.me (like a fished item)
+    dp.fn('util/fling', [
+        'execute store result score #x ip.t run data get entity @s Pos[0] 100',
+        'execute store result score #y ip.t run data get entity @s Pos[1] 100',
+        'execute store result score #z ip.t run data get entity @s Pos[2] 100',
+        'execute as @p[tag=ip.me] store result score #px ip.t run data get entity @s Pos[0] 100',
+        'execute as @p[tag=ip.me] store result score #py ip.t run data get entity @s Pos[1] 100',
+        'execute as @p[tag=ip.me] store result score #pz ip.t run data get entity @s Pos[2] 100',
+        'scoreboard players operation #px ip.t -= #x ip.t',
+        'scoreboard players operation #py ip.t -= #y ip.t',
+        'scoreboard players operation #pz ip.t -= #z ip.t',
+        # horizontal speed ~0.12 per block (mobs have more drag than items), capped so long casts
+        # don't launch them past the player; vertical: dy*0.1 + 0.5, capped at 0.9
+        'execute if score #px ip.t matches 2001.. run scoreboard players set #px ip.t 2000',
+        'execute if score #px ip.t matches ..-2001 run scoreboard players set #px ip.t -2000',
+        'execute if score #pz ip.t matches 2001.. run scoreboard players set #pz ip.t 2000',
+        'execute if score #pz ip.t matches ..-2001 run scoreboard players set #pz ip.t -2000',
+        'execute store result entity @s Motion[0] double 0.0012 run scoreboard players get #px ip.t',
+        'scoreboard players add #py ip.t 500',
+        'execute if score #py ip.t matches 901.. run scoreboard players set #py ip.t 900',
+        'execute if score #py ip.t matches ..299 run scoreboard players set #py ip.t 300',
+        'execute store result entity @s Motion[1] double 0.001 run scoreboard players get #py ip.t',
+        'execute store result entity @s Motion[2] double 0.0012 run scoreboard players get #pz ip.t',
+    ])
+    dp.fn('util/knock_tick', [
+        'scoreboard players remove @s ip.k 1',
+        'execute if score @s ip.k matches ..0 run effect clear @s minecraft:levitation',
+        'execute if score @s ip.k matches ..0 run tag @s remove ip.knocked',
+    ])
+    # new unique id for the executing entity
+    dp.fn('util/new_uid', [
+        'scoreboard players add #uid ip.var 1',
+        'scoreboard players operation @s ip.uid = #uid ip.var',
+    ])

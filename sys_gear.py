@@ -1,0 +1,593 @@
+"""Player stats, armor set bonuses, the 4 equipment slots, Callings of the Sea, upgrades,
+movement items, Kraken Ink and the server-wide Conches."""
+from core import NS, js, t, sel, sel_kv
+from items import ITEMS, EQUIPMENT_IDS, CALLINGS, EQ_SLOT_NAMES
+from sys_base import OBJECTIVES
+
+OBJECTIVES.update({'ip.deaths': 'deathCount', 'ip.ssap': 'dummy', 'ip.riph': 'dummy', 'ip.drench': 'dummy',
+                   'ip.atb': 'dummy', 'ip.dp': 'dummy', 'ip.sr': 'dummy'})
+
+STATS = ['scc', 'tg', 'trc', 'sw', 'ss', 'sz', 'cdr']
+ARMOR_SLOT = {'helmet': 'armor.head', 'chestplate': 'armor.chest', 'leggings': 'armor.legs', 'boots': 'armor.feet'}
+SLOTS = ['neck', 'cloak', 'belt', 'brace']
+CALL_CAP = 5
+
+
+def add_stats(stats, prefix=''):
+    return [f'scoreboard players add @s ip.{prefix}{k} {v}' for k, v in stats.items() if v]
+
+
+def build(dp):
+    stats(dp)
+    equipment(dp)
+    callings(dp)
+    upgrades(dp)
+    movement(dp)
+    kraken(dp)
+    conches(dp)
+    deaths(dp)
+
+
+# ====================================================================== stats
+def stats(dp):
+    body = [f'scoreboard players set @s ip.{k} 0' for k in STATS] + ['scoreboard players set @s ip.rodt 0']
+    # armor in armor slots only
+    for iid, it in ITEMS.items():
+        if 'set' in it.data and it.stats:
+            piece = iid.split('_')[-1]
+            slot = ARMOR_SLOT.get(piece, 'armor.feet')
+            dp.fn(f'stats/add/{iid}', add_stats(it.stats))
+            body.append(f'execute if items entity @s {slot} {sel(iid)} run function ip:stats/add/{iid}')
+    # rods: main hand wins, offhand counts if the main hand is not a rod
+    for iid, it in ITEMS.items():
+        if 'rod' in it.data:
+            dp.fn(f'stats/add/{iid}', add_stats(it.stats) + [f'scoreboard players set @s ip.rodt {it.data["rod"]}'])
+    body += [
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"1"}}] run function ip:stats/add/driftwood_rod',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"2"}}] run function ip:stats/add/coral_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"1"}}] run function ip:stats/add/driftwood_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"2"}}] run function ip:stats/add/coral_rod',
+        # rod enchantments (on any fishing rod in the main hand)
+        'execute if items entity @s weapon.mainhand minecraft:fishing_rod run function ip:stats/rod_enchants',
+    ]
+    # equipment, callings
+    body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'trc', 'sw', 'sz', 'cdr']]
+    body += [
+        'scoreboard players operation #c ip.t = @s ip.c_hunt',
+        'scoreboard players operation #c ip.t *= #2 ip.var',
+        'scoreboard players operation @s ip.scc += #c ip.t',
+        'scoreboard players operation #c ip.t = @s ip.c_shell',
+        'scoreboard players operation #c ip.t *= #3 ip.var',
+        'scoreboard players operation @s ip.sw += #c ip.t',
+        'scoreboard players operation #c ip.t = @s ip.c_cur',
+        'scoreboard players operation #c ip.t *= #5 ip.var',
+        'scoreboard players operation @s ip.tg += #c ip.t',
+        'scoreboard players operation #c ip.t = @s ip.c_fort',
+        'scoreboard players operation #c ip.t *= #3 ip.var',
+        'scoreboard players operation @s ip.trc += #c ip.t',
+        'execute if score @s ip.cdr matches 51.. run scoreboard players set @s ip.cdr 50',
+        'function ip:stats/sets',
+        'function ip:stats/slayer',
+        # Reef Cloak: night vision underwater
+        'execute if score @s ip.e_nv matches 1.. if predicate ip:eyes_in_water run effect give @s minecraft:night_vision 15 0 true',
+    ]
+    dp.fn('stats/calc', body)
+    dp.predicate('eyes_in_water', {'type': 'minecraft:location_check', 'offsetY': 1.6,
+                                   'predicate': {'fluid': {'fluids': '#minecraft:water'}}})
+    re = []
+    for ench, stat, per in [('anglers_call', 'scc', 1), ('deep_pull', 'tg', 8), ('sunken_riches', 'trc', 1)]:
+        for lvl in range(1, 6):
+            if ench != 'anglers_call' and lvl > 3:
+                continue
+            re.append(f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:{ench}",levels:{lvl}}}]] run scoreboard players add @s ip.{stat} {per * lvl}')
+    dp.fn('stats/rod_enchants', re)
+
+    # set bonuses
+    sets = []
+    for setid, effect in [('shoreline', None), ('reef', None)]:
+        cond = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel(setid + "_" + p)}' for p in ARMOR_SLOT)
+        sets += [f'scoreboard players set #full ip.t 0',
+                 f'execute {cond} run scoreboard players set #full ip.t 1',
+                 f'execute if score #full ip.t matches 1 run function ip:stats/set_{setid}_on',
+                 f'execute if score #full ip.t matches 0 if entity @s[tag=ip.set_{setid}] run function ip:stats/set_{setid}_off']
+    dp.fn('stats/sets', sets)
+    dp.fn('stats/set_shoreline_on', [
+        'effect give @s minecraft:water_breathing 15 0 true',
+        'execute if entity @s[tag=ip.set_shoreline] run return 0',
+        'tag @s add ip.set_shoreline',
+        'attribute @s minecraft:water_movement_efficiency modifier add ip:set_shoreline 0.33 add_value',
+    ])
+    dp.fn('stats/set_shoreline_off', [
+        'tag @s remove ip.set_shoreline',
+        'attribute @s minecraft:water_movement_efficiency modifier remove ip:set_shoreline',
+    ])
+    dp.fn('stats/set_reef_on', [
+        'effect give @s minecraft:conduit_power 15 0 true',
+        'tag @s add ip.set_reef',
+    ])
+    dp.fn('stats/set_reef_off', ['tag @s remove ip.set_reef'])
+
+    # Sea Slayer: more melee damage while a sea creature or fishing boss is close
+    dp.fn('stats/slayer', [
+        'scoreboard players operation #ss ip.t = @s ip.ss',
+        'execute unless entity @e[tag=ip.sea,distance=..10] run scoreboard players set #ss ip.t 0',
+        'execute if score #ss ip.t = @s ip.ssap run return 0',
+        'scoreboard players operation @s ip.ssap = #ss ip.t',
+        'attribute @s minecraft:attack_damage modifier remove ip:sea_slayer',
+        'execute if score #ss ip.t matches ..0 run return 0',
+        'execute store result storage ip:tmp w.v double 0.01 run scoreboard players get #ss ip.t',
+        'function ip:stats/slayer_set with storage ip:tmp w',
+    ])
+    dp.fn('stats/slayer_set', ['$attribute @s minecraft:attack_damage modifier add ip:sea_slayer $(v) add_multiplied_total'])
+
+
+# ====================================================================== equipment
+def equipment(dp):
+    dp.fn('eq/pid', [
+        'execute store result storage ip:tmp eq.pid int 1 run scoreboard players get @s ip.pid',
+    ])
+    dp.fn('eq/init_storage', ['function ip:eq/pid', 'function ip:eq/init_m with storage ip:tmp eq'])
+    dp.fn('eq/init_m', ['$execute unless data storage ip:eq p$(pid) run data modify storage ip:eq p$(pid) set value {neck:"none",cloak:"none",belt:"none",brace:"none"}'])
+
+    # stats from equipment
+    dp.fn('eq/recalc', [
+        'scoreboard players set @s ip.e_scc 0', 'scoreboard players set @s ip.e_trc 0',
+        'scoreboard players set @s ip.e_sw 0', 'scoreboard players set @s ip.e_sz 0',
+        'scoreboard players set @s ip.e_cdr 0', 'scoreboard players set @s ip.e_slow 0',
+        'scoreboard players set @s ip.e_nodrain 0', 'scoreboard players set @s ip.e_nv 0',
+        'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
+        'function ip:eq/pid',
+        'function ip:eq/recalc_m with storage ip:tmp eq',
+        'attribute @s minecraft:knockback_resistance modifier remove ip:anchor_belt',
+        'execute if score @s ip.e_kb matches 1.. run attribute @s minecraft:knockback_resistance modifier add ip:anchor_belt 0.5 add_value',
+    ])
+    dp.fn('eq/recalc_m', [
+        '$data modify storage ip:tmp eqs set from storage ip:eq p$(pid)',
+        'function ip:eq/recalc_s with storage ip:tmp eqs',
+    ])
+    dp.fn('eq/recalc_s', [f'$function ip:eq/stat/$({s})' for s in SLOTS])
+    dp.fn('eq/stat/none', ['scoreboard players add @s ip.e_scc 0'])
+    FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb'}
+    for iid in EQUIPMENT_IDS:
+        it = ITEMS[iid]
+        body = [f'scoreboard players add @s ip.e_{k} {v}' for k, v in it.stats.items() if v]
+        for f, obj in FLAG.items():
+            if it.data.get(f):
+                body.append(f'scoreboard players set @s ip.{obj} 1')
+        dp.fn(f'eq/stat/{iid}', body or ['scoreboard players add @s ip.e_scc 0'])
+
+    # equip by right click (the item is a 0s consumable)
+    for iid in EQUIPMENT_IDS:
+        slot = ITEMS[iid].data['eq']
+        dp.adv(f'eq/use_{iid}', {
+            'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+                'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': iid}}}}}}},
+            'rewards': {'function': f'ip:eq/use_{iid}'}})
+        dp.fn(f'eq/use_{iid}', [
+            f'advancement revoke @s only ip:eq/use_{iid}',
+            'function ip:eq/pid',
+            f'data modify storage ip:tmp eq.slot set value "{slot}"',
+            f'data modify storage ip:tmp eq.new set value "{iid}"',
+            'function ip:eq/swap with storage ip:tmp eq',
+            'function ip:eq/recalc',
+            f'tellraw @s {js([t("⚓ ", "dark_aqua"), t("Equipped ", "gray"), t(ITEMS[iid].name, "aqua"), t(" in your " + EQ_SLOT_NAMES[slot] + " slot.", "gray")])}',
+            'playsound minecraft:item.armor.equip_chain player @s ~ ~ ~ 1 1.2',
+        ])
+    dp.fn('eq/swap', [
+        '$data modify storage ip:tmp eq.old set from storage ip:eq p$(pid).$(slot)',
+        '$data modify storage ip:eq p$(pid).$(slot) set value "$(new)"',
+        'function ip:eq/give_old with storage ip:tmp eq',
+    ])
+    dp.fn('eq/give_old', [
+        '$execute unless data storage ip:tmp eq{old:"none"} run loot give @s loot ip:items/$(old)',
+    ])
+    # unequip from the menu: slot names by number 2..5
+    for n, s in enumerate(SLOTS, start=2):
+        dp.fn(f'eq/unequip_{s}', [
+            'function ip:eq/pid',
+            f'data modify storage ip:tmp eq.slot set value "{s}"',
+            'data modify storage ip:tmp eq.new set value "none"',
+            'function ip:eq/swap with storage ip:tmp eq',
+            'function ip:eq/recalc',
+            'playsound minecraft:item.armor.equip_generic player @s ~ ~ ~ 1 0.8',
+            'function ip:menu/equipment',
+        ])
+    # the "My Equipment" dialog
+    dp.fn('menu/equipment', [
+        'function ip:eq/pid',
+        'function ip:menu/equipment_m with storage ip:tmp eq',
+    ])
+    dlg = {
+        'type': 'minecraft:multi_action',
+        'title': t('My Equipment', 'dark_aqua', bold=True),
+        'body': [{'type': 'minecraft:plain_message', 'width': 300, 'contents': t(
+            'Right click an equipment piece to wear it. Hover a piece to read it. Take one off below.', 'gray')}],
+        'columns': 2,
+        'actions': [
+            {'label': t('Take off Necklace', 'yellow'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 2'}},
+            {'label': t('Take off Cloak', 'yellow'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 3'}},
+            {'label': t('Take off Belt', 'yellow'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 4'}},
+            {'label': t('Take off Bracelet', 'yellow'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 5'}},
+            {'label': t('My Stats', 'aqua'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 6'}},
+            {'label': t('Back to the Almanac', 'gold'), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 10'}},
+        ],
+        'exit_action': {'label': t('Close'), 'width': 150},
+    }
+    from core import snbt
+    lines = [
+        f'data modify storage ip:tmp dlg set value {snbt(dlg)}',
+        '$data modify storage ip:tmp eqs set from storage ip:eq p$(pid)',
+    ]
+    out = [lines[0], lines[1]]
+    for s in SLOTS:
+        out.append('data modify storage ip:tmp dlg.body append value {type:"minecraft:item",show_tooltip:true,show_decorations:false,width:16,height:16,description:{contents:{text:"' + EQ_SLOT_NAMES[s] + '",color:"gray"},width:200}}')
+        out.append(f'function ip:menu/eq_item_{s} with storage ip:tmp eqs')
+        dp.fn(f'menu/eq_item_{s}', [f'$data modify storage ip:tmp dlg.body[-1].item set from storage ip:data items.$({s})'])
+    out.append('function ip:menu/show with storage ip:tmp')
+    dp.fn('menu/equipment_m', out)
+    dp.fn('menu/show', ['$dialog show @s $(dlg)'])
+
+    # the My Stats dialog
+    st_names = [('scc', 'Sea Creature Chance', 'dark_aqua'), ('tg', 'Tide Gain', 'aqua'), ('trc', 'Treasure Chance', 'gold'),
+                ('sw', 'Sea Ward', 'blue'), ('ss', 'Sea Slayer', 'red'), ('sz', 'Struggle Zone', 'green'),
+                ('cdr', 'Rod Weapon Cooldown', 'light_purple')]
+    m = ['function ip:stats/calc']
+    for k, _, _ in st_names:
+        m.append(f'execute store result storage ip:tmp st.{k} int 1 run scoreboard players get @s ip.{k}')
+    for k in ['tide', 'c_vit', 'c_hunt', 'c_shell', 'c_cur', 'c_fort', 'hotd']:
+        m.append(f'execute store result storage ip:tmp st.{k} int 1 run scoreboard players get @s ip.{k}')
+    m.append('function ip:menu/stats_m with storage ip:tmp st')
+    dp.fn('menu/stats', m)
+    parts = []
+    for k, name, col in st_names:
+        sign = '-' if k == 'cdr' else '+'
+        parts.append(f'{{"text":"{name}: ","color":"gray"}},{{"text":"{sign}$({k})%\\n","color":"{col}"}}')
+    stats_text = '[' + ','.join(parts) + ',{"text":"\\nTide: ","color":"gray"},{"text":"$(tide)/1000\\n","color":"aqua"}]'
+    calls_text = ('[{"text":"Callings of the Sea\\n","color":"light_purple","bold":true},'
+                  '{"text":"Vitality $(c_vit)/5   Hunt $(c_hunt)/5   Shell $(c_shell)/5\\nCurrent $(c_cur)/5   Fortune $(c_fort)/5\\n","color":"gray","bold":false},'
+                  '{"text":"Hearts of the Deep $(hotd)/5","color":"gray","bold":false}]')
+    dp.fn('menu/stats_m', [
+        '$dialog show @s {type:"minecraft:multi_action",title:{text:"My Fishing Stats",color:"dark_aqua",bold:true},'
+        'body:[{type:"minecraft:plain_message",width:260,contents:' + stats_text + '},'
+        '{type:"minecraft:plain_message",width:260,contents:' + calls_text + '}],'
+        'columns:2,actions:[{label:{text:"My Equipment",color:"aqua"},width:150,action:{type:"minecraft:run_command",command:"/trigger ip.menu set 1"}},'
+        '{label:{text:"Back to the Almanac",color:"gold"},width:150,action:{type:"minecraft:run_command",command:"/trigger ip.menu set 10"}}],'
+        'exit_action:{label:"Close",width:150}}',
+    ])
+
+
+# ====================================================================== Callings of the Sea, Heart of the Deep
+def callings(dp):
+    score = {'vitality': 'c_vit', 'hunt': 'c_hunt', 'shell': 'c_shell', 'current': 'c_cur', 'fortune': 'c_fort'}
+    for cid, cname, _ in CALLINGS:
+        obj = score[cid]
+        iid = f'calling_{cid}'
+        dp.adv(f'calling/{cid}', {
+            'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+                'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': iid}}}}}}},
+            'rewards': {'function': f'ip:calling/{cid}'}})
+        dp.fn(f'calling/{cid}', [
+            f'advancement revoke @s only ip:calling/{cid}',
+            f'execute if score @s ip.{obj} matches {CALL_CAP}.. run return run function ip:calling/full_{cid}',
+            f'scoreboard players add @s ip.{obj} 1',
+            'scoreboard players set @s ip.vitap -1',
+            'scoreboard players set @s ip.curap -1',
+            'function ip:gear/callings_apply',
+            'particle minecraft:totem_of_undying ~ ~1 ~ 0.4 0.6 0.4 0.3 40 force @a[distance=..32]',
+            'playsound minecraft:block.conduit.activate player @a ~ ~ ~ 1 1.2',
+            f'tellraw @s [{js(t("✦ ", "light_purple"))},{js(t(cname, "light_purple", bold=True))},{js(t(" answered you! ", "gray"))},{{"score":{{"name":"@s","objective":"ip.{obj}"}},"color":"light_purple"}},{js(t("/5", "light_purple"))}]',
+        ])
+        dp.fn(f'calling/full_{cid}', [
+            f'loot give @s loot ip:items/{iid}',
+            f'tellraw @s {js([t("✦ ", "light_purple"), t("You already have 5 of this Calling. It was given back.", "gray")])}',
+        ])
+    dp.adv('calling/heart', {
+        'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+            'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'heart_of_deep'}}}}}}},
+        'rewards': {'function': 'ip:calling/heart'}})
+    dp.fn('calling/heart', [
+        'advancement revoke @s only ip:calling/heart',
+        'execute if score @s ip.hotd matches 5.. run return run function ip:calling/heart_full',
+        'scoreboard players add @s ip.hotd 1',
+        'scoreboard players set @s ip.vitap -1',
+        'function ip:gear/callings_apply',
+        'playsound minecraft:entity.player.levelup player @s ~ ~ ~ 1 0.7',
+        f'tellraw @s [{js(t("❤ ", "red"))},{js(t("+1 permanent heart. ", "red"))},{{"score":{{"name":"@s","objective":"ip.hotd"}},"color":"red"}},{js(t("/5 Hearts of the Deep.", "gray"))}]',
+    ])
+    dp.fn('calling/heart_full', [
+        'loot give @s loot ip:items/heart_of_deep',
+        f'tellraw @s {js([t("❤ ", "red"), t("You already have 5 Hearts of the Deep. It was given back.", "gray")])}',
+    ])
+    # apply attribute modifiers when the levels change (or after death)
+    dp.fn('gear/callings_apply', [
+        'scoreboard players operation #v ip.t = @s ip.c_vit',
+        'scoreboard players operation #v ip.t += @s ip.hotd',
+        'execute unless score #v ip.t = @s ip.vitap run function ip:gear/vit_apply',
+        'execute unless score @s ip.c_cur = @s ip.curap run function ip:gear/cur_apply',
+    ])
+    dp.fn('gear/vit_apply', [
+        'scoreboard players operation @s ip.vitap = #v ip.t',
+        'attribute @s minecraft:max_health modifier remove ip:sea_hearts',
+        'execute if score #v ip.t matches ..0 run return 0',
+        'scoreboard players operation #v2 ip.t = #v ip.t',
+        'scoreboard players operation #v2 ip.t *= #2 ip.var',
+        'execute store result storage ip:tmp w.v double 1 run scoreboard players get #v2 ip.t',
+        'function ip:gear/vit_set with storage ip:tmp w',
+    ])
+    dp.fn('gear/vit_set', ['$attribute @s minecraft:max_health modifier add ip:sea_hearts $(v) add_value'])
+    dp.fn('gear/cur_apply', [
+        'scoreboard players operation @s ip.curap = @s ip.c_cur',
+        'attribute @s minecraft:water_movement_efficiency modifier remove ip:calling_current',
+        'execute if score @s ip.c_cur matches ..0 run return 0',
+        'execute store result storage ip:tmp w.v double 0.05 run scoreboard players get @s ip.c_cur',
+        'function ip:gear/cur_set with storage ip:tmp w',
+    ])
+    dp.fn('gear/cur_set', ['$attribute @s minecraft:water_movement_efficiency modifier add ip:calling_current $(v) add_value'])
+
+
+# ====================================================================== upgrades and consumables
+def upgrades(dp):
+    # Prismarine Core: pickaxe in the main hand
+    dp.adv('upgrade/core', {
+        'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+            'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'prismarine_core'}}}}}}},
+        'rewards': {'function': 'ip:upgrade/core'}})
+    dp.fn('upgrade/core', [
+        'advancement revoke @s only ip:upgrade/core',
+        'execute unless items entity @s weapon.mainhand #minecraft:pickaxes run return run function ip:upgrade/core_fail',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{core:"1"}}] run return run function ip:upgrade/core_fail',
+        'item modify entity @s weapon.mainhand ip:upgrade/core',
+        'playsound minecraft:block.amethyst_block.chime player @s ~ ~ ~ 1 0.8',
+        'playsound minecraft:block.smithing_table.use player @s ~ ~ ~ 1 1',
+        f'tellraw @s {js([t("⚒ ", "aqua"), t("Your pickaxe got ", "gray"), t("+15% Mining Speed", "aqua"), t("!", "gray")])}',
+    ])
+    dp.fn('upgrade/core_fail', [
+        'loot give @s loot ip:items/prismarine_core',
+        f'tellraw @s {js([t("⚒ ", "red"), t("Hold a pickaxe that has no Prismarine Core yet in your main hand.", "gray")])}',
+    ])
+    dp.modifier('upgrade/core', [
+        {'type': 'minecraft:set_attributes', 'replace': False, 'modifiers': [
+            {'attribute': 'minecraft:block_break_speed', 'id': 'ip:prismarine_core', 'amount': 0.15,
+             'operation': 'add_multiplied_base', 'slot': 'mainhand'}]},
+        {'type': 'minecraft:set_custom_data', 'tag': '{ip:{core:"1"}}'},
+        {'type': 'minecraft:set_lore', 'mode': 'append', 'lore': [
+            {'text': 'Prismarine Core: +15% Mining Speed', 'color': 'aqua', 'italic': False}]},
+    ])
+    # Shark Tooth: sword or axe in the main hand
+    dp.adv('upgrade/tooth', {
+        'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+            'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'shark_tooth'}}}}}}},
+        'rewards': {'function': 'ip:upgrade/tooth'}})
+    dp.fn('upgrade/tooth', [
+        'advancement revoke @s only ip:upgrade/tooth',
+        'scoreboard players set #ok ip.t 0',
+        'execute if items entity @s weapon.mainhand #minecraft:swords run scoreboard players set #ok ip.t 1',
+        'execute if items entity @s weapon.mainhand #minecraft:axes run scoreboard players set #ok ip.t 1',
+        'execute if score #ok ip.t matches 0 run return run function ip:upgrade/tooth_fail',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{tooth:"1"}}] run return run function ip:upgrade/tooth_fail',
+        'item modify entity @s weapon.mainhand ip:upgrade/tooth',
+        'playsound minecraft:block.grindstone.use player @s ~ ~ ~ 1 1.2',
+        f'tellraw @s {js([t("⚔ ", "red"), t("Your weapon got ", "gray"), t("+2 Attack Damage", "red"), t("!", "gray")])}',
+    ])
+    dp.fn('upgrade/tooth_fail', [
+        'loot give @s loot ip:items/shark_tooth',
+        f'tellraw @s {js([t("⚔ ", "red"), t("Hold a sword or axe that has no Shark Tooth yet in your main hand.", "gray")])}',
+    ])
+    dp.modifier('upgrade/tooth', [
+        {'type': 'minecraft:set_attributes', 'replace': False, 'modifiers': [
+            {'attribute': 'minecraft:attack_damage', 'id': 'ip:shark_tooth', 'amount': 2.0,
+             'operation': 'add_value', 'slot': 'mainhand'}]},
+        {'type': 'minecraft:set_custom_data', 'tag': '{ip:{tooth:"1"}}'},
+        {'type': 'minecraft:set_lore', 'mode': 'append', 'lore': [
+            {'text': 'Shark Tooth: +2 Attack Damage', 'color': 'red', 'italic': False}]},
+    ])
+    # Kelp Essence: fully grow the 3x3 of crops around the crop it was used on
+    dp.adv('upgrade/kelp', {
+        'criteria': {'c': {'trigger': 'minecraft:item_used_on_block', 'conditions': {
+            'location': {'type': 'minecraft:match_tool', 'predicate': {
+                'predicates': {'minecraft:custom_data': {'ip': {'id': 'kelp_essence'}}}}}}}},
+        'rewards': {'function': 'ip:upgrade/kelp'}})
+    dp.fn('upgrade/kelp', [
+        'advancement revoke @s only ip:upgrade/kelp',
+        'scoreboard players set #ray ip.t 0',
+        'execute anchored eyes positioned ^ ^ ^ run function ip:upgrade/kelp_ray',
+    ])
+    dp.fn('upgrade/kelp_ray', [
+        'scoreboard players add #ray ip.t 1',
+        'execute if score #ray ip.t matches 60.. run return 0',
+        'execute if block ~ ~ ~ #ip:growable run return run function ip:upgrade/kelp_grow',
+        'execute positioned ^ ^ ^0.1 run function ip:upgrade/kelp_ray',
+    ])
+    grow = []
+    crops = [('wheat', 7), ('carrots', 7), ('potatoes', 7), ('beetroots', 3), ('nether_wart', 3)]
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            for c, age in crops:
+                grow.append(f'execute positioned ~{dx} ~ ~{dz} if block ~ ~ ~ minecraft:{c} run setblock ~ ~ ~ minecraft:{c}[age={age}]')
+    grow += ['particle minecraft:happy_villager ~ ~0.5 ~ 1 0.3 1 0 30 force @a[distance=..32]',
+             'particle minecraft:bubble_pop ~ ~0.5 ~ 1 0.3 1 0.05 20 force @a[distance=..32]',
+             'playsound minecraft:item.bone_meal.use player @a ~ ~ ~ 1 0.8']
+    dp.fn('upgrade/kelp_grow', ['execute align xyz positioned ~0.5 ~ ~0.5 run function ip:upgrade/kelp_grow_at'])
+    dp.fn('upgrade/kelp_grow_at', grow)
+    dp.tag('block', 'growable', [f'minecraft:{c}' for c, _ in crops])
+
+
+# ====================================================================== movement items
+def movement(dp):
+    dp.fn('gear/fin_tick', [
+        'execute unless predicate ip:swimming run return 0',
+        'execute unless predicate ip:sneak_key run return 0',
+        'execute if entity @s[tag=ip.was_sneak] run return 0',
+        'execute if score @s ip.fincd matches 1.. run return run playsound minecraft:block.note_block.bass player @s ~ ~ ~ 0.5 0.6',
+        'tag @s add ip.imp_dash',
+        'scoreboard players set @s ip.fincd 60',
+        'particle minecraft:bubble ~ ~0.5 ~ 0.4 0.4 0.4 0.1 30 force @a[distance=..32]',
+        'particle minecraft:dolphin ~ ~0.5 ~ 0.4 0.4 0.4 0.1 20 force @a[distance=..32]',
+    ])
+    dp.fn('gear/bubble_tick', [
+        'execute if predicate ip:on_ground run return run scoreboard players set @s ip.bubble 1',
+        'execute if predicate ip:in_water run scoreboard players set @s ip.bubble 1',
+        'execute unless predicate ip:jump_key run return 0',
+        'execute if entity @s[tag=ip.was_jump] run return 0',
+        'execute if score @s ip.bubble matches ..0 run return 0',
+        'scoreboard players set #near ip.t 0',
+        'execute if predicate ip:in_water run scoreboard players set #near ip.t 1',
+        'execute if block ~ ~-1 ~ minecraft:water run scoreboard players set #near ip.t 1',
+        'execute if block ~ ~-2 ~ minecraft:water run scoreboard players set #near ip.t 1',
+        'execute if block ~ ~-3 ~ minecraft:water run scoreboard players set #near ip.t 1',
+        'execute if score #near ip.t matches 0 run return 0',
+        'execute if predicate ip:in_water if block ~ ~1 ~ minecraft:water run return 0',
+        'scoreboard players set @s ip.bubble 0',
+        'tag @s add ip.imp_jump',
+        'particle minecraft:bubble_pop ~ ~ ~ 0.4 0.1 0.4 0.1 30 force @a[distance=..32]',
+        'particle minecraft:splash ~ ~ ~ 0.4 0.1 0.4 0.1 30 force @a[distance=..32]',
+    ])
+    # Riptide Feather: hold right click for a moment to launch, uses one feather
+    dp.adv('gear/riptide_use', {
+        'criteria': {'c': {'trigger': 'minecraft:using_item', 'conditions': {
+            'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'riptide_feather'}}}}}}},
+        'rewards': {'function': 'ip:gear/riptide_hold'}})
+    dp.fn('gear/riptide_hold', [
+        'advancement revoke @s only ip:gear/riptide_use',
+        'tag @s add ip.rip_hold',
+        'scoreboard players add @s ip.riph 1',
+        'execute if score @s ip.riph matches 1 run playsound minecraft:item.trident.riptide_1 player @s ~ ~ ~ 0.4 1.5',
+        'particle minecraft:bubble ~ ~1 ~ 0.3 0.4 0.3 0.05 3 force @a[distance=..32]',
+        'execute if score @s ip.riph matches 10.. if score @s ip.ripcd matches 0 run function ip:gear/riptide_go',
+    ])
+    # Runs from an advancement reward, i.e. during the player's own tick, AFTER this tick's enchantment
+    # tick effects. The impulse tag is set on the next function tick (riptide_tick) so the enchantment
+    # sees it during that tick's player update.
+    dp.fn('gear/riptide_go', [
+        'tag @s add ip.rip_go',
+        'tag @s add ip.rip_take',
+        'scoreboard players set @s ip.ripcd 30',
+        'scoreboard players set @s ip.riph 0',
+        'particle minecraft:splash ~ ~1 ~ 0.4 0.6 0.4 0.2 60 force @a[distance=..32]',
+        'particle minecraft:bubble_column_up ~ ~0.5 ~ 0.4 0.4 0.4 0.2 30 force @a[distance=..32]',
+    ])
+    # called from the player tick (before the impulse fires this tick, the feather is still there;
+    # the feather is used up one tick later)
+    dp.fn('gear/riptide_tick', [
+        'execute if entity @s[tag=ip.rip_go] run tag @s add ip.imp_launch',
+        'tag @s remove ip.rip_go',
+        'execute if entity @s[tag=ip.rip_take2] run function ip:gear/riptide_take',
+        'tag @s remove ip.rip_take2',
+        'execute if entity @s[tag=ip.rip_take] run tag @s add ip.rip_take2',
+        'tag @s remove ip.rip_take',
+        'execute unless entity @s[tag=ip.rip_hold] run scoreboard players set @s ip.riph 0',
+        'tag @s remove ip.rip_hold',
+    ])
+    dp.fn('gear/riptide_take', [
+        f'execute if items entity @s weapon.mainhand {sel("riptide_feather")} run return run item modify entity @s weapon.mainhand ip:take_one',
+        f'execute if items entity @s weapon.offhand {sel("riptide_feather")} run item modify entity @s weapon.offhand ip:take_one',
+    ])
+    dp.modifier('take_one', {'type': 'minecraft:set_count', 'count': -1, 'add': True})
+
+
+# ====================================================================== Kraken Ink and Drenched
+def kraken(dp):
+    dp.fn('gear/kraken_check', [
+        'tag @s add ip.aecseen',
+        'execute store result score #c ip.t run data get entity @s potion_contents.custom_color',
+        'execute if score #c ip.t matches 1315880 run tag @s add ip.kraken',
+    ])
+    dp.fn('gear/kraken_tick', [
+        'particle minecraft:squid_ink ~ ~0.3 ~ 1.5 0.2 1.5 0.01 6 force @a[distance=..32]',
+        'execute as @e[type=#ip:drenchable,distance=..3.5] run function ip:gear/drench',
+    ])
+    dp.fn('gear/drench', [
+        'execute unless score @s ip.drench matches 1.. run attribute @s minecraft:armor modifier add ip:drenched -4 add_value',
+        'scoreboard players set @s ip.drench 120',
+        'tag @s add ip.drenched',
+    ])
+    dp.fn('gear/drench_tick', [
+        'scoreboard players remove @s ip.drench 5',
+        'particle minecraft:falling_water ~ ~1.2 ~ 0.3 0.4 0.3 0 2 force @a[distance=..24]',
+        'execute if score @s ip.drench matches ..0 run function ip:gear/drench_end',
+    ])
+    dp.fn('gear/drench_end', [
+        'attribute @s minecraft:armor modifier remove ip:drenched',
+        'tag @s remove ip.drenched',
+        'scoreboard players reset @s ip.drench',
+    ])
+    dp.tag('entity_type', 'drenchable', [f'minecraft:{m}' for m in [
+        'zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged', 'wither_skeleton',
+        'spider', 'cave_spider', 'creeper', 'witch', 'guardian', 'elder_guardian', 'pufferfish', 'slime',
+        'magma_cube', 'enderman', 'endermite', 'silverfish', 'pillager', 'vindicator', 'evoker', 'ravager',
+        'vex', 'blaze', 'ghast', 'piglin', 'piglin_brute', 'zombified_piglin', 'hoglin', 'zoglin', 'phantom',
+        'breeze', 'creaking', 'shulker', 'warden', 'wither']])
+
+
+# ====================================================================== Conches (server-wide)
+CONCHES = {
+    'calm': (1, 'Calm Conch', 'Calm Seas', 'yellow', '+20% Tide Gain and +5% Treasure Chance for everyone',
+             ['weather clear 300s']),
+    'moon': (2, 'Moon Conch', 'Moonrise', 'light_purple', '+5% Sea Creature Chance, rare creatures twice as often',
+             ['time set midnight']),
+    'storm': (3, 'Storm Conch', 'Tempest Call', 'blue', 'the Tide fills twice as fast for everyone',
+              ['weather thunder 300s']),
+}
+
+
+def conches(dp):
+    dp.fn('setup/conch_bar', ['bossbar add ip:conch ""', 'bossbar set ip:conch max 300', 'bossbar set ip:conch style notched_10'])
+    used = []
+    for cid, (n, name, effect, color, desc, cmds) in CONCHES.items():
+        used.append(f'execute if items entity @s weapon.mainhand {sel_kv("conch", cid)} run return run function ip:conch/try_{cid}')
+    for cid in CONCHES:
+        used.append(f'execute if items entity @s weapon.offhand {sel_kv("conch", cid)} run return run function ip:conch/try_{cid}')
+    dp.fn('conch/used', ['scoreboard players set @s ip.hornu 0'] + used)
+    # The 10 minute cooldown is tracked on the scoreboard too: a goat horn only applies its
+    # use_cooldown component when the horn is held for the full use time.
+    for cid, (n, name, effect, color, desc, cmds) in CONCHES.items():
+        dp.fn(f'conch/try_{cid}', [
+            f'execute if score @s ip.cc_{cid} matches 1.. run return run function ip:conch/wait_{cid}',
+            f'scoreboard players set @s ip.cc_{cid} 600',
+            f'function ip:conch/blow_{cid}',
+        ])
+        dp.fn(f'conch/wait_{cid}', [
+            f'title @s actionbar {js([t(name, "aqua"), t(" is still recharging: ", "gray"), {"score": {"name": "@s", "objective": f"ip.cc_{cid}"}, "color": "yellow"}, t("s", "yellow")])}',
+            'playsound minecraft:block.note_block.bass player @s ~ ~ ~ 0.6 0.6',
+        ])
+    for cid, (n, name, effect, color, desc, cmds) in CONCHES.items():
+        dp.fn(f'conch/blow_{cid}', [
+            f'scoreboard players set #conch ip.var {n}',
+            'scoreboard players set #conch_t ip.var 300',
+        ] + cmds + [
+            f'bossbar set ip:conch name {js([t(effect, color, bold=True), t("  •  ", "dark_gray"), t(desc, "gray")])}',
+            f'bossbar set ip:conch color {"purple" if color == "light_purple" else color}',
+            'bossbar set ip:conch value 300',
+            'bossbar set ip:conch players @a',
+            'bossbar set ip:conch visible true',
+            f'tellraw @a {js([t("\U0001F41A ", "aqua"), {"selector": "@s", "color": "yellow"}, t(" blew the ", "gray"), t(name, "aqua"), t("! ", "gray"), t(effect, color, bold=True), t(" for 5 minutes: " + desc + ".", "gray")])}',
+            'execute as @a at @s run playsound minecraft:block.conduit.ambient.short master @s ~ ~ ~ 1 0.7',
+        ])
+    dp.fn('conch/tick_slow', [
+        'execute if score #conch_t ip.var matches ..0 run return 0',
+        'scoreboard players remove #conch_t ip.var 1',
+        'execute store result bossbar ip:conch value run scoreboard players get #conch_t ip.var',
+        'bossbar set ip:conch players @a',
+        'execute if score #conch_t ip.var matches ..0 run function ip:conch/end',
+    ])
+    dp.fn('conch/end', [
+        'scoreboard players set #conch ip.var 0',
+        'bossbar set ip:conch visible false',
+        f'tellraw @a {js([t("\U0001F41A ", "aqua"), t("The sea grows quiet again.", "gray")])}',
+    ])
+
+
+# ====================================================================== deaths
+def deaths(dp):
+    dp.fn('player/died', [
+        'scoreboard players set @s ip.deaths 0',
+        'scoreboard players set @s ip.vitap -1',
+        'scoreboard players set @s ip.curap -1',
+        'scoreboard players set @s ip.ssap -1',
+        # drop set bonuses properly (removes their attribute modifiers too); stats/calc re-adds them
+        'execute if entity @s[tag=ip.set_shoreline] run function ip:stats/set_shoreline_off',
+        'execute if entity @s[tag=ip.set_reef] run function ip:stats/set_reef_off',
+        # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
+        'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
+        'function ip:eq/recalc',
+    ])

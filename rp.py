@@ -1,0 +1,354 @@
+"""Builds the Item Progression resource pack (26.3, pack format 97.1)."""
+import io
+import json
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rp'))
+from PIL import Image  # noqa: E402
+import art  # noqa: E402
+from art import C  # noqa: E402
+import items_art  # noqa: E402
+import props  # noqa: E402
+from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
+
+FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash'}
+RODS = {'driftwood_rod', 'coral_rod'}
+CONCHES = {'calm_conch', 'moon_conch', 'storm_conch'}
+ARMOR_SETS = ['shoreline', 'reef', 'tidewalker']
+
+
+class RP:
+    def __init__(self):
+        self.files = {}        # path -> bytes
+
+    def json(self, path, obj):
+        self.files[path] = json.dumps(obj, indent=1, ensure_ascii=False).encode('utf-8')
+
+    def png(self, path, im):
+        b = io.BytesIO()
+        im.save(b, 'PNG', optimize=True)
+        self.files[path] = b.getvalue()
+
+
+def item_def(model, cast=None, tooting=None):
+    if cast:
+        return {'model': {'type': 'minecraft:condition', 'property': 'minecraft:fishing_rod/cast',
+                          'on_false': {'type': 'minecraft:model', 'model': model},
+                          'on_true': {'type': 'minecraft:model', 'model': cast}}}
+    if tooting:
+        return {'model': {'type': 'minecraft:condition', 'property': 'minecraft:using_item',
+                          'on_false': {'type': 'minecraft:model', 'model': model},
+                          'on_true': {'type': 'minecraft:model', 'model': tooting}}}
+    return {'model': {'type': 'minecraft:model', 'model': model}}
+
+
+# ====================================================================== HUD font
+def hud_font(rp):
+    import sys_fishing as F
+    providers = []
+    # ---- spaces
+    adv = {}
+    for k, ch in F.SPACE_POS.items():
+        adv[ch] = k
+    for k, ch in F.SPACE_NEG.items():
+        adv[ch] = -k
+    providers.append({'type': 'space', 'advances': adv})
+
+    # ---- Tide meter: 51 glyphs, 82x9 each
+    W, H = 82, 9
+    sheet = Image.new('RGBA', (W, H * 51), (0, 0, 0, 0))
+    emblem = art.ascii_sprite([
+        '.........',
+        '....ww...',
+        '...wbbw..',
+        '..wb..bw.',
+        '.wb.ww.b.',
+        'wb.wbbw..',
+        'b.wb..bww',
+        '.wb....bb',
+        '.........'], {'w': '#E8FBFF', 'b': '#3FA6D8'})
+    for lvl in range(51):
+        g = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        g.alpha_composite(emblem, (0, 0))
+        px = g.load()
+        x0, x1 = 10, 81
+        for x in range(x0, x1 + 1):
+            for y in range(H):
+                edge = x in (x0, x1) or y in (0, H - 1)
+                px[x, y] = C('#0B1A2E') if edge else C('#0B1A2E', 170)
+        for t in (0.25, 0.5, 0.75):
+            tx = x0 + 1 + int(round(t * 70))
+            for y in (1, H - 2):
+                px[tx, y] = C('#2B4566')
+        fill = int(round(lvl / 50 * 70))
+        if lvl >= 50:
+            cols = ('#8A5A00', '#F2C14E', '#FFE9A3')
+        elif lvl >= 38:
+            cols = ('#0B5E66', '#19B5B0', '#7FF0E6')
+        elif lvl >= 25:
+            cols = ('#163E8C', '#3A6FE0', '#9CC0FF')
+        elif lvl >= 13:
+            cols = ('#11667A', '#36B5D6', '#A6EBFF')
+        else:
+            cols = ('#2E4A5C', '#5A7A8C', '#A9C4D2')
+        for i in range(fill):
+            x = x0 + 1 + i
+            for y in range(1, H - 1):
+                c = cols[1]
+                if y == 1:
+                    c = cols[2]
+                elif y == H - 2:
+                    c = cols[0]
+                elif y == 3 and math.sin((i + lvl * 1.7) * 0.55) > 0.6:
+                    c = cols[2]
+                px[x, y] = C(c)
+        if 0 < fill < 70:
+            fx = x0 + fill
+            for y in range(1, H - 1):
+                px[fx, y] = C('#FFFFFF', 230 if y < 4 else 140)
+        sheet.alpha_composite(g, (0, lvl * H))
+    rp.png('assets/ip/textures/font/tide.png', sheet)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/tide.png', 'ascent': 8, 'height': H,
+                      'chars': [chr(F.TIDE_GLYPH0 + i) for i in range(51)]})
+
+    # ---- Struggle: tension row (cell 20 tall, frame rows 2..10) and progress row (cell 8 tall)
+    CH = 20
+    frame = Image.new('RGBA', (104, CH), (0, 0, 0, 0))
+    px = frame.load()
+    for x in range(104):
+        for y in range(2, 11):
+            edge = x in (0, 103) or y in (2, 10)
+            px[x, y] = C('#0B1A2E') if edge else C('#13263F', 190)
+    for t in (0.25, 0.5, 0.75):                   # ticks
+        px[2 + int(t * 100), 3] = C('#2B4566')
+        px[2 + int(t * 100), 9] = C('#2B4566')
+    for x in range(2, 102):                       # danger ends
+        if x < 2 + 12:
+            px[x, 9] = C('#C9A227', 200)
+        if x > 101 - 15:
+            px[x, 9] = C('#C93A3A', 200)
+    rp.png('assets/ip/textures/font/struggle_frame.png', frame)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_frame.png', 'ascent': 19, 'height': CH,
+                      'chars': [F.SG_FRAME]})
+    mark = Image.new('RGBA', (3, CH), (0, 0, 0, 0))
+    mp = mark.load()
+    for y in range(0, 13):
+        for x in range(3):
+            if (y in (0, 12)) and x != 1:
+                continue
+            mp[x, y] = (255, 255, 255, 255)
+    rp.png('assets/ip/textures/font/struggle_mark.png', mark)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_mark.png', 'ascent': 19, 'height': CH,
+                      'chars': [F.SG_MARK]})
+    sizes = [1, 2, 4, 8, 16, 32, 64]
+    zone = Image.new('RGBA', (64 * 7, CH), (0, 0, 0, 0))
+    zp = zone.load()
+    for i, n in enumerate(sizes):
+        for x in range(n):
+            for y in range(3, 10):
+                c = C('#5BE07F', 210) if y == 3 else (C('#1E8A44', 210) if y == 9 else C('#3FCF6A', 190))
+                zp[i * 64 + x, y] = c
+    rp.png('assets/ip/textures/font/struggle_zone.png', zone)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_zone.png', 'ascent': 19, 'height': CH,
+                      'chars': [''.join(F.SG_ZONE[n] for n in sizes)]})
+    PH = 8
+    pframe = Image.new('RGBA', (104, PH), (0, 0, 0, 0))
+    pp = pframe.load()
+    for x in range(104):
+        for y in range(0, 5):
+            edge = x in (0, 103) or y in (0, 4)
+            pp[x, y] = C('#0B1A2E') if edge else C('#13263F', 190)
+    rp.png('assets/ip/textures/font/struggle_pframe.png', pframe)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_pframe.png', 'ascent': 6, 'height': PH,
+                      'chars': [F.SG_PFRAME]})
+    pfill = Image.new('RGBA', (64 * 7, PH), (0, 0, 0, 0))
+    fp = pfill.load()
+    for i, n in enumerate(sizes):
+        for x in range(n):
+            for y in range(1, 4):
+                fp[i * 64 + x, y] = C('#B8F7FF') if y == 1 else (C('#1F8FB0') if y == 3 else C('#4FD2F0'))
+    rp.png('assets/ip/textures/font/struggle_fill.png', pfill)
+    providers.append({'type': 'bitmap', 'file': 'ip:font/struggle_fill.png', 'ascent': 6, 'height': PH,
+                      'chars': [''.join(F.SG_FILL[n] for n in sizes)]})
+    rp.json('assets/ip/font/hud.json', {'providers': providers})
+
+
+# ====================================================================== boss bars
+def boss_bars(rp):
+    def bar(fn):
+        im = Image.new('RGBA', (182, 5), (0, 0, 0, 0))
+        px = im.load()
+        for x in range(182):
+            for y in range(5):
+                c = fn(x, y)
+                if c:
+                    px[x, y] = C(c) if isinstance(c, str) else c
+        return im
+
+    def ocean_bg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#06101E'
+        return '#0D2238' if (x + y * 3) % 9 else '#12304D'
+
+    def ocean_fg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#06101E'
+        wave = math.sin(x * 0.35) > 0.55
+        if y == 1:
+            return '#E8FBFF' if wave else '#7FD3FF'
+        if y == 2:
+            return '#3FA6E8'
+        return '#1E62B8'
+
+    def reef_bg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#071A14'
+        return '#0E2E24' if (x * 7 + y) % 11 else '#16402F'
+
+    def reef_fg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#071A14'
+        if (x * 5 + y * 3) % 13 == 0:
+            return '#FF8FA3'
+        if y == 1:
+            return '#9CF2C4'
+        if y == 2:
+            return '#3FCF8E'
+        return '#1E8A5E'
+    base = 'assets/minecraft/textures/gui/sprites/boss_bar/'
+    rp.png(base + 'blue_background.png', bar(ocean_bg))
+    rp.png(base + 'blue_progress.png', bar(ocean_fg))
+    rp.png(base + 'green_background.png', bar(reef_bg))
+    rp.png(base + 'green_progress.png', bar(reef_fg))
+
+
+# ====================================================================== warning quads
+def warn_models(rp):
+    red = (255, 70, 40, 235)
+    fill = (255, 60, 30, 110)
+    ring = ring_tex(64, 3, red, inner=(255, 80, 50, 28))
+    rp.png('assets/ip/textures/item/fx/warn_ring.png', ring)
+    disc = ring_tex(64, 64, fill)
+    rp.png('assets/ip/textures/item/fx/warn_fill.png', disc)
+    line = Image.new('RGBA', (16, 16), (255, 80, 50, 28))
+    lp = line.load()
+    for i in range(16):
+        for j in (0, 15):
+            lp[i, j] = red
+            lp[j, i] = red
+    rp.png('assets/ip/textures/item/fx/warn_line.png', line)
+    rp.png('assets/ip/textures/item/fx/warn_line_fill.png', Image.new('RGBA', (16, 16), fill))
+    for name in ('warn_ring', 'warn_fill', 'warn_line', 'warn_line_fill'):
+        tex = f'ip:item/fx/{name}'
+        rp.json(f'assets/ip/models/item/fx/{name}.json', {
+            'textures': {'t': tex, 'particle': tex},
+            'elements': [{'from': [0, 8, 0], 'to': [16, 8, 16], 'light_emission': 15, 'faces': {
+                'up': {'uv': [0, 0, 16, 16], 'texture': '#t'},
+                'down': {'uv': [0, 16, 16, 0], 'texture': '#t'}}}],
+            'display': {'gui': {'rotation': [90, 0, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]}}})
+        rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/fx/{name}'))
+
+
+# ====================================================================== sounds
+def sounds(rp):
+    rp.json('assets/ip/sounds.json', {
+        'conch.calm': {'sounds': [{'name': 'minecraft:item/goat_horn/call6', 'pitch': 1.15, 'volume': 1.0,
+                                   'attenuation_distance': 160}], 'subtitle': 'subtitles.item.goat_horn.play'},
+        'conch.moon': {'sounds': [{'name': 'minecraft:item/goat_horn/call7', 'pitch': 0.9, 'volume': 1.0,
+                                   'attenuation_distance': 160}], 'subtitle': 'subtitles.item.goat_horn.play'},
+        'conch.storm': {'sounds': [{'name': 'minecraft:item/goat_horn/call3', 'pitch': 0.7, 'volume': 1.0,
+                                    'attenuation_distance': 160}], 'subtitle': 'subtitles.item.goat_horn.play'},
+    })
+
+
+# ====================================================================== items
+def items(rp):
+    T = items_art.build()
+    for name, im in T.items():
+        rp.png(f'assets/ip/textures/item/{name}.png', im)
+    for name in T:
+        if name.endswith('_cast'):
+            continue
+        tex = f'ip:item/{name}'
+        if name in FLAT_HANDHELD_ROD:
+            rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/handheld_rod', 'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}'))
+        elif name in RODS:
+            rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/handheld_rod', 'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/models/item/{name}_cast.json', {'parent': 'minecraft:item/handheld_rod',
+                                                               'textures': {'layer0': tex + '_cast'}})
+            rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}', cast=f'ip:item/{name}_cast'))
+        elif name in CONCHES:
+            rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/models/item/{name}_tooting.json', {'parent': 'minecraft:item/tooting_goat_horn',
+                                                                  'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}', tooting=f'ip:item/{name}_tooting'))
+        else:
+            rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}'))
+    # armor worn layers + equipment assets
+    for (layer, setname), im in items_art.LAYERS.items():
+        rp.png(f'assets/ip/textures/entity/equipment/{layer}/{setname}.png', im)
+    for setname in ARMOR_SETS:
+        layers = {}
+        for layer in ('humanoid', 'humanoid_leggings'):
+            if (layer, setname) in items_art.LAYERS:
+                layers[layer] = [{'texture': f'ip:{setname}'}]
+        rp.json(f'assets/ip/equipment/{setname}.json', {'layers': layers})
+    return T
+
+
+def box_models(rp):
+    allm = {}
+    allm.update(props.build_props())
+    allm['anchor'] = props.anchor()
+    allm.update(props.chests())
+    allm.update(props.fx_models())
+    for name, bm in allm.items():
+        sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
+        tex = f'ip:item/{sub}/{name}'
+        model, atlas = bm.build(tex)
+        rp.png(f'assets/ip/textures/item/{sub}/{name}.png', atlas)
+        rp.json(f'assets/ip/models/item/{sub}/{name}.json', model)
+        rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{sub}/{name}'))
+    rp.json('assets/ip/items/boss_lantern.json', item_def('minecraft:item/lantern'))
+    return allm
+
+
+def pack_icon(rp, T):
+    im = Image.new('RGBA', (128, 128), (0, 0, 0, 255))
+    px = im.load()
+    for y in range(128):
+        for x in range(128):
+            t = y / 127
+            px[x, y] = (int(8 + 10 * t), int(30 + 60 * t), int(60 + 90 * t), 255)
+    big = T['storm_conch'].resize((112, 112), Image.NEAREST)
+    im.alpha_composite(big, (8, 8))
+    rp.png('pack.png', im)
+
+
+def build_resourcepack():
+    rp = RP()
+    rp.json('pack.mcmeta', {'pack': {
+        'description': [{'text': 'Item Progression ', 'color': 'aqua'}, {'text': 'v0.3 textures', 'color': 'gray'}],
+        'min_format': 97, 'max_format': [97, 1]}})
+    T = items(rp)
+    box_models(rp)
+    warn_models(rp)
+    hud_font(rp)
+    boss_bars(rp)
+    sounds(rp)
+    pack_icon(rp, T)
+    return rp.files
+
+
+if __name__ == '__main__':
+    files = build_resourcepack()
+    out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/iprp'
+    for p, b in files.items():
+        full = os.path.join(out, p)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, 'wb').write(b)
+    print(len(files), 'files')

@@ -1,0 +1,504 @@
+"""Sea creatures: spawning from catches, names with health, abilities with readable warnings, drops."""
+from core import NS, js, t, snbt
+import sys_fx
+from sys_fx import payload, projectile
+
+PROP = 'id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:%s"}'
+
+
+def prop(model):
+    return '{' + PROP % model + '}'
+
+
+def dyed(item, rgb):
+    return '{id:"minecraft:leather_%s",count:1,components:{"minecraft:dyed_color":%d}}' % (item, rgb)
+
+
+def held(item):
+    # held weapon that adds nothing to the mob's damage
+    return '{id:"minecraft:%s",count:1,components:{"minecraft:attribute_modifiers":[]}}' % item
+
+
+NO_DROPS = 'drop_chances:{head:0.0f,chest:0.0f,legs:0.0f,feet:0.0f,mainhand:0.0f,offhand:0.0f}'
+
+# id: name, color, mob, hp, dmg, speed, extra attrs, equipment, tier tag, extra nbt, flags
+C = {}
+
+
+def creature(cid, name, mob, hp, tier, dmg=None, speed=None, equip=None, scale=None, kb=None,
+             extra='', flags=(), rare=False, bestiary=True, lore=None):
+    C[cid] = dict(name=name, mob=mob, hp=hp, tier=tier, dmg=dmg, speed=speed, equip=equip or {},
+                  scale=scale, kb=kb, extra=extra, flags=set(flags), rare=rare, bestiary=bestiary, lore=lore or {})
+
+
+creature('sea_walker', 'Sea Walker', 'zombie', 20, 't1', dmg=4, speed=0.23,
+         equip={'head': prop('sea_walker_hood'), 'chest': dyed('chestplate', 0x2E6B5E),
+                'legs': dyed('leggings', 0x24564C), 'feet': dyed('boots', 0x1C3F38)},
+         flags={'melee', 'fling'},
+         lore=dict(where='Shoreline (any fishing rod)', drops='Tangled Kelp, Sea Salt, Kelp Essence, books',
+                   tip='Slow and simple. A good first kill.'))
+creature('brine_squid', 'Brine Squid', 'zombie', 8, 't1s', dmg=2, speed=0.2,
+         equip={'head': prop('squid_head')}, extra='IsBaby:1b,', flags={'melee', 'fling'},
+         lore=dict(where='Shoreline, in a swarm of 3', drops='Ink Sacs, Tangled Kelp, Bubble Charm (rare)',
+                   tip='Fast but fragile. Sweep them.'))
+creature('ink_spitter', 'Ink Spitter', 'zombie', 16, 't1', dmg=2, speed=0.19,
+         equip={'head': prop('ink_hood'), 'chest': dyed('chestplate', 0x1B1B2F), 'legs': dyed('leggings', 0x15152A)},
+         flags={'melee', 'fling'},
+         lore=dict(where='Shoreline (any fishing rod)', drops='Ink Sacs, books, Riptide Feather (rare)',
+                   tip='Spits ink that blinds you. Strafe when its head drips ink.'))
+creature('reef_stalker', 'Reef Stalker', 'guardian', 30, 't2', dmg=4, flags={'melee'},
+         lore=dict(where='Reef (Coral Rod), in pairs', drops='Prismarine, Reef Scales, Prismarine Core',
+                   tip='Break line of sight to stop its laser.'))
+creature('puffer_bomb', 'Puffer Bomb', 'pufferfish', 10, 't2', flags=set(),
+         lore=dict(where='Reef (Coral Rod), in pairs', drops='Pufferfish, Reef Scales, books',
+                   tip='Kill it before its red circle fills, or step out.'))
+creature('drowned_diver', 'Drowned Diver', 'zombie', 32, 't2', dmg=5, speed=0.24,
+         equip={'head': prop('diver_helmet'), 'mainhand': held('trident'), 'chest': dyed('chestplate', 0x3A6E8F),
+                'legs': dyed('leggings', 0x2F5A75), 'feet': dyed('boots', 0x24475C)},
+         flags={'melee', 'fling'},
+         lore=dict(where='Reef (Coral Rod)', drops='Reef Scales, Prismarine Core, Heart of the Deep (very rare)',
+                   tip='Hits hard. Keep it at whip range.'))
+creature('barnacle_brute', 'Barnacle Brute', 'zombie', 70, 'rare', dmg=6, speed=0.2, scale=1.35, kb=0.6,
+         equip={'head': prop('barnacle_crown'), 'chest': dyed('chestplate', 0x4D5D53),
+                'legs': dyed('leggings', 0x3E4A43), 'feet': dyed('boots', 0x2F3833)},
+         flags={'melee', 'fling'}, rare=True,
+         lore=dict(where='Rare Shoreline catch (Struggle)', drops='Enchanted Raw Cod, Sea Chests, Shark Teeth, books',
+                   tip='When the red circle appears, get out before it fills.'))
+creature('reef_knight', 'Reef Knight', 'zombie', 110, 'rare', dmg=7, speed=0.25, scale=1.2, kb=0.4,
+         equip={'head': prop('coral_helm'), 'mainhand': held('trident'), 'chest': dyed('chestplate', 0xC9506B),
+                'legs': dyed('leggings', 0xA8405A), 'feet': dyed('boots', 0x7A2E42)},
+         flags={'melee', 'fling'}, rare=True,
+         lore=dict(where='Rare Reef catch (Struggle)', drops='Enchanted Raw Salmon, Great Sea Chests, books',
+                   tip='Step out of the red line before it charges. It is open for 2s after.'))
+# boss minions (no Tide, small drops)
+creature('boarding_pirate', 'Boarding Pirate', 'zombie', 16, 'minion', dmg=3, speed=0.25,
+         equip={'head': prop('pirate_bandana'), 'chest': dyed('chestplate', 0x7A1F1F), 'legs': dyed('leggings', 0x3B2A1E)},
+         flags={'melee'}, bestiary=False)
+creature('coral_guard', 'Coral Guard', 'guardian', 20, 'minion', dmg=3, flags={'melee'}, bestiary=False)
+
+KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 'rare': 120}
+
+# ------------------------------------------------------------------ attacks
+payload(1, 'ip:creature/pay/brute_slam')
+payload(2, 'ip:creature/pay/puffer_burst')
+projectile(1, 'ip:ink_ball', 0.7, 1.0, 22, 'minecraft:squid_ink', 'ip:creature/hit/ink')
+
+
+def name_json(cid):
+    c = C[cid]
+    col = 'gold' if c['rare'] else ('gray' if c['tier'] == 'minion' else 'aqua')
+    pre = '★ ' if c['rare'] else ''
+    return [{'text': pre + c['name'] + ' ', 'color': col}, {'text': '$(h)', 'color': 'red'},
+            {'text': f"/{c['hp']}❤", 'color': 'red'}]
+
+
+def summon_cmd(cid, pos='~ ~ ~'):
+    c = C[cid]
+    tags = ['ip.sea', 'ip.sc', f'ip.c_{cid}', f'ip.{c["tier"]}', 'ip.new']
+    if c['rare']:
+        tags.append('ip.rarec')
+    for f in sorted(c['flags']):
+        tags.append(f'ip.{f}')
+    attrs = [('max_health', float(c['hp'])), ('follow_range', 32.0)]
+    if c['dmg'] is not None:
+        attrs.append(('attack_damage', float(c['dmg'])))
+    if c['speed'] is not None:
+        attrs.append(('movement_speed', float(c['speed'])))
+    if c['scale']:
+        attrs.append(('scale', float(c['scale'])))
+    if c['kb']:
+        attrs.append(('knockback_resistance', float(c['kb'])))
+    if c['mob'] == 'zombie':
+        attrs.append(('spawn_reinforcements', 0.0))
+    at = ','.join('{id:"minecraft:%s",base:%sd}' % (a, v) for a, v in attrs)
+    eq = ''
+    if c['equip']:
+        eq = 'equipment:{' + ','.join(f'{k}:{v}' for k, v in c['equip'].items()) + '},' + NO_DROPS + ','
+    zombie = 'CanBreakDoors:0b,CanPickUpLoot:0b,' if c['mob'] == 'zombie' else ''
+    name = js([{'text': c['name'], 'color': 'aqua'}])
+    tg = ','.join(f'"{x}"' for x in tags)
+    return (f'summon minecraft:{c["mob"]} {pos} {{Tags:[{tg}],CustomName:{name},CustomNameVisible:1b,'
+            f'PersistenceRequired:1b,Health:{float(c["hp"])}f,attributes:[{at}],{eq}{zombie}{c["extra"]}'
+            f'DeathLootTable:"ip:creatures/{cid}"}}')
+
+
+def build(dp):
+    # ---------------------------------------------------------------- spawning
+    def spawn_fn(fid, cid, positions, msg, rare=False):
+        body = [summon_cmd(cid, p) for p in positions]
+        body += ['execute as @e[tag=ip.new] run function ip:creature/setup']
+        if rare:
+            body += [
+                f'tellraw @a[distance=..64] {js([t("★ ", "gold"), {"selector": "@a[tag=ip.me]", "color": "yellow"}, t(" dragged up a ", "gray"), t(C[cid]["name"], "gold", bold=True), t("!", "gray")])}',
+                'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 0.6 1.6',
+            ]
+        else:
+            body += [f'tellraw @a[tag=ip.me] {js([t("⚓ ", "dark_aqua"), t(msg, "aqua")])}']
+        body += ['playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 1 0.8',
+                 'particle minecraft:splash ~ ~0.5 ~ 0.5 0.3 0.5 0.1 40 force @a[distance=..48]']
+        dp.fn(f'creature/spawn/{fid}', body)
+
+    spawn_fn('sea_walker', 'sea_walker', ['~ ~ ~'], 'A Sea Walker surfaced!')
+    spawn_fn('squid_swarm', 'brine_squid', ['~0.4 ~ ~', '~-0.4 ~ ~0.3', '~ ~ ~-0.4'], 'A Squid Swarm surfaced!')
+    spawn_fn('ink_spitter', 'ink_spitter', ['~ ~ ~'], 'An Ink Spitter surfaced!')
+    spawn_fn('reef_stalker', 'reef_stalker', ['~0.5 ~-0.5 ~', '~-0.5 ~-0.5 ~'], 'A pair of Reef Stalkers surfaced!')
+    spawn_fn('puffer_bomb', 'puffer_bomb', ['~0.4 ~-0.3 ~', '~-0.4 ~-0.3 ~'], 'Two Puffer Bombs surfaced!')
+    spawn_fn('drowned_diver', 'drowned_diver', ['~ ~ ~'], 'A Drowned Diver surfaced!')
+    spawn_fn('barnacle_brute', 'barnacle_brute', ['~ ~ ~'], '', rare=True)
+    spawn_fn('reef_knight', 'reef_knight', ['~ ~ ~'], '', rare=True)
+
+    # runs as the player or the struggle marker, at the hook; #hrod and #me are set, the player is tagged ip.me
+    dp.fn('creature/spawn_roll', [
+        'execute store result score #r ip.t run random value 0..99',
+        'execute if score #hrod ip.t matches 2.. run return run function ip:creature/pool_2',
+        'execute if score #r ip.t matches 0..44 run return run function ip:creature/spawn/sea_walker',
+        'execute if score #r ip.t matches 45..74 run return run function ip:creature/spawn/squid_swarm',
+        'function ip:creature/spawn/ink_spitter',
+    ])
+    dp.fn('creature/pool_2', [
+        'execute if score #r ip.t matches 0..14 run return run function ip:creature/spawn/sea_walker',
+        'execute if score #r ip.t matches 15..24 run return run function ip:creature/spawn/squid_swarm',
+        'execute if score #r ip.t matches 25..34 run return run function ip:creature/spawn/ink_spitter',
+        'execute if score #r ip.t matches 35..59 run return run function ip:creature/spawn/reef_stalker',
+        'execute if score #r ip.t matches 60..79 run return run function ip:creature/spawn/puffer_bomb',
+        'function ip:creature/spawn/drowned_diver',
+    ])
+    dp.fn('creature/spawn_rare', [
+        'execute if score #hrod ip.t matches ..1 run function ip:creature/spawn/barnacle_brute',
+        'execute store result score #r ip.t run random value 0..99',
+        'execute if score #hrod ip.t matches 2.. if score #r ip.t matches 0..64 run function ip:creature/spawn/reef_knight',
+        'execute if score #hrod ip.t matches 2.. if score #r ip.t matches 65.. run function ip:creature/spawn/barnacle_brute',
+        # won the Struggle: it comes up weakened
+        'execute as @e[tag=ip.just] run function ip:creature/weaken',
+        'tag @e[tag=ip.just] remove ip.just',
+    ])
+    dp.fn('creature/setup', [
+        'tag @s remove ip.new',
+        'tag @s add ip.just',
+        'function ip:util/new_uid',
+        'scoreboard players operation @s ip.owner = #me ip.t',
+        'scoreboard players set @s ip.alone 0',
+        'scoreboard players set @s ip.cd1 0',
+        'scoreboard players set @s ip.hp -1',
+        'scoreboard players set @s ip.swap 0',
+        'execute if entity @s[tag=ip.fling] run function ip:util/fling',
+        'function ip:creature/rename_now',
+    ])
+    dp.fn('creature/weaken', [
+        'execute store result score #h ip.t run attribute @s minecraft:max_health get 75',
+        'execute store result entity @s Health float 0.01 run scoreboard players get #h ip.t',
+        'particle minecraft:damage_indicator ~ ~1 ~ 0.3 0.4 0.3 0.1 10 force @a[distance=..32]',
+    ])
+    # creatures spawned by a plain catch also lose the ip.just tag
+    dp.fn('creature/clear_just', ['tag @e[tag=ip.just] remove ip.just'])
+
+    # ---------------------------------------------------------------- names with health
+    dp.fn('creature/rename_now', [
+        'execute store result score #h ip.t run data get entity @s Health 10',
+        'scoreboard players add #h ip.t 9',
+        'scoreboard players operation #h ip.t /= #10 ip.var',
+        'function ip:creature/rename',
+    ])
+    rn = ['scoreboard players operation @s ip.hp = #h ip.t',
+          'execute store result storage ip:tmp nm.h int 1 run scoreboard players get #h ip.t']
+    for cid in C:
+        rn.append(f'execute if entity @s[tag=ip.c_{cid}] run return run function ip:creature/name/{cid} with storage ip:tmp nm')
+        dp.fn(f'creature/name/{cid}', ['$data modify entity @s CustomName set value ' + js(name_json(cid))])
+    dp.fn('creature/rename', rn)
+
+    # ---------------------------------------------------------------- tick (every 5 ticks)
+    tick = [
+        'execute if entity @s[tag=ip.melee] run function ip:creature/ward',
+        'execute store result score #h ip.t run data get entity @s Health 10',
+        'scoreboard players add #h ip.t 9',
+        'scoreboard players operation #h ip.t /= #10 ip.var',
+        'execute unless score #h ip.t = @s ip.hp run function ip:creature/rename',
+        'execute if entity @s[tag=ip.c_ink_spitter] run return run function ip:creature/ab/ink_spitter',
+        'execute if entity @s[tag=ip.c_barnacle_brute] run return run function ip:creature/ab/brute',
+        'execute if entity @s[tag=ip.c_reef_knight] run return run function ip:creature/ab/knight',
+        'execute if entity @s[tag=ip.c_puffer_bomb] run return run function ip:creature/ab/puffer',
+    ]
+    dp.fn('creature/tick', tick)
+    # Sea Ward: the creature hits its current target for less
+    dp.fn('creature/ward', [
+        'scoreboard players set #sw ip.t 0',
+        'execute on target run scoreboard players operation #sw ip.t = @s ip.sw',
+        'execute if score #sw ip.t matches 81.. run scoreboard players set #sw ip.t 80',
+        'execute if score #sw ip.t = @s ip.swap run return 0',
+        'scoreboard players operation @s ip.swap = #sw ip.t',
+        'attribute @s minecraft:attack_damage modifier remove ip:sea_ward',
+        'execute if score #sw ip.t matches ..0 run return 0',
+        'execute store result storage ip:tmp w.v double -0.01 run scoreboard players get #sw ip.t',
+        'function ip:creature/ward_set with storage ip:tmp w',
+    ])
+    dp.fn('creature/ward_set', ['$attribute @s minecraft:attack_damage modifier add ip:sea_ward $(v) add_multiplied_total'])
+    dp.fn('creature/tick_slow', [
+        'execute if entity @s[type=minecraft:zombie] run data modify entity @s InWaterTime set value 0',
+        'execute if entity @a[distance=..48,gamemode=!spectator] run return run scoreboard players set @s ip.alone 0',
+        'scoreboard players add @s ip.alone 1',
+        'execute if score @s ip.alone matches 90.. run function ip:creature/silent_kill',
+    ])
+    dp.fn('creature/silent_kill', [
+        'data modify entity @s DeathLootTable set value "minecraft:empty"',
+        'tag @s add ip.silent',
+        'kill @s',
+    ])
+    # per-tick actions (dashes)
+    dp.fn('creature/act', [
+        'execute if entity @s[tag=ip.c_reef_knight] run return run function ip:creature/act/knight',
+        'tag @s remove ip.act',
+    ])
+
+    # ---------------------------------------------------------------- Ink Spitter: aimed ink ball
+    dp.fn('creature/ab/ink_spitter', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/ink_wind',
+        'execute if score @s ip.cd1 matches ..15 run return 0',
+        'scoreboard players set #ok ip.t 0',
+        'execute on target if entity @s[type=minecraft:player,distance=..14,gamemode=!spectator,gamemode=!creative] run scoreboard players set #ok ip.t 1',
+        'execute if score #ok ip.t matches 0 run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'playsound minecraft:entity.squid.squirt hostile @a ~ ~ ~ 1 0.6',
+        'particle minecraft:squid_ink ~ ~1.7 ~ 0.2 0.2 0.2 0.02 10 force @a[distance=..32]',
+    ])
+    dp.fn('creature/ab/ink_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:squid_ink ~ ~1.8 ~ 0.15 0.15 0.15 0.01 4 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..2 run return 0',
+        'execute on target run tag @s add ip.tgt',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute if entity @e[tag=ip.tgt] anchored eyes positioned ^ ^ ^0.6 facing entity @e[tag=ip.tgt,limit=1] eyes run function ip:fx/proj_spawn_1',
+        'tag @e[tag=ip.tgt] remove ip.tgt',
+        'playsound minecraft:entity.llama.spit hostile @a ~ ~ ~ 1 0.6',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dp.fn('creature/hit/ink', [
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 as @a[dx=0.2,dy=0.2,dz=0.2,gamemode=!spectator,gamemode=!creative] run function ip:creature/hit/ink_player',
+        'particle minecraft:squid_ink ~ ~ ~ 0.3 0.3 0.3 0.05 20 force @a[distance=..32]',
+        'playsound minecraft:entity.slime.squish hostile @a ~ ~ ~ 1 0.8',
+    ])
+    dp.fn('creature/hit/ink_player', [
+        'scoreboard players set #base ip.t 30',
+        'function ip:util/sea_hit',
+        'effect give @s minecraft:blindness 2 0',
+        'effect give @s minecraft:slowness 2 0',
+    ])
+
+    # ---------------------------------------------------------------- Barnacle Brute: Barnacle Slam
+    dp.fn('creature/ab/brute', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/brute_wind',
+        'execute if score @s ip.cd1 matches ..23 run return 0',
+        'execute unless entity @a[distance=..5,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:fx/circle {s:6.4,s100:640,d:24,p:1}',
+        'playsound minecraft:entity.ravager.roar hostile @a ~ ~ ~ 1 1.4',
+    ])
+    dp.fn('creature/ab/brute_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'execute if score @s ip.cd2 matches ..4 run particle minecraft:falling_water ~ ~2.4 ~ 0.6 0.3 0.6 0 8 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches 5..9 run particle minecraft:crit ~ ~1.5 ~ 0.5 0.5 0.5 0.1 6 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..9 run return 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dp.fn('creature/pay/brute_slam', [
+        'scoreboard players set #base ip.t 80',
+        'function ip:util/hit_radius {r:3.2}',
+        'execute as @a[distance=..3.2,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'particle minecraft:explosion ~ ~0.5 ~ 1.2 0.2 1.2 0 5 force @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.3 ~ 1.5 0.2 1.5 0.2 60 force @a[distance=..48]',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.7 1.4',
+        'playsound minecraft:entity.ravager.attack hostile @a ~ ~ ~ 1 0.7',
+    ])
+
+    # ---------------------------------------------------------------- Reef Knight: Tide Charge
+    dp.fn('creature/ab/knight', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/knight_wind',
+        'execute if score @s ip.cd1 matches ..27 run return 0',
+        'execute on target if entity @s[type=minecraft:player,distance=3..14,gamemode=!spectator,gamemode=!creative] run tag @s add ip.tgt',
+        'execute unless entity @a[tag=ip.tgt] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'rotate @s facing entity @p[tag=ip.tgt] feet',
+        'data modify entity @s Rotation[1] set value 0.0f',
+        'tag @a[tag=ip.tgt] remove ip.tgt',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute rotated as @s run function ip:fx/line {w:2.2,l:12.0,h:6.0,l100:1200,d:20,p:0}',
+        'playsound minecraft:item.trident.return hostile @a ~ ~ ~ 1 0.6',
+        'playsound minecraft:entity.drowned.shoot hostile @a ~ ~ ~ 1 0.7',
+    ])
+    dp.fn('creature/ab/knight_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'execute if score @s ip.cd2 matches ..3 run particle minecraft:bubble_pop ~ ~1 ~ 0.4 0.6 0.4 0.05 8 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches 4 run function ip:creature/ab/knight_go',
+        'execute if score @s ip.cd2 matches 7..12 run particle minecraft:crit ~ ~1.6 ~ 0.4 0.4 0.4 0.1 6 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches 13.. run function ip:creature/ab/knight_end',
+    ])
+    dp.fn('creature/ab/knight_go', [
+        'tag @s add ip.act',
+        'scoreboard players set @s ip.cd3 10',
+        'playsound minecraft:item.trident.riptide_2 hostile @a ~ ~ ~ 1 1',
+    ])
+    dp.fn('creature/act/knight', [
+        'scoreboard players remove @s ip.cd3 1',
+        'execute if score @s ip.cd3 matches ..0 run return run tag @s remove ip.act',
+        'execute unless block ^ ^0.5 ^1.2 #ip:passable run return run function ip:creature/act/knight_stop',
+        'execute unless block ^ ^1.5 ^1.2 #ip:passable run return run function ip:creature/act/knight_stop',
+        'tp @s ^ ^ ^1.2',
+        'particle minecraft:bubble ~ ~1 ~ 0.3 0.5 0.3 0.05 10 force @a[distance=..48]',
+        'particle minecraft:cloud ~ ~0.3 ~ 0.2 0.1 0.2 0.02 3 force @a[distance=..48]',
+        'tag @s add ip.atkm',
+        'execute as @a[distance=..1.9,tag=!ip.hitc,gamemode=!spectator,gamemode=!creative] run function ip:creature/hit/knight_player',
+        'tag @s remove ip.atkm',
+    ])
+    dp.fn('creature/act/knight_stop', [
+        'tag @s remove ip.act',
+        'playsound minecraft:item.trident.hit_ground hostile @a ~ ~ ~ 1 0.6',
+        'particle minecraft:explosion ~ ~1 ~ 0.3 0.3 0.3 0 1 force @a[distance=..48]',
+    ])
+    dp.fn('creature/hit/knight_player', [
+        'tag @s add ip.hitc',
+        'scoreboard players set #base ip.t 90',
+        'function ip:util/sea_hit',
+        'playsound minecraft:item.trident.hit hostile @a ~ ~ ~ 1 0.8',
+    ])
+    dp.fn('creature/ab/knight_end', [
+        'tag @s remove ip.act',
+        'tag @a[tag=ip.hitc] remove ip.hitc',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+
+    # ---------------------------------------------------------------- Puffer Bomb: burst
+    dp.fn('creature/ab/puffer', [
+        'execute if entity @s[tag=ip.wind] run return 0',
+        'execute unless entity @a[distance=..3.5,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'data modify entity @s NoAI set value 1b',
+        'data modify entity @s PuffState set value 2',
+        'effect give @s minecraft:glowing 3 0 true',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:fx/circle {s:6.0,s100:600,d:30,p:2}',
+        'playsound minecraft:entity.puffer_fish.blow_up hostile @a ~ ~ ~ 1 0.7',
+    ])
+    dp.fn('creature/pay/puffer_burst', [
+        'scoreboard players set #base ip.t 40',
+        'function ip:util/hit_radius {r:3.0}',
+        'execute as @a[distance=..3,gamemode=!spectator,gamemode=!creative] run effect give @s minecraft:poison 4 1',
+        'summon minecraft:area_effect_cloud ~ ~0.2 ~ {Tags:["ip.aecseen"],Radius:3.0f,Duration:80,RadiusPerTick:-0.02f,WaitTime:0,potion_contents:{custom_color:10079334,custom_effects:[{id:"minecraft:poison",amplifier:0,duration:60}]}}',
+        'particle minecraft:item_slime ~ ~0.8 ~ 1 0.5 1 0.1 40 force @a[distance=..48]',
+        'playsound minecraft:entity.puffer_fish.death hostile @a ~ ~ ~ 1 0.6',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.5 1.6',
+        'execute as @e[tag=ip.atkm,tag=ip.c_puffer_bomb] run function ip:creature/silent_kill',
+    ])
+
+    # ---------------------------------------------------------------- drops
+    loot_tables(dp)
+
+
+# ====================================================================== loot
+KBP = {'type': 'minecraft:killed_by_player'}
+
+
+def item(iid, count=None, weight=None, chance=None):
+    e = {'type': 'minecraft:loot_table', 'value': f'ip:items/{iid}'}
+    if count:
+        e['modifier'] = {'type': 'minecraft:set_count', 'count': count if isinstance(count, int) else
+                         {'type': 'minecraft:uniform', 'min': count[0], 'max': count[1]}}
+    if weight:
+        e['weight'] = weight
+    return e
+
+
+def vitem(vid, count=None, weight=None):
+    e = {'type': 'minecraft:item', 'name': f'minecraft:{vid}'}
+    if count:
+        e['modifier'] = {'type': 'minecraft:set_count', 'count': count if isinstance(count, int) else
+                         {'type': 'minecraft:uniform', 'min': count[0], 'max': count[1]}}
+    if weight:
+        e['weight'] = weight
+    return e
+
+
+def book(ench, level, weight=None):
+    e = {'type': 'minecraft:item', 'name': 'minecraft:enchanted_book', 'modifier': {
+        'type': 'minecraft:set_components', 'components': {
+            'minecraft:stored_enchantments': {ench if ':' in ench else f'ip:{ench}': level},
+            'minecraft:item_model': 'ip:sea_book', 'minecraft:rarity': 'rare'}}}
+    if weight:
+        e['weight'] = weight
+    return e
+
+
+def empty(weight):
+    return {'type': 'minecraft:empty', 'weight': weight}
+
+
+def pool(entries, chance=None, rolls=1, player=True):
+    p = {'rolls': rolls, 'entries': entries}
+    conds = []
+    if player:
+        conds.append(KBP)
+    if chance is not None:
+        conds.append({'type': 'minecraft:random_chance', 'chance': chance})
+    if len(conds) == 1:
+        p['condition'] = conds[0]
+    elif conds:
+        p['condition'] = {'type': 'minecraft:all_of', 'terms': conds}
+    return p
+
+
+def table(pools):
+    return {'type': 'minecraft:entity', 'pools': pools}
+
+
+def loot_tables(dp):
+    L = {}
+    L['sea_walker'] = [pool([item('tangled_kelp', (1, 2))], 0.65), pool([item('sea_salt')], 0.3),
+                       pool([empty(176), item('kelp_essence', weight=12), book('anglers_call', 1, 4),
+                             book('tidebreaker', 1, 4), book('brine_skin', 1, 2), item('shark_tooth', weight=1),
+                             item('dolphin_fin', weight=1)])]
+    L['brine_squid'] = [pool([vitem('ink_sac', (1, 2))]), pool([item('tangled_kelp')], 0.25),
+                        pool([empty(190), item('kelp_essence', weight=6), item('bubble_charm', weight=2),
+                              book('anglers_call', 1, 2)])]
+    L['ink_spitter'] = [pool([vitem('ink_sac', (2, 4))]), pool([item('tangled_kelp')], 0.5),
+                        pool([empty(85), book('anglers_call', 1, 4), book('deep_pull', 1, 4), book('sunken_riches', 1, 3),
+                              item('riptide_feather', weight=2), item('shark_tooth', weight=1), item('bubble_charm', weight=1)])]
+    L['reef_stalker'] = [pool([vitem('prismarine_shard', (1, 3))]), pool([item('reef_scale')], 0.35),
+                         pool([empty(85), item('prismarine_core', weight=5), book('tidebreaker', 2, 3), book('brine_skin', 2, 3),
+                               book('current', 1, 2), item('dolphin_fin', weight=1), item('shark_tooth', weight=1)])]
+    L['puffer_bomb'] = [pool([vitem('pufferfish')]), pool([item('reef_scale')], 0.35),
+                        pool([empty(85), item('sea_salt', 2, weight=6), book('deep_pull', 2, 3), book('sunken_riches', 2, 3),
+                              item('bubble_charm', weight=2), item('riptide_feather', weight=1)])]
+    L['drowned_diver'] = [pool([item('reef_scale', (1, 2))], 0.6), pool([vitem('prismarine_crystals', (1, 2))], 0.5),
+                          pool([vitem('nautilus_shell')], 0.1),
+                          pool([empty(80), item('prismarine_core', weight=6), book('anglers_call', 2, 4), book('current', 2, 3),
+                                item('dolphin_fin', weight=2), item('riptide_feather', weight=2), item('shark_tooth', weight=2),
+                                item('heart_of_deep', weight=1)])]
+    L['barnacle_brute'] = [pool([item('tangled_kelp', (3, 5))]), pool([item('ench_cod', (1, 2))]),
+                           pool([item('sea_chest')], 0.25), pool([item('shark_tooth')], 0.2),
+                           pool([book('anglers_call', 3), book('tidebreaker', 3), book('brine_skin', 3), book('deep_pull', 2),
+                                 book('sunken_riches', 2)]),
+                           pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.03)]
+    L['reef_knight'] = [pool([item('reef_scale', (3, 5))]), pool([item('ench_salmon')]),
+                        pool([item('great_sea_chest')], 0.2), pool([item('shark_tooth')], 0.25),
+                        pool([item('prismarine_core')], 0.25), pool([item('heart_of_deep')], 0.08),
+                        pool([book('anglers_call', 4), book('tidebreaker', 4), book('brine_skin', 4), book('deep_pull', 3),
+                              book('sunken_riches', 3), book('current', 3)]),
+                        pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.05)]
+    L['boarding_pirate'] = [pool([item('sea_salt')], 0.3), pool([vitem('gold_nugget', (1, 3))], 0.5)]
+    L['coral_guard'] = [pool([vitem('prismarine_shard', (1, 2))], 0.5)]
+    for cid, pools in L.items():
+        dp.loot(f'creatures/{cid}', table(pools))

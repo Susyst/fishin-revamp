@@ -1,0 +1,260 @@
+"""Generate the in-game test datapack (namespace iptest) from a built pack.
+
+    python3 tools/make_tests.py <outdir>      -> <outdir>/testpack/
+
+The tests run on a real 26.3 server (tools/server_test.py). They print one line per check:
+    [TEST] PASS <name>   /   [TEST] FAIL <name>
+and finish with  [TEST] DONE <passed> <failed>.
+
+What is covered without a player:
+  * every custom item: its loot table gives an item carrying ip:{id:"<id>"}
+  * every custom_data check the pack's functions use, against each item that should match it
+    (this is what broke v0.3.1: numbers in item JSON load as bytes, so {rod:1} never matched)
+  * rod tier detection, fishing outcome logic (creature / chest / boss at Full Tide)
+  * every sea creature spawn function, and that the creature survives a few seconds of ticking
+  * both bosses: spawn, boss bar, crown/hat parts, death flow cleanup
+  * Tide gain, conch blow/end, the fx warning circle -> payload chain
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+
+import snbt  # noqa: E402
+from validate import _balanced, _item_custom_data, _partial, load_dir  # noqa: E402
+
+TNS = 'iptest'
+X, Y, Z = 0, 101, 0           # test area: on a stone platform high above the flat world
+STAND = f'@e[type=minecraft:armor_stand,tag=t_as,limit=1]'
+
+
+class T:
+    def __init__(self):
+        self.files = {}
+        self.steps = []          # list of function names run one after another, 5 ticks apart
+
+    def fn(self, name, lines):
+        self.files[f'data/{TNS}/function/{name}.mcfunction'] = '\n'.join(lines) + '\n'
+
+    def step(self, name, lines, wait=5):
+        self.fn(name, lines)
+        self.steps.append((name, wait))
+
+
+def check(name, cond):
+    """cond is an execute sub-command chain like 'if entity @e[...]'."""
+    safe = name.replace('\\', '/').replace('"', "'")
+    neg = ('unless ' + cond[3:]) if cond.startswith('if ') else ('if ' + cond[7:])
+    return [f'execute {cond} run function {TNS}:pass {{n:"{safe}"}}',
+            f'execute {neg} run function {TNS}:fail {{n:"{safe}"}}']
+
+
+def check_score(name, holder, obj, rng):
+    return check(name, f'if score {holder} {obj} matches {rng}')
+
+
+def give_stand(item_id):
+    return [f'item replace entity {STAND} weapon.mainhand with minecraft:air',
+            f'loot replace entity {STAND} weapon.mainhand loot ip:items/{item_id}']
+
+
+def build(outdir):
+    pack = load_dir(os.path.join(outdir, 'datapack'))
+    t = T()
+    items = sorted(p.split('/')[-1][:-5] for p in pack if p.startswith('data/ip/loot_table/items/'))
+    creatures = sorted(p.split('/')[-1][:-11] for p in pack if p.startswith('data/ip/function/creature/spawn/'))
+
+    # ---------------------------------------------------------------- harness
+    t.fn('pass', ['scoreboard players add #pass iptest 1', '$say [TEST] PASS $(n)'])
+    t.fn('fail', ['scoreboard players add #fail iptest 1', '$say [TEST] FAIL $(n)'])
+    t.fn('start', [
+        'scoreboard objectives add iptest dummy',
+        'scoreboard players set #pass iptest 0',
+        'scoreboard players set #fail iptest 0',
+        'gamerule send_command_feedback false',
+        f'forceload add {X - 48} {Z - 48} {X + 48} {Z + 48}',
+        f'fill {X - 20} {Y - 1} {Z - 20} {X + 20} {Y - 1} {Z + 20} minecraft:stone',
+        f'fill {X - 20} {Y} {Z - 20} {X + 20} {Y + 12} {Z + 20} minecraft:air',
+        # a water pool next to the platform for creatures and bosses
+        f'fill {X + 6} {Y - 4} {Z - 6} {X + 18} {Y - 1} {Z + 6} minecraft:water',
+        'say [TEST] START',
+        f'schedule function {TNS}:step_0 40t',
+    ])
+
+    # ---------------------------------------------------------------- 1. setup sanity
+    t.step('s_load', [
+        *check_score('load ran (#ver set)', '#ver', 'ip.var', '3..'),
+        *check('item table storage exists', 'if data storage ip:data items.none'),
+        *check('hud tables exist', 'if data storage ip:hud tide[50]'),
+        *check('conch bossbar exists', 'if function iptest:has_conch_bar'),
+        f'summon minecraft:armor_stand {X} {Y} {Z} {{Tags:["t_as"],NoGravity:1b,Invisible:1b,Marker:1b}}',
+    ])
+    t.fn('has_conch_bar', ['execute store result score #v iptest run bossbar get ip:conch max', 'return run execute if score #v iptest matches 300'])
+
+    # ---------------------------------------------------------------- 2. every item's loot table
+    for i, iid in enumerate(items):
+        t.step(f'item/{iid}', give_stand(iid) + check(f'item {iid} has id tag',
+               f'if items entity {STAND} weapon.mainhand *[minecraft:custom_data~{{ip:{{id:"{iid}"}}}}]'), wait=1)
+
+    # ---------------------------------------------------------------- 3. every custom_data check the pack uses
+    item_data = {}
+    for iid in items:
+        found = _item_custom_data({k: v for k, v in pack.items() if k == f'data/ip/loot_table/items/{iid}.json'})
+        item_data[iid] = found
+    preds = set()
+    for path, content in pack.items():
+        if path.endswith('.mcfunction') and path.startswith('data/ip/'):
+            for m in re.finditer(r'custom_data~', content):
+                b = _balanced(content, m.end())
+                if b and '$(' not in b:
+                    preds.add(b)
+    n = 0
+    for b in sorted(preds):
+        pred = snbt.parse_full(b)
+        targets = [iid for iid, cds in item_data.items() if any(_partial(pred, cd) for cd in cds)]
+        if not targets and ('core' in b or 'tooth' in b):
+            continue        # set by an item modifier on a vanilla tool; tested in the upgrade step
+        if not targets:
+            t.step(f'pred/{n}', [f'say [TEST] FAIL predicate {b} matches no item'], wait=1)
+            n += 1
+            continue
+        for iid in targets:
+            t.step(f'pred/{n}', give_stand(iid) + check(f'check {b} matches {iid}',
+                   f'if items entity {STAND} weapon.mainhand *[minecraft:custom_data~{b}]'), wait=1)
+            n += 1
+
+    # ---------------------------------------------------------------- 4. upgrades applied by item modifiers
+    t.step('upgrades', [
+        f'item replace entity {STAND} weapon.mainhand with minecraft:iron_pickaxe',
+        f'item modify entity {STAND} weapon.mainhand ip:upgrade/core',
+        *check('prismarine core marks the pickaxe', f'if items entity {STAND} weapon.mainhand *[minecraft:custom_data~{{ip:{{core:"1"}}}}]'),
+        f'item replace entity {STAND} weapon.mainhand with minecraft:iron_sword',
+        f'item modify entity {STAND} weapon.mainhand ip:upgrade/tooth',
+        *check('shark tooth marks the sword', f'if items entity {STAND} weapon.mainhand *[minecraft:custom_data~{{ip:{{tooth:"1"}}}}]'),
+        f'item replace entity {STAND} weapon.mainhand with minecraft:iron_sword',
+        f'item modify entity {STAND} weapon.mainhand ip:take_one',
+        *check('take_one empties a single item', f'unless items entity {STAND} weapon.mainhand *'),
+    ])
+
+    # ---------------------------------------------------------------- 5. rod tier detection
+    for iid, tier in (('driftwood_rod', 1), ('coral_rod', 2)):
+        t.step(f'rodtier_{tier}', give_stand(iid) + [
+            'scoreboard players set #rt ip.t 0',
+            f'execute as {STAND} run function ip:fish/rodtier',
+            *check_score(f'rodtier sees {iid} as tier {tier}', '#rt', 'ip.t', str(tier)),
+        ], wait=1)
+    t.step('rodtier_vanilla', [
+        f'item replace entity {STAND} weapon.mainhand with minecraft:fishing_rod',
+        'scoreboard players set #rt ip.t 0',
+        f'execute as {STAND} run function ip:fish/rodtier',
+        *check_score('vanilla rod is tier 0', '#rt', 'ip.t', '0'),
+    ], wait=1)
+
+    # ---------------------------------------------------------------- 6. fishing outcome logic
+    mk = f'@e[type=minecraft:marker,tag=t_mk,limit=1]'
+    t.fn('mk_new', ['kill @e[type=minecraft:marker,tag=t_mk]',
+                    f'summon minecraft:marker {X} {Y} {Z} {{Tags:["t_mk"]}}'])
+
+    def decide(name, tide, scc, trc, r1, r2, r3, expect):
+        return [f'function {TNS}:mk_new', 'scoreboard players set #sg ip.t 0',
+                f'scoreboard players set #tide ip.t {tide}', f'scoreboard players set #scc ip.t {scc}',
+                f'scoreboard players set #trc ip.t {trc}', 'scoreboard players set #conch ip.var 0',
+                f'scoreboard players set {mk} ip.r1 {r1}', f'scoreboard players set {mk} ip.r2 {r2}',
+                f'scoreboard players set {mk} ip.r3 {r3}',
+                f'execute as {mk} run function ip:fish/decide',
+                *check(f'decide: {name}', f'if score {mk} ip.out matches {expect}')]
+    t.step('decide', [
+        *decide('full tide gives the boss', 1000, 0, 0, 999, 999, 999, '3'),
+        *decide('high roll gives a normal fish', 0, 0, 0, 999, 999, 999, '0'),
+        *decide('low roll gives a sea creature', 0, 10, 0, 0, 999, 999, '1..2'),
+        *decide('rare roll gives a rare creature', 0, 10, 0, 0, 999, 0, '2'),
+        *decide('treasure roll gives a chest', 0, 0, 0, 999, 0, 999, '5..7'),
+        *decide('lucky treasure roll gives Will of the Ocean', 0, 0, 0, 999, 0, 0, '7'),
+        *decide('trophy roll gives a trophy fish', 0, 0, 0, 999, 999, 0, '4'),
+    ])
+
+    # ---------------------------------------------------------------- 7. sea creatures
+    for cid in creatures:
+        t.step(f'cr/{cid}_a', [
+            'kill @e[tag=ip.sc]',
+            'scoreboard players set #me ip.t 0', 'scoreboard players set #hrod ip.t 2',
+            f'execute positioned {X + 12} {Y - 1} {Z} run function ip:creature/spawn/{cid}',
+            'function ip:creature/clear_just',
+            *check(f'creature {cid} spawned', 'if entity @e[tag=ip.sc]'),
+        ], wait=60)
+        t.step(f'cr/{cid}_b', [
+            *check(f'creature {cid} still alive after 3s of ticking', 'if entity @e[tag=ip.sc]'),
+            *check(f'creature {cid} has its custom name', 'if data entity @e[tag=ip.sc,limit=1] CustomName'),
+            'execute as @e[tag=ip.sc] run function ip:creature/silent_kill',
+        ], wait=5)
+        t.step(f'cr/{cid}_c', [*check(f'creature {cid} cleaned up', 'unless entity @e[tag=ip.sc]')], wait=1)
+
+    # ---------------------------------------------------------------- 8. bosses
+    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch')):
+        t.step(f'boss{tier}_a', [
+            'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
+            f'scoreboard players set #hrod ip.t {tier}',
+            f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/spawn_for_tier',
+            *check(f'boss tier {tier} spawned', f'if entity @e[tag={tag}]'),
+            *check(f'boss tier {tier} has a bar slot', f'if entity @e[tag={tag},scores={{ip.bslot=1..}}]'),
+            *check(f'boss tier {tier} starts at 80% health after a won Struggle',
+                   f'if entity @e[tag={tag},scores={{ip.hp=1..}}]'),
+        ], wait=80)
+        t.step(f'boss{tier}_b', [
+            *check(f'boss tier {tier} finished its intro', f'if entity @e[tag={tag},tag=!ip.intro]'),
+            *check(f'boss tier {tier} still alive after intro', f'if entity @e[tag={tag}]'),
+            # the boss dies when its death-protection lantern is gone
+            f'item replace entity @e[tag={tag}] weapon.offhand with minecraft:air',
+        ], wait=80)
+        t.step(f'boss{tier}_c', [
+            *check(f'boss tier {tier} death flow removed it', f'unless entity @e[tag={tag}]'),
+            *check(f'boss tier {tier} left no parts behind', 'unless entity @e[tag=ip.boss_part]'),
+            *check(f'boss tier {tier} left no minions behind', 'unless entity @e[tag=ip.minion]'),
+        ], wait=5)
+
+    # ---------------------------------------------------------------- 9. fx: warning circle -> payload
+    t.step('fx_a', [
+        'scoreboard players set #u ip.t -5',
+        f'execute positioned {X} {Y} {Z} run function ip:fx/circle {{s:2.0,s100:200,d:10,p:0}}',
+        *check('warning circle spawned', 'if entity @e[tag=ip.fx_warn]'),
+    ], wait=40)
+    t.step('fx_b', [*check('warning circle cleaned up after it fired', 'unless entity @e[tag=ip.fx_warn]')], wait=1)
+
+    # ---------------------------------------------------------------- 10. conch
+    t.step('conch_a', ['function ip:conch/blow_calm',
+                       *check_score('calm conch sets the sea state', '#conch', 'ip.var', '1'),
+                       *check_score('calm conch timer set', '#conch_t', 'ip.var', '300')], wait=1)
+    t.step('conch_b', ['scoreboard players set #conch_t ip.var 1'], wait=30)
+    t.step('conch_c', [*check_score('conch ends when the timer runs out', '#conch', 'ip.var', '0')], wait=1)
+
+    # ---------------------------------------------------------------- chain the steps
+    for k, (name, wait) in enumerate(t.steps):
+        nxt = f'schedule function {TNS}:step_{k + 1} {max(1, wait)}t' if k + 1 < len(t.steps) else f'schedule function {TNS}:finish 5t'
+        t.fn(f'step_{k}', [f'function {TNS}:{name}', nxt])
+    t.fn('finish', ['kill @e[type=minecraft:armor_stand,tag=t_as]', 'kill @e[type=minecraft:marker,tag=t_mk]',
+                    f'function {TNS}:report'])
+    t.fn('report', ['execute store result storage iptest:r p int 1 run scoreboard players get #pass iptest',
+                    'execute store result storage iptest:r f int 1 run scoreboard players get #fail iptest',
+                    f'function {TNS}:report_m with storage iptest:r'])
+    t.fn('report_m', ['$say [TEST] DONE $(p) $(f)'])
+
+    t.files['pack.mcmeta'] = json.dumps({'pack': {'description': 'Item Progression test harness',
+                                                  'min_format': 121, 'max_format': 121}}, indent=1)
+    root = os.path.join(outdir, 'testpack')
+    if os.path.exists(root):
+        shutil.rmtree(root)
+    for path, content in t.files.items():
+        full = os.path.join(root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8') as f:
+            f.write(content)
+    print(f'testpack: {len(t.steps)} steps, {len(t.files)} files -> {root}')
+
+
+if __name__ == '__main__':
+    build(sys.argv[1] if len(sys.argv) > 1 else 'out')

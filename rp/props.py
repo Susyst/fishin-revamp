@@ -1,0 +1,332 @@
+import zlib
+"""3D models: creature/boss headgear, the anchor, chests, projectiles, the Matriarch's crown, coral spikes."""
+from boxes import Box, BoxModel, noise, solid, wood, metal, spots, streaks, painted, Mat
+from art import C
+
+HEAD_DISPLAY = {
+    'head': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+    'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]},
+    'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.3, 0.3, 0.3]},
+    'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.6, 0.6, 0.6]},
+    'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.3, 0.3, 0.3]},
+    'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, 0, 0], 'scale': [0.3, 0.3, 0.3]},
+}
+
+
+def head(name, boxes, seed=1, tex=64):
+    # design units = head pixels (head spans -4..4); model = 8 + 1.6 * hp
+    return BoxModel(name, boxes, scale=1.6, offset=(8, 8, 8), ppu=1, display=HEAD_DISPLAY, tex_size=tex, seed=seed)
+
+
+def B(x1, y1, z1, x2, y2, z2, mat, **kw):
+    return Box((x1, y1, z1), (x2, y2, z2), mat, **kw)
+
+
+# ---------------------------------------------------------------- materials
+FELT = noise(['#1A1F2E', '#222838', '#1E2433'])
+GOLD = metal('#9A6A12', '#E0A93A', '#FFE29A')
+BEARD = streaks(['#0F2A26', '#163B34', '#1F4E44', '#2C6658'])
+BONE = solid('#EDE6D3')
+RED_DOTS = spots(['#B3242B', '#A21F27', '#C22A31'], '#F2E6DA', every=4)
+BLACK = noise(['#141414', '#1C1C1C'])
+KELP = streaks(['#1D4A17', '#2A6420', '#357A28', '#4C9A33'])
+KELP_LT = streaks(['#357A28', '#4C9A33', '#6FB548'])
+INK = spots(['#1A1030', '#21153D', '#1D1236'], '#5E3A9A', every=5)
+INK_LT = noise(['#2E1C52', '#3A2466'])
+BRASS = metal('#7A4F14', '#C08A2E', '#F0C46A', rivet='#5A3A0E')
+BRASS_N = noise(['#B07A24', '#C08A2E', '#A06C1E'])
+COPPER = metal('#6B3A1F', '#B8643A', '#E89A6A', rivet='#4A2614')
+GLASS = noise(['#9FD6EE', '#B9E6F7', '#8CC7E3'])
+ROCK = noise(['#4A5148', '#5A6357', '#3E4440', '#646D5F'])
+BARN = noise(['#E2DCC6', '#D3CBB0', '#EFE9D6'])
+BARN_TOP = painted(['oo', 'oo'], {'o': '#5A5242'}, noise(['#7A715C', '#5A5242']))
+SQUID = noise(['#1E4B6E', '#245A82', '#1A4262'])
+SQUID_LT = noise(['#2F6E99', '#3A7FAD'])
+CORAL = spots(['#C23B57', '#B23250', '#D04A64'], '#7A1830', every=3)
+CORAL_LT = noise(['#EE6E86', '#FF8FA3', '#E25D77'])
+FIRE = noise(['#F2A93A', '#FFC85A', '#E89A2A'])
+TUBE = noise(['#3A5BD8', '#4A6CE8'])
+PEARL = noise(['#F4F1FF', '#E2DEF5', '#FFFFFF'])
+IRON = metal('#2E3036', '#4A4E57', '#6F7584')
+IRON_N = noise(['#3A3D44', '#4A4E57', '#42464E'])
+RUST = noise(['#5A3A28', '#6B4430', '#4E3222'])
+
+
+def build_props():
+    M = {}
+    # ---- Brinebeard's tricorn hat with a seaweed beard
+    M['brinebeard_hat'] = head('brinebeard_hat', [
+        B(-4.5, 3.6, -4.5, 4.5, 7.0, 4.5, FELT),                          # crown
+        B(-4.0, 7.0, -4.0, 4.0, 7.6, 4.0, FELT),
+        B(-6.2, 3.2, -6.2, 6.2, 4.0, 6.2, FELT),                          # brim
+        B(-6.2, 4.0, 5.2, 6.2, 6.4, 6.2, FELT),                           # back wall
+        B(-6.2, 4.0, -4.0, -5.2, 6.4, 6.2, FELT),                         # left wall
+        B(5.2, 4.0, -4.0, 6.2, 6.4, 6.2, FELT),                           # right wall
+        B(-6.2, 4.0, -6.2, 0.4, 6.0, -5.4, FELT, rot=('y', 22.5, (-6.2, 5, -6.2))),
+        B(-0.4, 4.0, -6.2, 6.2, 6.0, -5.4, FELT, rot=('y', -22.5, (6.2, 5, -6.2))),
+        B(-6.3, 6.4, 5.1, 6.3, 6.8, 6.3, GOLD),                           # gold trim
+        B(-1.2, 4.6, -4.7, 1.2, 6.6, -4.4, BONE),                         # skull emblem
+        B(-1.8, 5.0, -4.6, 1.8, 5.6, -4.45, BONE),
+        B(-4.4, -7.4, -5.2, 4.4, -1.4, -4.1, BEARD),                      # beard
+        B(-3.4, -9.0, -5.0, 3.4, -7.4, -4.2, BEARD),
+        B(-2.0, -10.4, -4.8, 2.0, -9.0, -4.3, BEARD),
+        B(-4.7, -5.0, -4.6, -4.1, -0.6, 1.0, BEARD),                      # sideburns
+        B(4.1, -5.0, -4.6, 4.7, -0.6, 1.0, BEARD),
+        B(-3.6, -1.8, -5.4, 3.6, -0.8, -4.4, BEARD),                      # moustache
+        B(-0.6, -9.4, -5.1, 0.6, -8.0, -4.4, GOLD),                       # beard bead
+    ], seed=11)
+    # ---- Pirate bandana with an eyepatch
+    M['pirate_bandana'] = head('pirate_bandana', [
+        B(-4.35, 1.4, -4.35, 4.35, 4.45, 4.35, RED_DOTS),
+        B(-1.0, 0.4, 4.3, 1.0, 2.4, 5.3, RED_DOTS),                       # knot
+        B(-1.6, -2.6, 4.4, -0.2, 0.6, 4.9, RED_DOTS, rot=('z', 15, (-1, 0.6, 4.6))),
+        B(0.2, -2.2, 4.4, 1.6, 0.6, 4.9, RED_DOTS, rot=('z', -12, (1, 0.6, 4.6))),
+        B(-4.38, -0.2, -4.38, 4.38, 0.4, 4.38, BLACK),                    # strap
+        B(0.8, -1.8, -4.6, 3.2, 0.6, -4.3, BLACK),                        # patch
+        B(-4.6, 1.2, -1.0, -4.3, 2.4, 1.0, solid('#F2C14E')),             # gold earring stud
+    ], seed=12)
+    # ---- Sea Walker kelp hood
+    M['sea_walker_hood'] = head('sea_walker_hood', [
+        B(-4.7, 4.0, -4.7, 4.7, 4.9, 4.7, KELP),
+        B(-4.9, -3.4, -4.7, -4.1, 4.0, 4.7, KELP),
+        B(4.1, -3.4, -4.7, 4.9, 4.0, 4.7, KELP),
+        B(-4.7, -4.0, 4.1, 4.7, 4.0, 4.9, KELP),
+        B(-4.7, 2.4, -5.4, 4.7, 4.1, -4.1, KELP_LT),                      # peak over the brow
+        B(-4.9, -6.4, -5.2, -3.5, 2.4, -4.2, KELP_LT),                    # hanging strands
+        B(3.5, -5.2, -5.2, 4.9, 2.4, -4.2, KELP_LT),
+        B(-1.2, -1.0, -5.3, 0.0, 2.4, -4.6, KELP),
+        B(-4.0, -7.2, 4.2, -2.6, -4.0, 5.0, KELP),
+        B(1.6, -6.4, 4.2, 3.0, -4.0, 5.0, KELP),
+        B(-1.0, 4.9, -1.0, 1.0, 6.4, 1.0, KELP_LT, rot=('z', 20, (0, 4.9, 0))),
+    ], seed=13)
+    # ---- Ink Spitter's squid-mantle hood
+    M['ink_hood'] = head('ink_hood', [
+        B(-4.7, 3.6, -4.7, 4.7, 5.4, 4.7, INK),
+        B(-3.6, 5.4, -3.6, 3.6, 7.2, 3.6, INK),
+        B(-2.2, 7.2, -2.2, 2.2, 8.8, 2.2, INK),
+        B(-1.0, 8.8, -1.0, 1.0, 9.8, 1.0, INK_LT),
+        B(-4.9, -3.0, -4.7, -4.1, 3.6, 4.7, INK),
+        B(4.1, -3.0, -4.7, 4.9, 3.6, 4.7, INK),
+        B(-4.7, -3.6, 4.1, 4.7, 3.6, 4.9, INK),
+        B(-4.6, 2.6, -5.3, 4.6, 3.8, -4.1, INK_LT),
+        B(-4.6, -7.0, -5.2, -3.4, 2.6, -4.3, INK_LT),                     # tentacles
+        B(-2.6, -5.0, -5.4, -1.6, 2.6, -4.6, INK),
+        B(1.6, -6.0, -5.4, 2.6, 2.6, -4.6, INK),
+        B(3.4, -7.6, -5.2, 4.6, 2.6, -4.3, INK_LT),
+        B(-3.4, 4.2, -4.9, -1.6, 5.4, -4.6, solid('#F2E6FF')),            # mantle eyes
+        B(1.6, 4.2, -4.9, 3.4, 5.4, -4.6, solid('#F2E6FF')),
+        B(-2.8, 4.4, -5.0, -2.0, 5.0, -4.85, solid('#120A1C')),
+        B(2.0, 4.4, -5.0, 2.8, 5.0, -4.85, solid('#120A1C')),
+    ], seed=14)
+    # ---- Drowned Diver's brass helmet (hides the whole head)
+    M['diver_helmet'] = head('diver_helmet', [
+        B(-4.8, -4.2, -4.8, 4.8, 4.8, 4.8, BRASS_N),
+        B(-3.8, 4.8, -3.8, 3.8, 5.8, 3.8, BRASS_N),
+        B(-2.0, 5.8, -2.0, 2.0, 6.4, 2.0, BRASS),
+        B(-3.0, -2.6, -5.5, 3.0, 2.8, -4.7, BRASS),                       # faceplate frame
+        B(-2.3, -1.9, -5.7, 2.3, 2.1, -5.4, GLASS),                       # glass
+        B(-0.25, -1.9, -5.8, 0.25, 2.1, -5.6, BRASS),                     # grille
+        B(-2.3, -0.1, -5.8, 2.3, 0.4, -5.6, BRASS),
+        B(-5.5, -1.4, -1.4, -4.7, 1.4, 1.4, BRASS),                       # side ports
+        B(-5.7, -0.9, -0.9, -5.4, 0.9, 0.9, GLASS),
+        B(4.7, -1.4, -1.4, 5.5, 1.4, 1.4, BRASS),
+        B(5.4, -0.9, -0.9, 5.7, 0.9, 0.9, GLASS),
+        B(-5.3, -5.4, -5.3, 5.3, -4.2, 5.3, COPPER),                      # collar
+        B(-0.9, -1.2, 4.7, 0.9, 0.8, 6.6, COPPER),                        # air hose
+        B(-0.7, -3.4, 6.2, 0.7, -1.0, 7.0, COPPER),
+    ], seed=15)
+    # ---- Barnacle Brute's barnacle crown
+    bar = []
+    for (x, y, z, s) in [(-3.4, 4.6, -3.0, 1.6), (0.4, 4.6, -3.6, 2.0), (2.8, 4.6, 0.6, 1.8), (-1.4, 4.6, 1.6, 2.2),
+                         (-3.6, 4.6, 2.6, 1.4), (3.0, 4.6, -3.2, 1.4), (-4.9, 1.0, -1.0, 1.3), (4.6, 0.6, 1.2, 1.5)]:
+        top = y + s * 0.8
+        if x < -4.5 or x > 4.5:
+            bar.append(B(x, y, z, x + 0.5 if x > 0 else x + 0.3, y + s, z + s, BARN))
+        else:
+            bar.append(B(x, y, z, x + s, top, z + s, BARN, faces={'up': BARN_TOP}))
+    M['barnacle_crown'] = head('barnacle_crown', [
+        B(-4.6, 1.8, -4.6, 4.6, 4.6, 4.6, ROCK),
+        B(-4.8, -1.8, -2.4, -4.3, 1.8, 4.6, ROCK),
+        B(4.3, -1.8, -2.4, 4.8, 1.8, 4.6, ROCK),
+        B(-4.6, 0.0, 4.2, 4.6, 1.8, 4.8, ROCK),
+        B(-4.6, 4.6, -4.6, -3.2, 6.6, -3.2, ROCK),                        # crown points
+        B(-0.8, 4.6, -4.8, 0.8, 7.4, -3.4, ROCK),
+        B(3.2, 4.6, -4.6, 4.6, 6.6, -3.2, ROCK),
+    ] + bar, seed=16)
+    # ---- Brine Squid: the whole head is a squid
+    eyes = painted(['bbbbbbbbbb', 'bbbbbbbbbb', 'bwwbbbbwwb', 'bwkbbbbkwb', 'bbbbbbbbbb', 'bbbbbbbbbb',
+                    'bbbbbbbbbb', 'bbbbbbbbbb', 'bbbbbbbbbb', 'bbbbbbbbbb', 'bbbbbbbbbb'],
+                   {'b': '#245A82', 'w': '#F4FAFF', 'k': '#0A1622'}, SQUID)
+    tent = []
+    for i, (x, z) in enumerate([(-4.0, -4.0), (-1.0, -4.4), (2.0, -4.0), (3.4, -1.0), (3.4, 2.4), (0.4, 3.4),
+                                (-3.0, 3.4), (-4.4, 0.4)]):
+        ln = 4.6 + (i % 3) * 1.2
+        tent.append(B(x, -5.0 - ln, z, x + 1.2, -5.0, z + 1.2, SQUID_LT if i % 2 else SQUID))
+    M['squid_head'] = head('squid_head', [
+        B(-5.0, -5.0, -5.0, 5.0, 6.0, 5.0, SQUID, faces={'north': eyes}),
+        B(-3.8, 6.0, -3.8, 3.8, 7.6, 3.8, SQUID_LT),
+        B(-2.0, 7.6, -2.0, 2.0, 8.6, 2.0, SQUID_LT),
+    ] + tent, seed=17)
+    # ---- Reef Knight's coral helm with a crest
+    def visor_fn(w, h, face, rnd):
+        im = CORAL.paint(w, h, face, rnd)
+        px = im.load()
+        sy = int(h * 0.42)
+        for x in range(1, w - 1):
+            px[x, sy] = C('#1A0610')
+        for y in range(sy + 1, min(h - 1, sy + 4)):
+            px[w // 2, y] = C('#1A0610')
+            if w % 2 == 0:
+                px[w // 2 - 1, y] = C('#1A0610')
+        for x in range(w):
+            px[x, 0] = C('#EE6E86')
+        return im
+    visor = Mat(visor_fn)
+    M['coral_helm'] = head('coral_helm', [
+        B(-4.6, -4.5, -4.6, 4.6, 4.6, 4.6, CORAL, faces={'north': visor}),
+        B(-3.6, 4.6, -3.6, 3.6, 5.4, 3.6, CORAL),
+        B(-0.6, 5.4, -3.8, 0.6, 9.4, 3.2, FIRE),                          # crest
+        B(-0.5, 7.0, 3.0, 0.5, 8.6, 5.6, FIRE, rot=('x', -30, (0, 7, 3))),
+        B(-0.5, 6.4, -5.6, 0.5, 8.0, -3.6, FIRE, rot=('x', 30, (0, 6.4, -3.6))),
+        B(-5.6, 1.0, -0.6, -4.6, 4.2, 0.6, CORAL_LT, rot=('z', 25, (-4.6, 1, 0))),   # side horns
+        B(4.6, 1.0, -0.6, 5.6, 4.2, 0.6, CORAL_LT, rot=('z', -25, (4.6, 1, 0))),
+        B(-5.0, -5.2, -5.0, 5.0, -4.4, 5.0, solid('#7A1830')),             # gorget
+    ], seed=18)
+    return M
+
+
+# ---------------------------------------------------------------- anchor (held and dropped)
+def anchor():
+    R = RUST
+    boxes = [
+        Box((7.2, 1.0, 7.2), (8.8, 14.0, 8.8), IRON_N),
+        Box((6.0, 14.0, 7.4), (10.0, 14.8, 8.6), IRON),
+        Box((6.0, 16.6, 7.4), (10.0, 17.4, 8.6), IRON),
+        Box((6.0, 14.8, 7.4), (6.8, 16.6, 8.6), IRON),
+        Box((9.2, 14.8, 7.4), (10.0, 16.6, 8.6), IRON),
+        Box((3.0, 11.4, 7.3), (13.0, 12.6, 8.7), R),                       # stock
+        Box((2.4, 11.2, 7.1), (3.4, 12.8, 8.9), IRON),
+        Box((12.6, 11.2, 7.1), (13.6, 12.8, 8.9), IRON),
+        Box((3.2, 1.0, 7.3), (12.8, 2.4, 8.7), IRON_N),                    # crown bar
+        Box((2.6, 1.0, 7.3), (4.0, 5.4, 8.7), IRON_N),                     # arms
+        Box((12.0, 1.0, 7.3), (13.4, 5.4, 8.7), IRON_N),
+        Box((1.4, 4.4, 7.5), (4.2, 6.0, 8.5), IRON, rot=('z', 45, (2.8, 5.2, 8))),     # flukes
+        Box((11.8, 4.4, 7.5), (14.6, 6.0, 8.5), IRON, rot=('z', -45, (13.2, 5.2, 8))),
+        Box((7.0, -0.6, 7.3), (9.0, 1.0, 8.7), IRON),                      # crown point
+        Box((8.8, 6.0, 7.6), (9.6, 6.8, 8.4), BARN),                       # barnacles
+        Box((6.4, 9.0, 7.7), (7.2, 9.8, 8.3), BARN),
+        Box((4.4, 1.4, 8.7), (5.4, 2.2, 9.2), BARN),
+    ]
+    disp = {
+        'thirdperson_righthand': {'rotation': [0, 90, 180], 'translation': [0, 5, 0.5], 'scale': [1.1, 1.1, 1.1]},
+        'thirdperson_lefthand': {'rotation': [0, -90, 180], 'translation': [0, 5, 0.5], 'scale': [1.1, 1.1, 1.1]},
+        'firstperson_righthand': {'rotation': [0, 90, 20], 'translation': [0, 2, 0], 'scale': [0.6, 0.6, 0.6]},
+        'gui': {'rotation': [0, 0, 0], 'translation': [0, -0.6, 0], 'scale': [0.85, 0.85, 0.85]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.4, 0.4, 0.4]},
+        'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]},
+    }
+    return BoxModel('anchor', boxes, ppu=1, display=disp, tex_size=64, seed=21, gui_light='front')
+
+
+# ---------------------------------------------------------------- chests
+def chest(name, wood_m, band_m, latch_m, extras=()):
+    boxes = [
+        Box((1, 0, 2), (15, 9, 14), wood_m),
+        Box((1, 9, 2), (15, 13, 14), wood_m),
+        Box((1.5, 13, 2.5), (14.5, 13.6, 13.5), wood_m),
+        Box((3, -0.01, 1.8), (4.4, 13.8, 14.2), band_m),
+        Box((11.6, -0.01, 1.8), (13, 13.8, 14.2), band_m),
+        Box((7, 6.5, 1.2), (9, 10.5, 2), latch_m),
+        Box((0.96, 8.8, 1.96), (15.04, 9.2, 14.04), solid('#140E08')),
+    ] + list(extras)
+    disp = {
+        'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [0.625, 0.625, 0.625]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.3, 0.3, 0.3]},
+        'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]},
+        'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.375, 0.375, 0.375]},
+        'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]},
+        'firstperson_lefthand': {'rotation': [0, 225, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]},
+        'head': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+    }
+    return BoxModel(name, boxes, ppu=1, display=disp, tex_size=64, seed=zlib.crc32(name.encode()) % 1000, gui_light='side')
+
+
+def chests():
+    M = {}
+    drift = wood('#5C4A36', '#7E6A50', '#9C8768', '#3E3124')
+    M['sea_chest'] = chest('sea_chest', drift, metal('#3B3F4A', '#6F7584', '#AEB6C4'), solid('#C9D2DD'), [
+        Box((2, 9.2, 1.9), (3, 10.2, 2.4), BARN), Box((13.2, 3, 1.9), (14.2, 4, 2.4), BARN),
+        Box((9.6, 13.6, 9), (10.6, 14.2, 10), BARN),
+        Box((5.0, 0, 1.9), (6.4, 3.0, 2.2), KELP_LT),
+    ])
+    dark = wood('#2E1F14', '#45301F', '#5C4029', '#1E140C')
+    M['great_sea_chest'] = chest('great_sea_chest', dark, GOLD, solid('#FFE29A'), [
+        Box((1, 12.6, 1.8), (15, 13.4, 14.2), GOLD),
+        Box((6.6, 13.6, 7.2), (9.4, 14.6, 8.8), solid('#3FA0E0'), light=8),
+    ])
+    abyss = wood('#0B1A33', '#12284D', '#1A3766', '#06101F')
+    glow = noise(['#5EF2E0', '#9CFFF3', '#3FD6C6'])
+    M['will_of_ocean'] = chest('will_of_ocean', abyss, GOLD, glow, [
+        Box((1, 12.6, 1.8), (15, 13.4, 14.2), GOLD),
+        Box((1, 4.2, 1.8), (15, 5.0, 14.2), GOLD),
+        Box((6.4, 13.6, 6.4), (9.6, 15.2, 9.6), glow, light=15),
+        Box((7.2, 15.2, 7.2), (8.8, 16.4, 8.8), PEARL, light=15),
+        Box((1.6, 1.0, 1.9), (2.6, 2.6, 2.4), glow, light=12), Box((13.4, 1.0, 1.9), (14.4, 2.6, 2.4), glow, light=12),
+    ])
+    return M
+
+
+# ---------------------------------------------------------------- projectiles and boss parts (item_display "none")
+NONE_DISP = {'gui': {'rotation': [30, 45, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]}}
+
+
+def fx_models():
+    M = {}
+    ball = noise(['#1E2024', '#2A2C31', '#34373D'])
+    M['cannonball'] = BoxModel('cannonball', [
+        Box((5, 5, 5), (11, 11, 11), ball), Box((4.2, 6, 6), (11.8, 10, 10), ball),
+        Box((6, 4.2, 6), (10, 11.8, 10), ball), Box((6, 6, 4.2), (10, 10, 11.8), ball),
+        Box((6.6, 10.6, 6.6), (8.0, 11.9, 8.0), solid('#6F7584')),
+    ], display=NONE_DISP, seed=31)
+    ink = noise(['#140B22', '#1E1233', '#2A1847'])
+    M['ink_ball'] = BoxModel('ink_ball', [
+        Box((5.5, 5.5, 5.5), (10.5, 10.5, 10.5), ink), Box((4.8, 6.4, 6.4), (11.2, 9.6, 9.6), ink),
+        Box((6.4, 4.8, 6.4), (9.6, 11.2, 9.6), ink), Box((6.4, 6.4, 4.8), (9.6, 9.6, 11.2), ink),
+        Box((6.6, 9.8, 6.4), (7.8, 10.9, 7.4), solid('#9F66DB'), light=10),
+    ], display=NONE_DISP, seed=32)
+    shard = noise(['#FF8FA3', '#FFB3C1', '#EE6E86'])
+    M['coral_shard'] = BoxModel('coral_shard', [
+        Box((7, 7, 4), (9, 9, 12), shard, light=10),
+        Box((7.5, 7.5, 2), (8.5, 8.5, 14), noise(['#FFD0DA', '#FFE6EC']), light=12),
+        Box((6.6, 7.6, 6.5), (9.4, 8.4, 9.5), shard, light=10),
+    ], display=NONE_DISP, seed=33)
+    sp = noise(['#C23B57', '#D04A64', '#B23250'])
+    sp_lt = noise(['#EE6E86', '#FF8FA3'])
+    M['coral_spike'] = BoxModel('coral_spike', [
+        Box((6.8, 8, 6.8), (9.2, 22, 9.2), sp),
+        Box((7.3, 22, 7.3), (8.7, 27, 8.7), sp_lt),
+        Box((4.6, 8, 7.2), (6.2, 16, 8.8), sp_lt, rot=('z', 22.5, (6.2, 8, 8))),
+        Box((9.8, 8, 7.2), (11.4, 18, 8.8), sp, rot=('z', -22.5, (9.8, 8, 8))),
+        Box((7.2, 8, 9.8), (8.8, 15, 11.4), FIRE, rot=('x', 22.5, (8, 8, 9.8))),
+        Box((7.2, 8, 4.6), (8.8, 14, 6.2), TUBE, rot=('x', -22.5, (8, 8, 6.2))),
+        Box((5.5, 7.6, 5.5), (10.5, 8.6, 10.5), noise(['#C2B280', '#D8C898'])),
+    ], display=NONE_DISP, seed=34)
+    # Matriarch's crown: base at y=8 (model centre), sits on her back
+    band = noise(['#E0A93A', '#F2C14E', '#C99A2E'])
+    crown = [
+        Box((3, 8, 3), (13, 10, 4), band), Box((3, 8, 12), (13, 10, 13), band),
+        Box((3, 8, 4), (4, 10, 12), band), Box((12, 8, 4), (13, 10, 12), band),
+        Box((7.2, 10, 2.6), (8.8, 16.5, 4.2), CORAL_LT),                   # front tall spire
+        Box((7.4, 16.5, 2.8), (8.6, 18.0, 4.0), PEARL, light=12),
+        Box((6.8, 9.0, 2.4), (9.2, 11.2, 3.0), PEARL, light=10),           # front pearl
+        Box((3.0, 10, 3.0), (4.4, 14.5, 4.4), FIRE), Box((11.6, 10, 3.0), (13.0, 14.5, 4.4), FIRE),
+        Box((3.0, 10, 11.6), (4.4, 13.5, 13.0), TUBE), Box((11.6, 10, 11.6), (13.0, 13.5, 13.0), TUBE),
+        Box((3.0, 10, 7.2), (4.2, 15.0, 8.8), CORAL), Box((11.8, 10, 7.2), (13.0, 15.0, 8.8), CORAL),
+        Box((7.2, 10, 11.8), (8.8, 14.0, 13.0), CORAL_LT),
+        Box((5.2, 12.4, 2.8), (6.8, 13.6, 4.0), FIRE, rot=('z', 30, (6, 12, 3.4))),
+        Box((9.2, 12.4, 2.8), (10.8, 13.6, 4.0), FIRE, rot=('z', -30, (10, 12, 3.4))),
+        Box((1.8, 12.0, 7.4), (3.0, 16.0, 8.6), CORAL_LT, rot=('z', 25, (3, 12, 8))),
+        Box((13.0, 12.0, 7.4), (14.2, 16.0, 8.6), CORAL_LT, rot=('z', -25, (13, 12, 8))),
+    ]
+    M['matriarch_crown'] = BoxModel('matriarch_crown', crown, display=NONE_DISP, seed=35)
+    return M

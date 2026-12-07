@@ -1,0 +1,220 @@
+"""Item loot tables, recipes, enchantments, instruments and tags."""
+from core import NS, snbt, js, t
+from items import ITEMS, INGREDIENT_IDS, EQUIPMENT_IDS, MISC_BASE
+
+NO_LOOT = {'sea_book'}
+
+
+def item_loot(dp):
+    for iid, it in ITEMS.items():
+        if iid in NO_LOOT:
+            continue
+        dp.loot(f'items/{iid}', {'pools': [{'rolls': 1, 'entries': [{
+            'type': 'minecraft:item', 'name': it.base,
+            'modifier': {'type': 'minecraft:set_components', 'components': it.components()}}]}]})
+
+
+def stack(iid, count=1):
+    it = ITEMS[iid]
+    return {'id': it.base, 'count': count, 'components': it.components()}
+
+
+def item_tables(dp):
+    """Storage copies of item stacks: used to show equipment in the My Equipment menu."""
+    table = {}
+    for iid in EQUIPMENT_IDS:
+        table[iid] = stack(iid)
+    table['none'] = {'id': 'minecraft:gray_stained_glass_pane', 'count': 1,
+                     'components': {'minecraft:item_name': t('Empty slot', 'gray')}}
+    dp.fn('setup/item_tables', [f'data modify storage ip:data items set value {snbt(table)}'])
+
+
+def ing(iid):
+    return ITEMS[iid].base
+
+
+def shaped(dp, name, pattern, key, result_id, count=1, category='equipment'):
+    k = {}
+    for ch, v in key.items():
+        k[ch] = ing(v) if v in ITEMS else v
+    res = stack(result_id, count) if result_id in ITEMS else result_id
+    dp.recipe(name, {'type': 'minecraft:crafting_shaped', 'category': category, 'pattern': pattern,
+                     'key': k, 'result': res})
+
+
+def recipes(dp, almanac_stack):
+    # enchanted materials
+    shaped(dp, 'ench_cod', ['CCC', 'CCC', 'CCC'], {'C': 'minecraft:cod'}, 'ench_cod', category='misc')
+    shaped(dp, 'ench_salmon', ['CCC', 'CCC', 'CCC'], {'C': 'minecraft:salmon'}, 'ench_salmon', category='misc')
+    shaped(dp, 'ench_prismarine', ['SSS', 'SCS', 'SSS'],
+           {'S': 'minecraft:prismarine_shard', 'C': 'minecraft:prismarine_crystals'}, 'ench_prismarine', category='misc')
+    shaped(dp, 'ench_ink', ['III', 'III', 'III'], {'I': 'minecraft:ink_sac'}, 'ench_ink', category='misc')
+    # rods
+    shaped(dp, 'driftwood_rod', ['  E', ' ES', 'E S'], {'E': 'ench_cod', 'S': 'minecraft:string'}, 'driftwood_rod')
+    shaped(dp, 'coral_rod', ['  E', ' EH', 'E S'], {'E': 'ench_salmon', 'S': 'minecraft:string', 'H': 'brine_hook'}, 'coral_rod')
+    # rod weapons
+    shaped(dp, 'kelp_whip', ['  K', ' EK', 'E K'], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'kelp_whip')
+    shaped(dp, 'brine_flail', ['  H', ' EK', 'E H'], {'E': 'ench_cod', 'K': 'tangled_kelp', 'H': 'brine_hook'}, 'brine_flail')
+    shaped(dp, 'coral_lash', ['  R', ' SC', 'S R'], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_lash')
+    # shoreline armor
+    E = {'E': 'ench_cod'}
+    shaped(dp, 'shoreline_helmet', ['EEE', 'E E'], E, 'shoreline_helmet')
+    shaped(dp, 'shoreline_chestplate', ['E E', 'EEE', 'EEE'], E, 'shoreline_chestplate')
+    shaped(dp, 'shoreline_leggings', ['EEE', 'E E', 'E E'], E, 'shoreline_leggings')
+    shaped(dp, 'shoreline_boots', ['E E', 'E E'], E, 'shoreline_boots')
+    # reef armor (each piece needs one Living Coral Heart)
+    R = {'S': 'ench_salmon', 'C': 'coral_heart', 'R': 'reef_scale'}
+    shaped(dp, 'reef_helmet', ['SCS', 'R R'], R, 'reef_helmet')
+    shaped(dp, 'reef_chestplate', ['S S', 'RCR', 'SSS'], R, 'reef_chestplate')
+    shaped(dp, 'reef_leggings', ['SCS', 'R R', 'S S'], R, 'reef_leggings')
+    shaped(dp, 'reef_boots', ['R R', 'SCS'], R, 'reef_boots')
+    # equipment
+    shaped(dp, 'shell_necklace', [' S ', 'S S', ' N '], {'S': 'minecraft:string', 'N': 'minecraft:nautilus_shell'}, 'shell_necklace')
+    shaped(dp, 'kelp_cloak', ['K K', 'KEK', 'KKK'], {'K': 'tangled_kelp', 'E': 'ench_cod'}, 'kelp_cloak')
+    shaped(dp, 'rope_belt', ['SSS', 'SES'], {'S': 'minecraft:string', 'E': 'ench_cod'}, 'rope_belt')
+    shaped(dp, 'coral_bracelet', [' C ', 'CEC', ' C '], {'C': '#ip:live_coral', 'E': 'ench_cod'}, 'coral_bracelet')
+    shaped(dp, 'angler_pendant', [' S ', 'SPS', ' R '], {'S': 'minecraft:string', 'P': 'ench_prismarine', 'R': 'reef_scale'}, 'angler_pendant')
+    shaped(dp, 'reef_cloak', ['R R', 'RSR', 'RRR'], {'R': 'reef_scale', 'S': 'ench_salmon'}, 'reef_cloak')
+    shaped(dp, 'anchor_belt', ['III', 'RSR'], {'I': 'minecraft:iron_ingot', 'R': 'reef_scale', 'S': 'ench_salmon'}, 'anchor_belt')
+    shaped(dp, 'ink_bracelet', [' I ', 'RPR', ' I '], {'I': 'ench_ink', 'R': 'reef_scale', 'P': 'ench_prismarine'}, 'ink_bracelet')
+    # conches
+    shaped(dp, 'calm_conch', [' E ', 'ENE', ' E '], {'E': 'ench_cod', 'N': 'minecraft:nautilus_shell'}, 'calm_conch')
+    shaped(dp, 'moon_conch', [' I ', 'INI', ' I '], {'I': 'ench_ink', 'N': 'minecraft:nautilus_shell'}, 'moon_conch')
+    shaped(dp, 'storm_conch', [' H ', 'RNR', ' H '], {'H': 'brine_hook', 'R': 'reef_scale', 'N': 'minecraft:nautilus_shell'}, 'storm_conch')
+    # almanac
+    dp.recipe('almanac', {'type': 'minecraft:crafting_shapeless', 'category': 'misc',
+                          'ingredients': ['minecraft:book', 'minecraft:cod'], 'result': almanac_stack})
+
+
+def tags(dp):
+    dp.tag('item', 'live_coral', ['minecraft:tube_coral', 'minecraft:brain_coral', 'minecraft:bubble_coral',
+                                  'minecraft:fire_coral', 'minecraft:horn_coral', 'minecraft:tube_coral_fan',
+                                  'minecraft:brain_coral_fan', 'minecraft:bubble_coral_fan', 'minecraft:fire_coral_fan',
+                                  'minecraft:horn_coral_fan'])
+    dp.tag('item', 'enchantable/sea_weapon', ['#minecraft:enchantable/weapon', 'minecraft:trident',
+                                              'minecraft:carrot_on_a_stick'])
+    dp.tag('item', 'pickaxes_ok', ['#minecraft:pickaxes'])
+    dp.tag('item', 'blades_ok', ['#minecraft:swords', '#minecraft:axes'])
+    # built-in enchantments are tagged as curses so a grindstone cannot strip them
+    dp.json('data/minecraft/tags/enchantment/curse.json', {'replace': False, 'values': [
+        f'{NS}:quick_bite', f'{NS}:coral_spikes', f'{NS}:tidewalking', f'{NS}:fin_dash',
+        f'{NS}:bubble_jump', f'{NS}:riptide_burst', f'{NS}:coral_venom']})
+
+
+def lin(base, per=None):
+    return {'type': 'minecraft:linear', 'base': base, 'per_level_above_first': base if per is None else per}
+
+
+def has_tag(entity, tag):
+    return {'type': 'minecraft:entity_properties', 'entity': entity,
+            'predicate': {'minecraft:entity_tags': {'any_of': [tag]}}}
+
+
+def enchantments(dp):
+    def ench(name, desc, items, max_level, slots, effects=None, weight=2, anvil=2, cost=(10, 8), exclusive=None):
+        d = {'description': desc, 'supported_items': items, 'weight': weight, 'max_level': max_level,
+             'min_cost': {'base': cost[0], 'per_level_above_first': cost[1]},
+             'max_cost': {'base': cost[0] + 50, 'per_level_above_first': cost[1]},
+             'anvil_cost': anvil, 'slots': slots}
+        if effects:
+            d['effects'] = effects
+        if exclusive:
+            d['exclusive_set'] = exclusive
+        dp.json(f'data/{NS}/enchantment/{name}.json', d)
+
+    fishing = '#minecraft:enchantable/fishing'
+    ench('anglers_call', {'text': "Angler's Call"}, fishing, 5, ['mainhand'])
+    ench('deep_pull', {'text': 'Deep Pull'}, fishing, 3, ['mainhand'])
+    ench('sunken_riches', {'text': 'Sunken Riches'}, fishing, 3, ['mainhand'])
+    ench('tidebreaker', {'text': 'Tidebreaker'}, f'#{NS}:enchantable/sea_weapon', 5, ['mainhand'], {
+        'minecraft:damage': [{'effect': {'type': 'minecraft:add', 'value': lin(1.5)},
+                              'requirements': has_tag('this', 'ip.sea')}]})
+    ench('brine_skin', {'text': 'Brine Skin'}, '#minecraft:enchantable/armor', 4, ['armor'], {
+        'minecraft:damage_protection': [{'effect': {'type': 'minecraft:add', 'value': lin(1.0)},
+                                         'requirements': has_tag('attacker', 'ip.sea')}]})
+    ench('current', {'text': 'Current'}, '#minecraft:enchantable/foot_armor', 3, ['feet'], {
+        'minecraft:attributes': [{'attribute': 'minecraft:water_movement_efficiency', 'id': f'{NS}:enchantment.current',
+                                  'amount': lin(0.12), 'operation': 'add_value'}]})
+    # ---- built-in (curse-tagged so the grindstone keeps them; colored so they do not look like curses)
+    ench('quick_bite', {'text': 'Quick Bite', 'color': 'aqua'}, fishing, 2, ['mainhand'], {
+        'minecraft:fishing_time_reduction': [{'effect': {'type': 'minecraft:add', 'value': lin(3.0, 2.0)}}]},
+        weight=1)
+    ench('coral_spikes', {'text': 'Coral Spikes', 'color': 'light_purple'}, '#minecraft:enchantable/armor', 1, ['armor'], {
+        'minecraft:post_attack': [{
+            'enchanted': 'victim', 'affected': 'attacker',
+            'requirements': {'type': 'minecraft:random_chance', 'chance': 0.15},
+            'effect': {'type': 'minecraft:all_of', 'effects': [
+                {'type': 'minecraft:damage_entity', 'damage_type': 'minecraft:thorns', 'min_damage': 1.0, 'max_damage': 3.0},
+                {'type': 'minecraft:spawn_particles', 'particle': {'type': 'minecraft:dust', 'color': [1.0, 0.4, 0.6], 'scale': 1.0},
+                 'horizontal_position': {'type': 'in_bounding_box'}, 'vertical_position': {'type': 'in_bounding_box'},
+                 'horizontal_velocity': {'base': 0.0}, 'vertical_velocity': {'base': 0.1}}]}}]},
+        weight=1)
+    ench('coral_venom', {'text': 'Coral Venom', 'color': 'light_purple'}, 'minecraft:carrot_on_a_stick', 1, ['mainhand'], {
+        'minecraft:post_attack': [{
+            'enchanted': 'attacker', 'affected': 'victim',
+            'effect': {'type': 'minecraft:apply_mob_effect', 'to_apply': 'minecraft:poison',
+                       'min_duration': 3.0, 'max_duration': 3.0, 'min_amplifier': 0.0, 'max_amplifier': 0.0}}]},
+        weight=1)
+    sneaking_on_ground = {'type': 'minecraft:all_of', 'terms': [
+        {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:flags': {'is_on_ground': True, 'is_sneaking': True}}},
+        {'type': 'minecraft:inverted', 'term': {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}}]}
+    ench('tidewalking', {'text': 'Tidewalking', 'color': 'aqua'}, '#minecraft:enchantable/foot_armor', 1, ['feet'], {
+        'minecraft:location_changed': [{
+            'requirements': sneaking_on_ground,
+            'effect': {'type': 'minecraft:replace_disk',
+                       'block_state': {'id': 'minecraft:frosted_ice', 'properties': {'age': '0'}},
+                       'height': 1.0, 'offset': [0, -1, 0], 'radius': 2.0,
+                       'predicate': {'type': 'minecraft:all_of', 'predicates': [
+                           {'type': 'minecraft:matching_block_tag', 'offset': [0, 1, 0], 'tag': 'minecraft:air'},
+                           {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:water'},
+                           {'type': 'minecraft:matching_fluids', 'fluids': 'minecraft:water'},
+                           {'type': 'minecraft:unobstructed'}]},
+                       'trigger_game_event': 'minecraft:block_place'}}]}, weight=1)
+
+    def impulse_ench(name, desc, slots, tag, direction, scale, magnitude, sound):
+        ench(name, desc, MISC_BASE, 1, slots, {
+            'minecraft:tick': [{
+                'requirements': has_tag('this', tag),
+                'effect': {'type': 'minecraft:all_of', 'effects': [
+                    {'type': 'minecraft:apply_impulse', 'direction': direction, 'coordinate_scale': scale,
+                     'magnitude': magnitude},
+                    {'type': 'minecraft:play_sound', 'sound': sound, 'volume': 1.0, 'pitch': 1.0}]}}]}, weight=1)
+
+    impulse_ench('fin_dash', {'text': 'Fin Dash', 'color': 'aqua'}, ['offhand'], 'ip.imp_dash',
+                 [0.0, 0.0, 1.0], [1.0, 1.0, 1.0], 1.25, 'minecraft:entity.dolphin.swim')
+    impulse_ench('bubble_jump', {'text': 'Bubble Jump', 'color': 'aqua'}, ['offhand'], 'ip.imp_jump',
+                 [0.0, 1.0, 0.0], [0.35, 1.0, 0.35], 0.95, 'minecraft:block.bubble_column.upwards_inside')
+    impulse_ench('riptide_burst', {'text': 'Riptide Burst', 'color': 'aqua'}, ['hand'], 'ip.imp_launch',
+                 [0.0, 0.0, 1.0], [1.0, 1.0, 1.0], 2.1, 'minecraft:item.trident.riptide_3')
+
+
+def instruments(dp):
+    for cid, name, sound in [('calm', 'Calm Seas', 'ip:conch.calm'), ('moon', 'Moonrise', 'ip:conch.moon'),
+                             ('storm', 'Tempest Call', 'ip:conch.storm')]:
+        dp.json(f'data/{NS}/instrument/{cid}_conch.json', {
+            'sound_event': {'sound_id': sound, 'range': 160.0},
+            'range': 160.0, 'use_duration': 3.0,
+            'description': {'text': name, 'color': 'aqua'}})
+
+
+def admin(dp):
+    """Operator test helpers: /function ip:admin/..."""
+    gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
+                  'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE')
+    mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE')
+    for name, kinds in (('give_gear', gear_kinds), ('give_materials', mat_kinds)):
+        dp.fn(f'admin/{name}', [f'loot give @s loot {NS}:items/{i}' for i, it in ITEMS.items() if it.kind in kinds])
+    dp.fn('admin/tide_full', [
+        'scoreboard players set @s ip.tide 1000',
+        f'tellraw @s {js([t("[Item Progression] ", "dark_aqua"), t("Your Tide is full. Your next catch with a custom rod is its boss.", "aqua")])}',
+    ])
+
+
+def build(dp, almanac_stack):
+    admin(dp)
+    item_loot(dp)
+    item_tables(dp)
+    recipes(dp, almanac_stack)
+    tags(dp)
+    enchantments(dp)
+    instruments(dp)

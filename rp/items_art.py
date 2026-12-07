@@ -1,0 +1,597 @@
+"""16x16 item textures for every custom item."""
+import math
+from PIL import Image
+from art import (VTEX, C, ramp, ascii_sprite, add_outline, vanilla, gmap, hue_mask, put, overlay, Shape, shaded,
+                 flip_h, lum)
+
+T = {}          # name -> Image
+
+
+def sparkle(im, pts, col='#FFFFFF'):
+    return put(im, pts, col)
+
+
+# ====================================================================== recoloured vanilla art
+def recolours():
+    T['ench_cod'] = sparkle(gmap(vanilla('item/cod'), ramp('#0B2F36', '#125965', '#1C8790', '#36B9B1', '#79E2CF', '#D6FFF3')),
+                            [(13, 2), (3, 13)], '#FFF7B0')
+    T['ench_salmon'] = sparkle(gmap(vanilla('item/salmon'), ramp('#3E140E', '#7E2919', '#BF4A2A', '#EC8445', '#FFBE74', '#FFF0C4')),
+                               [(2, 3), (13, 12)], '#FFFFFF')
+    T['ench_prismarine'] = sparkle(gmap(vanilla('item/prismarine_crystals'),
+                                        ramp('#0C3532', '#16605A', '#2E9686', '#62CDB6', '#A6F2DF', '#F4FFFC')),
+                                   [(1, 2), (14, 13)], '#FFFFFF')
+    T['ench_ink'] = sparkle(gmap(vanilla('item/ink_sac'), ramp('#0B0614', '#211037', '#3D1E66', '#6738A3', '#9F66DB', '#E0C6FF')),
+                            [(3, 3), (12, 12)], '#F3D9FF')
+    T['reef_scale'] = gmap(vanilla('item/turtle_scute'), ramp('#3E101B', '#771F34', '#B53852', '#E46883', '#FFA7B9', '#FFE3EA'))
+    heart = gmap(vanilla('item/heart_of_the_sea'), ramp('#330913', '#6C1529', '#A92844', '#DB4E68', '#FF8C9E', '#FFDCE3'))
+    # little coral branches on top
+    put(heart, [(10, 1), (11, 2), (12, 1), (9, 2)], '#FF6F86')
+    T['coral_heart'] = heart
+    T['sea_salt'] = gmap(vanilla('item/sugar'), ramp('#5E7685', '#8CA7B7', '#BBD3E0', '#E3F2F8', '#FFFFFF'))
+    T['kelp_essence'] = gmap(vanilla('item/experience_bottle'), ramp('#0E2611', '#1C4A1E', '#2C7529', '#47A73A', '#86D85B', '#D6FFB0'))
+    deep = gmap(vanilla('item/heart_of_the_sea'), ramp('#04051A', '#0B1140', '#15236D', '#2244A1', '#3A84D4', '#8FE3FF'))
+    put(deep, [(7, 7), (8, 7), (7, 8)], '#BFF6FF')
+    T['heart_of_deep'] = deep
+    T['trophy_fish'] = sparkle(gmap(vanilla('item/tropical_fish'), ramp('#3B2204', '#774809', '#B5750E', '#E4A622', '#FFD757', '#FFF6C2')),
+                               [(13, 3), (2, 12)], '#FFFFFF')
+    T['riptide_feather'] = gmap(vanilla('item/feather'), ramp('#0A2B47', '#14567C', '#278BBB', '#59C3E6', '#A6EAFF', '#F0FFFF'))
+    T['sea_book'] = gmap(vanilla('item/enchanted_book'), ramp('#062A2C', '#0D4C4F', '#15727A', '#2AA5A8', '#5ED6CF'),
+                         mask=hue_mask(330, 60, 0.25))
+    alm = gmap(vanilla('item/written_book'), ramp('#0A1A33', '#132E57', '#1D4680', '#2E64A8', '#4B8AD0'),
+               mask=hue_mask(330, 50, 0.3))
+    # gold fish emblem on the cover
+    put(alm, [(7, 5), (8, 5), (9, 6), (8, 6), (7, 6), (6, 5), (10, 5)], '#F2C14E')
+    put(alm, [(8, 5)], '#FFE9A3')
+    T['almanac'] = alm
+
+
+# ====================================================================== fishing rods
+def rods():
+    stick = hue_mask(10, 50, 0.2)
+    drift = ramp('#4B4237', '#7A6E5D', '#A89A84', '#CFC3AD', '#EDE4D3')
+    coral = ramp('#4A0F1F', '#86203A', '#C23B57', '#EE6E86', '#FFB0BF')
+    for name, rmp, line in [('driftwood_rod', drift, None), ('coral_rod', coral, '#FFD7E0')]:
+        for cast in (False, True):
+            im = gmap(vanilla('item/fishing_rod_cast' if cast else 'item/fishing_rod'), rmp, mask=stick)
+            if name == 'coral_rod':
+                # coral branch on the tip
+                put(im, [(13, 1), (12, 0), (14, 0)], '#FF6F86')
+            T[name + ('_cast' if cast else '')] = im
+
+
+# ====================================================================== conches (procedural)
+def conch(rmp, accent=None, aperture=('#F2B8B8', '#B9676F')):
+    """Spiral horn shell: a curved tube that widens from the tip to a pink mouth, with ridges."""
+    pts = []
+    N = 46
+    for i in range(N):
+        t = i / (N - 1)
+        # quadratic bezier tip (14.2,1.8) -> ctrl (12.5,10.5) -> mouth (4.6,10.4)
+        x = (1 - t) ** 2 * 14.4 + 2 * (1 - t) * t * 13.0 + t * t * 6.0
+        y = (1 - t) ** 2 * 1.6 + 2 * (1 - t) * t * 10.6 + t * t * 9.8
+        r = 0.7 + 3.9 * t ** 1.2
+        sh = Shape(x, y, r, r, 0, 1.0, t)
+        pts.append(sh)
+
+    def band(x, y, s):
+        t = s.tag
+        if t > 0.93:
+            return 0.0
+        return -0.22 if (t * 7.5) % 1.0 < 0.2 else 0.0
+    im = shaded(16, 16, pts, rmp, band=band, ambient=0.18)
+    # mouth: ellipse at the wide end, facing the viewer
+    end, prev = pts[-1], pts[-5]
+    dx, dy = end.cx - prev.cx, end.cy - prev.cy
+    ang = math.degrees(math.atan2(dy, dx))
+    mouth = Shape(end.cx - 0.6, end.cy, 1.9, end.rx * 0.95, ang)
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            u, v = mouth.local(x + 0.5, y + 0.5)
+            if px[x, y][3] and u * u + v * v < 1:
+                px[x, y] = C(aperture[0]) if (u > -0.1 and v < 0.35) else C(aperture[1])
+    im = add_outline(im, rmp[0])
+    if accent:
+        accent(im)
+    return im
+
+
+def conches():
+    calm = ramp('#5E3B22', '#9A6A3E', '#CF9D63', '#EBC791', '#FBE6C0', '#FFF8E8')
+    moon = ramp('#2A2440', '#4D4573', '#7C74A8', '#AFA9D6', '#DCD8F5', '#FFFFFF')
+    storm = ramp('#0E1626', '#1F2E4D', '#344C78', '#5475A6', '#8BA8D4', '#D6E4FF')
+    T['calm_conch'] = conch(calm)
+
+    def moon_acc(im):
+        put(im, [(10, 7), (11, 8), (11, 9), (10, 10)], '#FFF6B8')
+    T['moon_conch'] = conch(moon, moon_acc, ('#C9B8F0', '#8C78C4'))
+
+    def storm_acc(im):
+        put(im, [(11, 6), (10, 7), (11, 7), (11, 8), (10, 9)], '#FFE14D')
+    T['storm_conch'] = conch(storm, storm_acc, ('#7FB2E8', '#3F6AA8'))
+
+
+# ====================================================================== orbs: callings, pearl, bubble
+def orb(rmp, symbol=None, sym_col=None, rim='#1A1A2A', size=6.3):
+    im = shaded(16, 16, [Shape(8, 8, size, size, 0, 0.8)], rmp, spec=0.96, ambient=0.35)
+    if symbol:
+        for y, row in enumerate(symbol):
+            for x, ch in enumerate(row):
+                if ch != '.':
+                    im.putpixel((x + 4, y + 4), C(sym_col[ch]))
+    # glass shine
+    put(im, [(5, 4), (4, 5), (5, 5)], '#FFFFFF')
+    return add_outline(im, C(rim))
+
+
+SYM = {
+    'vitality': (['........',
+                  '.oo..oo.',
+                  'oHHooHHo',
+                  'oHWHHHHo',
+                  'oHHHHHHo',
+                  '.oHHHHo.',
+                  '..oHHo..',
+                  '...oo...'], {'o': '#4A0610', 'H': '#FF6478', 'W': '#FFFFFF'}),
+    'hunt': (['...oo...',
+              '..oWHo..',
+              '..oWHo..',
+              '.oWHHHo.',
+              '.oWHHHo.',
+              'oWHHHHHo',
+              'oHHooHHo',
+              '.oo..oo.'], {'o': '#3D0707', 'H': '#F3E2CF', 'W': '#FFFFFF'}),
+    'shell': (['..oooo..',
+               '.oWHWHo.',
+               'oWHoHoHo',
+               'oHoHoHHo',
+               '.oHoHHo.',
+               '..oHHo..',
+               '.oooooo.',
+               '........'], {'o': '#0B2A57', 'H': '#BFE4FF', 'W': '#FFFFFF'}),
+    'current': (['........',
+                 'oo..oo..',
+                 'oWo.oWo.',
+                 '.oHo.oHo',
+                 '.oHo.oHo',
+                 'oHo.oHo.',
+                 'oo..oo..',
+                 '........'], {'o': '#04323D', 'H': '#D8FFFF', 'W': '#FFFFFF'}),
+    'fortune': (['..oooo..',
+                 '.oWHHHo.',
+                 'oWHooHHo',
+                 'oHo..oHo',
+                 'oHo..oHo',
+                 'oHHooHHo',
+                 '.oHHHHo.',
+                 '..oooo..'], {'o': '#5A3A00', 'H': '#FFE266', 'W': '#FFFFFF'}),
+}
+
+
+def orbs():
+    rmps = {
+        'vitality': ramp('#3B0A14', '#6E1426', '#A82540', '#D94A62', '#FF8A9C', '#FFE0E6'),
+        'hunt': ramp('#2E0B0B', '#5C1616', '#8F2B22', '#C24E36', '#EB8A5E', '#FFD8BE'),
+        'shell': ramp('#0A1E3D', '#123869', '#1F5A9C', '#3A86CC', '#77B8EC', '#D5EEFF'),
+        'current': ramp('#04262E', '#08475A', '#0F6F86', '#2AA0B3', '#6BD3DB', '#D2FFFF'),
+        'fortune': ramp('#3A2604', '#6E4A08', '#A8740F', '#D9A424', '#FBD45C', '#FFF4C0'),
+    }
+    for cid, rmp in rmps.items():
+        rows, cols = SYM[cid]
+        T['calling_' + cid] = orb(rmp, rows, cols)
+
+
+
+
+# ====================================================================== drawing helpers
+def bez(p0, p1, p2, t):
+    return ((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+            (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+
+
+def stroke(im, p0, p1, p2, w0, w1, rmp, segs=None, n=80):
+    """Thick shaded quadratic curve. rmp: [dark, mid, light]. segs: number of colour bands along it."""
+    px = im.load()
+    W, H = im.size
+    cover = {}
+    for i in range(n + 1):
+        t = i / n
+        cx, cy = bez(p0, p1, p2, t)
+        r = (w0 + (w1 - w0) * t) / 2
+        for y in range(int(cy - r - 1), int(cy + r + 2)):
+            for x in range(int(cx - r - 1), int(cx + r + 2)):
+                if 0 <= x < W and 0 <= y < H:
+                    dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                    d = math.hypot(dx, dy)
+                    if d <= r + 0.15:
+                        side = (dx + dy) / (r + 0.01)   # -: top-left (lit), +: bottom-right
+                        if (x, y) not in cover or d < cover[(x, y)][0]:
+                            cover[(x, y)] = (d, side, t)
+    for (x, y), (d, side, t) in cover.items():
+        k = 2 if side < -0.35 else (0 if side > 0.45 else 1)
+        if segs and int(t * segs) % 2 == 1 and k > 0:
+            k -= 1
+        px[x, y] = rmp[k]
+    return im
+
+
+def blank():
+    return Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+
+
+def ring(im, cx, cy, rx, ry, thick, colfn):
+    """Elliptical ring; colfn(angle_deg, inner_frac) -> RGBA or None."""
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            u, v = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            d = math.hypot(u, v)
+            if 1 - thick <= d <= 1:
+                a = (math.degrees(math.atan2(v, u)) + 360) % 360
+                c = colfn(a, (d - (1 - thick)) / thick)
+                if c:
+                    px[x, y] = c
+    return im
+
+
+# ====================================================================== materials and drops (hand drawn)
+def drops():
+    # ---- Brine Hook: a big rusty iron hook tied to a scrap of rope
+    pal = {'1': '#3B3F4A', '2': '#6F7584', '3': '#AEB6C4', '4': '#E9EFF7', 'r': '#7E3F22', 'R': '#B4683A',
+           'y': '#C9A66B', 'Y': '#8A6A3B', 'b': '#E2D9C2'}
+    T['brine_hook'] = ascii_sprite([
+        '................',
+        '....yY..........',
+        '.....Yy.33......',
+        '.......3..2.....',
+        '.......3..2.....',
+        '........32......',
+        '........3r......',
+        '........32......',
+        '........3R......',
+        '...4....32......',
+        '...32...3r......',
+        '..432...32......',
+        '...32...32......',
+        '...b32.32.......',
+        '....3322R.......',
+        '.....111........'], pal, outline='#17181D')
+    # ---- Shark Tooth
+    pal = {'y': '#C7A777', 'Y': '#8E7148', '4': '#FFFFFF', '3': '#EDE8DC', '2': '#CFC6B2', '1': '#A39A86'}
+    T['shark_tooth'] = ascii_sprite([
+        '................',
+        '................',
+        '....YyyyyyyY....',
+        '....Y4433322Y...',
+        '.....443332.....',
+        '.....443322.....',
+        '......43322.....',
+        '......4332......',
+        '......4332......',
+        '.......432......',
+        '.......432......',
+        '.......43.......',
+        '........3.......',
+        '................',
+        '................',
+        '................'], pal, outline='#2A2218')
+    # serrations
+    put(T['shark_tooth'], [(5, 6), (11, 6), (6, 8), (10, 8)], '#2A2218')
+    # ---- Dolphin Fin
+    pal = {'1': '#344A5C', '2': '#56748B', '3': '#7E9EB6', '4': '#B6D0E2', 'w': '#DCEAF2', 'W': '#A9BFCC'}
+    T['dolphin_fin'] = ascii_sprite([
+        '................',
+        '...........44...',
+        '..........432...',
+        '.........4321...',
+        '........4322....',
+        '.......43221....',
+        '......433221....',
+        '.....4332211....',
+        '....43322221....',
+        '...433222211....',
+        '..4332222211....',
+        '.43322222221....',
+        '.33222222222111.',
+        '.wwwwwwwwwwwwWW.',
+        '................',
+        '................'], pal, outline='#1B2630')
+    # ---- Kraken Ink
+    pal = {'g': '#A9C2D4', 'G': '#62798D', 'k': '#140B22', 'K': '#2B1849', 'p': '#8A4FD8', 'P': '#D2A8FF',
+           'c': '#7E5230', 'C': '#B07A48', 't': '#6B3FA0', 'T': '#A77BDB'}
+    T['kraken_ink'] = ascii_sprite([
+        '................',
+        '..........tT....',
+        '......cC.t..T...',
+        '......cC.t......',
+        '.....gGGgt......',
+        '......gG........',
+        '.....gGGGg......',
+        '....gkkKKKg.....',
+        '...gkkKPKKKg....',
+        '...gkKPPpKkg....',
+        '...gkKKpKKkg....',
+        '...gkkKKKkkg....',
+        '....gkkkkkg.....',
+        '.....ggggg......',
+        '................',
+        '................'], pal, outline='#0E0716')
+    # ---- Tangled Kelp: a ball of knotted kelp with leaf tips
+    g = ramp('#173B12', '#24561B', '#357626', '#4F9A34', '#78C24A', '#B4E77C')
+
+    def strands(x, y, s):
+        a = math.sin(x * 1.5 + y * 0.8)
+        b = math.sin(x * 0.7 - y * 1.7 + 1.3)
+        return -0.32 if (a > 0.55 or b > 0.65) else 0.05
+    kelp = shaded(16, 16, [Shape(8, 9, 5.4, 4.8, 0, 1.0)], g, band=strands, ambient=0.25)
+    put(kelp, [(2, 2), (3, 3), (3, 4), (13, 1), (12, 2), (12, 3), (14, 12), (13, 13)], '#4F9A34')
+    put(kelp, [(2, 1), (14, 1), (15, 13)], '#78C24A')
+    T['tangled_kelp'] = add_outline(kelp, C('#0D200A'))
+    # ---- Prismarine Core: a glowing orb in a prismarine cage
+    core = shaded(16, 16, [Shape(8, 8, 4.6, 4.6, 0, 1.0)],
+                  ramp('#0B4B52', '#14818A', '#2DBFC0', '#7FF0E6', '#E8FFFB'), ambient=0.35, spec=0.85)
+    cage = ascii_sprite([
+        '................',
+        '..aBBBBBBBBBBa..',
+        '..B..........B..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..B..........b..',
+        '..abbbbbbbbbba..',
+        '................'], {'a': '#E6C35C', 'B': '#5FA79A', 'b': '#2C6B62'})
+    T['prismarine_core'] = add_outline(overlay(cage, core), C('#0D2B28'))
+    # ---- Bubble Charm: three bubbles hanging from a silver charm ring
+    im = blank()
+    for (cx, cy, r) in [(6.0, 10.0, 3.6), (11.0, 9.0, 2.6), (9.5, 4.6, 2.0)]:
+        px = im.load()
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+                if d <= r:
+                    edge = d > r - 1.0
+                    px[x, y] = C('#5EB6E8') if edge else C('#BCE6FF', 120)
+        put(im, [(int(cx - r / 2), int(cy - r / 2))], '#FFFFFF')
+    put(im, [(8, 1), (9, 1), (7, 2), (10, 2), (8, 3), (9, 3)], '#C8D0DA')
+    put(im, [(9, 2)], '#6E7886')
+    T['bubble_charm'] = im
+
+
+# ====================================================================== equipment
+def necklace(chain, pendant, pal):
+    im = blank()
+    px = im.load()
+    for i in range(41):
+        t = i / 40
+        x, y = bez((2.5, 1.5), (8, 17), (13.5, 1.5), t)
+        px[int(x), int(y)] = C(chain[i % 2])
+    pend = ascii_sprite(pendant, pal)
+    im.alpha_composite(pend, (0, 0))
+    return add_outline(im, C('#1C1712'))
+
+
+def bracelet(cols, gem=None):
+    im = blank()
+
+    def f(a, inner):
+        seg = int(a // 30) % 2
+        top = 180 <= a <= 360
+        base = cols[1] if seg else cols[2]
+        if inner > 0.6 and top:
+            base = cols[3]
+        if inner < 0.3 and not top:
+            base = cols[0]
+        return C(base)
+    ring(im, 8, 8.5, 6.2, 4.6, 0.42, f)
+    if gem:
+        put(im, [(7, 12), (8, 12), (7, 13), (8, 13)], gem[0])
+        put(im, [(7, 12)], gem[1])
+    return add_outline(im, C('#16121A'))
+
+
+CLOAK = [
+    '................',
+    '.....tttttt.....',
+    '....t1kkkk1t....',
+    '...t12kKKk21t...',
+    '...122kKKk221...',
+    '..12322kk22321..',
+    '..12322222232 1.',
+    '..123222222321..',
+    '.1232222222321..',
+    '.12322222223221.',
+    '.123222222232 1.',
+    '.1232222222232 1',
+    '.12322222222321.',
+    '.1t2t2t2t2t2t21.',
+    '..tttttttttttt..',
+    '................',
+]
+
+
+def cloak(rmp, trim, clasp):
+    pal = {'1': rmp[0], '2': rmp[1], '3': rmp[2], 't': trim, 'k': clasp[0], 'K': clasp[1]}
+    rows = [r.replace(' ', '2') for r in CLOAK]
+    return ascii_sprite(rows, pal, outline='#101410')
+
+
+def belt(strap, buckle_rows, buckle_pal):
+    im = blank()
+
+    def f(a, inner):
+        front = 0 <= a <= 180
+        c = strap[2] if inner > 0.55 else strap[1]
+        if not front:
+            c = strap[0]
+        return C(c)
+    ring(im, 8, 8, 7.0, 4.0, 0.45, f)
+    b = ascii_sprite(buckle_rows, buckle_pal)
+    im.alpha_composite(b, (0, 0))
+    return add_outline(im, C('#15100C'))
+
+
+def equipment():
+    shell = ['................'] * 9 + [
+        '.......pPp......',
+        '......pWpPp.....',
+        '......pPpPp.....',
+        '.......pPp......',
+        '........p.......',
+        '................',
+        '................']
+    T['shell_necklace'] = necklace(('#C9A66B', '#8A6A3B'), shell,
+                                   {'p': '#F3B6C0', 'P': '#D4798A', 'W': '#FFFFFF'})
+    hook = ['................'] * 8 + [
+        '.......gGg......',
+        '......gYyYg.....',
+        '......gyYyg.....',
+        '.......gGg......',
+        '........s.......',
+        '.......s.s......',
+        '........s.......',
+        '................']
+    T['angler_pendant'] = necklace(('#F2C14E', '#A87A1C'), hook,
+                                   {'g': '#A87A1C', 'G': '#F2C14E', 'y': '#FFE9A3', 'Y': '#E0A93A', 's': '#C9D2DD'})
+    pearl = ['................'] * 8 + [
+        '.......ooo......',
+        '......oPpPo.....',
+        '......oWPpo.....',
+        '......oPpPo.....',
+        '.......ooo......',
+        '................',
+        '................',
+        '................']
+    T['pearl_abyss'] = necklace(('#C9D2DD', '#7C8794'), pearl,
+                                {'o': '#0B0F2A', 'P': '#1E2B6B', 'p': '#4A6FD0', 'W': '#BFE6FF'})
+    T['coral_bracelet'] = bracelet(('#6E1527', '#C23B57', '#EE6E86', '#FFC2CE'))
+    T['ink_bracelet'] = bracelet(('#0D0716', '#2A1446', '#45236E', '#7A4FB8'), gem=('#B67CFF', '#F0DDFF'))
+    T['kelp_cloak'] = cloak(['#1E4A17', '#2F6E22', '#4C9A33'], '#7FBF4A', ('#E8D8B0', '#B89F6A'))
+    T['reef_cloak'] = cloak(['#0F4A4A', '#177070', '#2AA19A'], '#EE6E86', ('#F2C14E', '#A87A1C'))
+    rope = ['................'] * 9 + [
+        '.......kK.......',
+        '......kKkK......',
+        '.......Kk.......',
+        '......k..K......',
+        '................',
+        '................',
+        '................']
+    T['rope_belt'] = belt(('#6E522B', '#A8834B', '#D2B07A'), rope, {'k': '#E2C893', 'K': '#8A6A3B'})
+    anchor = ['................'] * 8 + [
+        '.......ii.......',
+        '......iIIi......',
+        '.......Ii.......',
+        '.....i.Ii.i.....',
+        '.....iIIIIi.....',
+        '......iiii......',
+        '................',
+        '................']
+    T['anchor_belt'] = belt(('#2A1E14', '#4E3826', '#7A5A3E'), anchor, {'i': '#6F7584', 'I': '#D6DCE6'})
+    comb = [
+        '................',
+        '................',
+        '................',
+        '....gGGGGGGg....',
+        '...gYYYYYYYYg...',
+        '...gYyyWpyyYg...',
+        '...gYyypPyyYg...',
+        '...gggggggggg...',
+        '...t.t.t.t.t.t..',
+        '...t.t.t.t.t.t..',
+        '...t.t.t.t.t.t..',
+        '...T.T.T.T.T.T..',
+        '................',
+        '................',
+        '................',
+        '................']
+    T['mermaid_comb'] = ascii_sprite(comb, {'g': '#9A6A12', 'G': '#E0A93A', 'Y': '#F2C14E', 'y': '#FFE29A',
+                                            'W': '#FFFFFF', 'p': '#E9F4FF', 'P': '#A9C8E8',
+                                            't': '#F2C14E', 'T': '#9A6A12'}, outline='#2B1D05')
+
+
+# ====================================================================== rod weapons
+def whip(lash, tip_fn=None, segs=None, grip=('#3A2414', '#6B4526', '#9A6A3E'), wrap='#C9A66B'):
+    im = blank()
+    # lash: from the grip to the top right with an S curve
+    stroke(im, (5.2, 10.6), (6.0, 2.0), (13.6, 2.2), 2.4, 1.2, [C(c) for c in lash], segs=segs)
+    # grip
+    stroke(im, (1.8, 14.2), (3.4, 12.6), (5.4, 10.4), 2.6, 2.6, [C(c) for c in grip])
+    put(im, [(3, 12), (4, 11)], wrap)
+    put(im, [(1, 14)], '#E6C35C')
+    if tip_fn:
+        tip_fn(im)
+    return add_outline(im, C('#120E0A'))
+
+
+def rod_weapons():
+    def kelp_tip(im):
+        put(im, [(14, 1), (15, 2), (13, 0)], '#9AD45C')
+        put(im, [(8, 3), (6, 6)], '#9AD45C')
+    T['kelp_whip'] = whip(('#24561B', '#3F8A2A', '#7CC24A'), kelp_tip, segs=6)
+
+    def brine_tip(im):
+        put(im, [(13, 1), (14, 1), (13, 2), (14, 2), (15, 1), (14, 0)], '#DDF3FF')
+        put(im, [(14, 1)], '#FFFFFF')
+        put(im, [(15, 3), (12, 0)], '#9ED2F0')
+    T['brine_flail'] = whip(('#2E4A66', '#5B87AE', '#A9D3F2'), brine_tip, segs=7,
+                            grip=('#1E2733', '#3B4A5C', '#61758C'), wrap='#9ED2F0')
+
+    def coral_tip(im):
+        put(im, [(14, 1), (15, 0), (13, 0), (15, 2)], '#FF8FA3')
+        put(im, [(9, 2), (7, 4), (6, 7)], '#FFC2CE')
+    T['coral_lash'] = whip(('#7A1830', '#C23B57', '#FF8FA3'), coral_tip, segs=8,
+                           grip=('#2B1D1D', '#5A3A3A', '#8A5A5A'), wrap='#F2C14E')
+
+
+def build():
+    recolours()
+    rods()
+    conches()
+    orbs()
+    drops()
+    equipment()
+    rod_weapons()
+    armor()
+    return T
+
+
+# ====================================================================== armor icons and layers
+SHORE = ramp('#163231', '#244F4A', '#357A6F', '#56A593', '#90D4BC', '#D8F5E8')
+REEF = ramp('#3A0D18', '#6E1D35', '#A9354F', '#D9637A', '#FF9DB0', '#FFE0E6')
+TIDE = ramp('#0A1430', '#13265A', '#21408A', '#3A64BA', '#6E9BE0', '#BFD8FF')
+LAYERS = {}
+
+
+def armor():
+    pieces = ['helmet', 'chestplate', 'leggings', 'boots']
+    for p in pieces:
+        base = gmap(vanilla(f'item/leather_{p}'), SHORE)
+        ov = gmap(vanilla(f'item/leather_{p}_overlay'), ramp('#6B4F24', '#B08A4E', '#E2C48A'))
+        T[f'shoreline_{p}'] = overlay(base, ov)
+        T[f'reef_{p}'] = gmap(vanilla(f'item/chainmail_{p}'), REEF)
+    tb = gmap(vanilla('item/iron_boots'), TIDE)
+    px = tb.load()
+    # gold cuffs on the top row of each boot
+    for x in range(16):
+        for y in range(16):
+            if px[x, y][3] and y in (6, 7) and px[x, y][:3] != TIDE[0][:3]:
+                px[x, y] = C('#F2C14E') if y == 6 else C('#B8862A')
+    T['tidewalker_boots'] = tb
+    # ---- worn layers (64x32)
+    from PIL import Image as _I
+
+    def eq(path):
+        return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
+    lth = gmap(eq('humanoid/leather'), SHORE)
+    LAYERS[('humanoid', 'shoreline')] = lth
+    LAYERS[('humanoid_leggings', 'shoreline')] = gmap(eq('humanoid_leggings/leather'), SHORE)
+    LAYERS[('humanoid', 'reef')] = gmap(eq('humanoid/chainmail'), REEF)
+    LAYERS[('humanoid_leggings', 'reef')] = gmap(eq('humanoid_leggings/chainmail'), REEF)
+    tw = gmap(eq('humanoid/iron'), TIDE)
+    LAYERS[('humanoid', 'tidewalker')] = tw

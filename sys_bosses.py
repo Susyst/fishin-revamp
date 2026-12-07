@@ -1,0 +1,729 @@
+"""Fishing bosses: Brinebeard (Shoreline) and the Coral Matriarch (Reef).
+
+Rules for every boss: each attack is announced on screen and telegraphed on the ground first,
+phases change at set health and show on the boss bar, big attacks leave an Opening (double damage),
+and everyone who hit the boss gets their own loot.
+"""
+from core import js, t
+from sys_base import OBJECTIVES
+from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
+from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem
+
+OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy'})
+SLOTS = 8
+
+payload(3, 'ip:boss/brinebeard/anchor_slam')
+payload(4, 'ip:boss/matriarch/spike_hit')
+payload(6, 'ip:boss/brinebeard/cannon_fire')
+projectile(2, 'ip:cannonball', 0.9, 1.4, 20, 'minecraft:large_smoke', 'ip:boss/brinebeard/cannon_hit')
+projectile(3, 'ip:coral_shard', 0.6, 1.0, 40, 'minecraft:dust{color:[1.0,0.45,0.55],scale:1.2}', 'ip:boss/matriarch/shard_hit')
+life(1, 'ip:boss/brinebeard/anchor_fx')
+life(2, 'ip:boss/matriarch/spike_fx')
+life(3, 'ip:boss/matriarch/wall_fx')
+life(4, 'ip:boss/matriarch/wall_core')
+
+BOSSES = {
+    'brinebeard': dict(name='Brinebeard', title='Captain of the Drowned Fleet', hp=250, color='blue',
+                       phases=["Captain's Wrath", 'All Hands on Deck!'], phase2=50),
+    'matriarch': dict(name='The Coral Matriarch', title='Mother of the Reef', hp=450, color='green',
+                      phases=['Bloom', 'Reef Wall'], phase2=60),
+}
+
+
+
+def as_minion(cmd):
+    """Tag a creature summon as a boss minion (once)."""
+    return cmd if '"ip.minion"' in cmd else cmd.replace('"ip.new"', '"ip.new","ip.minion"')
+
+def announce(who, what, color='gold'):
+    sub = js([t(who, 'red'), t(' uses ', 'gray'), t(what, color, bold=True)])
+    return ['title @a[distance=..40] times 0 30 10', f'title @a[distance=..40] subtitle {sub}',
+            'title @a[distance=..40] title ""']
+
+
+def shout(text_json):
+    return ['title @a[distance=..40] times 0 40 10', f'title @a[distance=..40] subtitle {js(text_json)}',
+            'title @a[distance=..40] title ""']
+
+
+def bar_name(bid, phase):
+    b = BOSSES[bid]
+    return [t(b['name'], 'red', bold=True), t('  •  ', 'dark_gray'), t(b['phases'][phase], 'gold')]
+
+
+LANTERN = ('{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:boss_lantern",'
+           '"minecraft:death_protection":{death_effects:[]}}}')
+
+
+def build(dp):
+    common(dp)
+    brinebeard(dp)
+    matriarch(dp)
+    loot(dp)
+
+
+# ====================================================================== shared boss logic
+def common(dp):
+    # boss bars are pre-made slots, so their ids can stay literal
+    load = []
+    for n in range(1, SLOTS + 1):
+        load += [f'bossbar add ip:boss{n} ""', f'bossbar set ip:boss{n} visible false']
+    dp.fn('setup/bossbars', load)
+
+    # #hrod = rod tier, #won = 1 if the Struggle was won, players tagged ip.me = the angler. Runs at the hook.
+    dp.fn('boss/spawn_for_tier', [
+        'execute if score #hrod ip.t matches ..1 run function ip:boss/brinebeard/spawn',
+        'execute if score #hrod ip.t matches 2.. run function ip:boss/matriarch/spawn',
+    ])
+    dp.fn('boss/setup', [
+        'tag @s remove ip.new',
+        'function ip:util/new_uid',
+        'scoreboard players operation @s ip.owner = #me ip.t',
+        'scoreboard players set @s ip.phase 0',
+        'scoreboard players set @s ip.cd1 50',
+        'scoreboard players set @s ip.cd2 0',
+        'scoreboard players set @s ip.cd3 0',
+        'scoreboard players set @s ip.age 0',
+        'scoreboard players set @s ip.alone 0',
+        'scoreboard players set @s ip.swap 0',
+        'tag @s add ip.intro',
+        'data modify entity @s NoAI set value 1b',
+        'data modify entity @s Invulnerable set value 1b',
+        # won the Struggle: the boss starts at 80% health
+        'execute if score #won ip.t matches 1 store result score #h ip.t run attribute @s minecraft:max_health get 80',
+        'execute if score #won ip.t matches 1 store result entity @s Health float 0.01 run scoreboard players get #h ip.t',
+        'execute store result score @s ip.hp run data get entity @s Health 10',
+        'execute store result score @s ip.maxhp run attribute @s minecraft:max_health get 1',
+        # the angler always counts as a participant
+        'scoreboard players operation @a[tag=ip.me] ip.bossuid = @s ip.uid',
+        # free boss bar slot (lowest)
+        'scoreboard players set #slot ip.t 0',
+    ] + [f'execute unless entity @e[tag=ip.boss,scores={{ip.bslot={n}}}] run scoreboard players set #slot ip.t {n}'
+         for n in range(SLOTS, 0, -1)] + [
+        'scoreboard players operation @s ip.bslot = #slot ip.t',
+        'execute if score @s ip.bslot matches 1.. run function ip:boss/bar_init',
+        'particle minecraft:splash ~ ~1 ~ 1.5 0.5 1.5 0.2 150 force @a[distance=..64]',
+        'particle minecraft:bubble_column_up ~ ~ ~ 1 0.5 1 0.1 80 force @a[distance=..64]',
+        'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1.5 0.7',
+        'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 2 0.5',
+    ])
+    dp.fn('boss/bar_init', [
+        'execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot',
+        'execute store result storage ip:tmp bb.max int 1 run scoreboard players get @s ip.maxhp',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run data modify storage ip:tmp bb.color set value "{b["color"]}"'
+         for bid, b in BOSSES.items()] + [
+        'function ip:boss/bar_init_m with storage ip:tmp bb',
+        'function ip:boss/bar_name',
+    ])
+    dp.fn('boss/bar_init_m', [
+        '$bossbar set ip:boss$(n) max $(max)',
+        '$bossbar set ip:boss$(n) color $(color)',
+        '$bossbar set ip:boss$(n) style notched_10',
+        '$bossbar set ip:boss$(n) visible true',
+        '$bossbar set ip:boss$(n) players @a[distance=..48]',
+    ])
+    names = ['execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot']
+    for bid, b in BOSSES.items():
+        for ph in range(2):
+            names.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.phase matches {ph} run data modify storage ip:tmp bb.name set value {js(bar_name(bid, ph))}')
+    names.append('execute if score @s ip.bslot matches 1.. run function ip:boss/bar_name_m with storage ip:tmp bb')
+    dp.fn('boss/bar_name', names)
+    dp.fn('boss/bar_name_m', ['$bossbar set ip:boss$(n) name $(name)'])
+    dp.fn('boss/bar_update', [
+        'execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot',
+        'function ip:boss/bar_update_m with storage ip:tmp bb',
+    ])
+    dp.fn('boss/bar_update_m', [
+        '$execute store result bossbar ip:boss$(n) value run data get entity @s Health',
+        '$bossbar set ip:boss$(n) players @a[distance=..48]',
+    ])
+    dp.fn('boss/bars_cleanup', [
+        f'execute unless entity @e[tag=ip.boss,scores={{ip.bslot={n}}}] run bossbar set ip:boss{n} visible false'
+        for n in range(1, SLOTS + 1)])
+
+    # ---------------------------------------------------------------- per tick
+    dp.fn('boss/tick', [
+        'execute if entity @s[tag=ip.dying] run return run function ip:boss/dying',
+        # the lantern in the offhand is a death protection: when it is used up, the boss is beaten
+        'execute unless items entity @s weapon.offhand * run return run function ip:boss/die',
+        'scoreboard players add @s ip.age 1',
+        'execute if entity @s[tag=ip.intro] run return run function ip:boss/intro',
+        'function ip:boss/hp_track',
+        'execute if score #t5 ip.var matches 0 run function ip:creature/ward',
+        'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',
+        'execute if entity @s[tag=ip.b_brinebeard] run return run function ip:boss/brinebeard/tick',
+        'execute if entity @s[tag=ip.b_matriarch] run return run function ip:boss/matriarch/tick',
+    ])
+    dp.fn('boss/intro', [
+        'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
+        'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
+        'execute if score @s ip.age matches 50.. run function ip:boss/intro_end',
+    ])
+    titles = []
+    for bid, b in BOSSES.items():
+        titles += [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["title"], "gray", italic=True))}',
+                   f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] title {js(t(b["name"].upper(), "red", bold=True))}']
+    dp.fn('boss/intro_title', ['title @a[distance=..48] times 10 50 15'] + titles)
+    dp.fn('boss/intro_end', [
+        'tag @s remove ip.intro',
+        'data modify entity @s NoAI set value 0b',
+        'data modify entity @s Invulnerable set value 0b',
+        'execute store result score @s ip.hp run data get entity @s Health 10',
+        # Brinebeard is hauled onto land toward the angler
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.me',
+        'execute if entity @s[tag=ip.b_brinebeard] if entity @a[tag=ip.me] run function ip:util/fling',
+        'tag @a[tag=ip.me] remove ip.me',
+    ])
+    # Opening: damage taken while tagged ip.open is doubled
+    dp.fn('boss/hp_track', [
+        'execute store result score #h ip.t run data get entity @s Health 10',
+        'execute if entity @s[tag=ip.open] if score #h ip.t < @s ip.hp run function ip:boss/double_dmg',
+        'scoreboard players operation @s ip.hp = #h ip.t',
+        'execute if score @s ip.phase matches 0 run function ip:boss/phase_check',
+    ])
+    dp.fn('boss/double_dmg', [
+        'scoreboard players operation #lost ip.t = @s ip.hp',
+        'scoreboard players operation #lost ip.t -= #h ip.t',
+        'scoreboard players operation #h ip.t -= #lost ip.t',
+        'execute if score #h ip.t matches ..9 run scoreboard players set #h ip.t 10',
+        'execute store result entity @s Health float 0.1 run scoreboard players get #h ip.t',
+        'particle minecraft:enchanted_hit ~ ~1.5 ~ 0.5 0.6 0.5 0.4 25 force @a[distance=..32]',
+        'playsound minecraft:entity.player.attack.crit hostile @a ~ ~ ~ 1 0.7',
+    ])
+    pc = []
+    for bid, b in BOSSES.items():
+        lim = b['hp'] * b['phase2'] // 10   # health x10 at the phase line
+        pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:boss/{bid}/phase2')
+    dp.fn('boss/phase_check', pc)
+
+    # ---------------------------------------------------------------- death
+    dp.fn('boss/die', [
+        'tag @s add ip.dying',
+        'scoreboard players set @s ip.cd3 0',
+        'data modify entity @s NoAI set value 1b',
+        'data modify entity @s Invulnerable set value 1b',
+        'tag @s remove ip.open',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:boss/cleanup',
+        'title @a[distance=..48] times 5 50 15',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["name"] + " has been defeated!", "gold"))}'
+         for bid, b in BOSSES.items()] + [
+        f'title @a[distance=..48] title {js(t("VICTORY", "gold", bold=True))}',
+        'playsound minecraft:ui.toast.challenge_complete hostile @a[distance=..64] ~ ~ ~ 1 1',
+        'playsound minecraft:entity.elder_guardian.death hostile @a ~ ~ ~ 1.5 0.8',
+    ])
+    # removes the boss's attacks, minions and walls; #u = boss uid
+    dp.fn('boss/cleanup', [
+        'execute as @e[tag=ip.fx] if score @s ip.owner = #u ip.t run kill @s',
+        'execute as @e[tag=ip.minion] if score @s ip.owner = #u ip.t run function ip:creature/silent_kill',
+        'execute if score @s ip.bslot matches 1.. run function ip:boss/bar_hide',
+    ])
+    dp.fn('boss/bar_hide', [
+        'execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot',
+        'function ip:boss/bar_hide_m with storage ip:tmp bb',
+        'scoreboard players set @s ip.bslot 0',
+    ])
+    dp.fn('boss/bar_hide_m', ['$bossbar set ip:boss$(n) visible false', '$bossbar set ip:boss$(n) players'])
+    dp.fn('boss/dying', [
+        'scoreboard players add @s ip.cd3 1',
+        'particle minecraft:poof ~ ~1 ~ 0.6 0.8 0.6 0.05 6 force @a[distance=..48]',
+        'execute if entity @s[tag=ip.b_brinebeard] run particle minecraft:large_smoke ~ ~1.5 ~ 0.4 0.6 0.4 0.02 4 force @a[distance=..48]',
+        'execute if entity @s[tag=ip.b_matriarch] run particle minecraft:dust{color:[1.0,0.45,0.55],scale:2.0} ~ ~1.5 ~ 1 1 1 0 8 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 10 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.8',
+        'execute if score @s ip.cd3 matches 25 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.6',
+        'tp @s ~ ~-0.02 ~',
+        'execute if score @s ip.cd3 matches 40.. run function ip:boss/finish',
+    ])
+    finish = ['scoreboard players operation #u ip.t = @s ip.uid',
+              'particle minecraft:explosion_emitter ~ ~1 ~ 0 0 0 0 1 force @a[distance=..64]',
+              'particle minecraft:totem_of_undying ~ ~1 ~ 1 1 1 0.5 120 force @a[distance=..64]']
+    for bid in BOSSES:
+        finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
+    finish += ['execute on passengers run kill @s', 'function ip:creature/silent_kill']
+    dp.fn('boss/finish', finish)
+    for bid, b in BOSSES.items():
+        dp.fn(f'boss/{bid}/reward', [
+            f'loot give @s loot ip:bosses/{bid}',
+            'xp add @s 80 points',
+            f'advancement grant @s only ip:bestiary/{bid}',
+            'scoreboard players reset @s ip.bossuid',
+            f'tellraw @s {js([t("✦ ", "gold"), t("You helped defeat ", "gray"), t(b["name"], "red"), t(" and got your own loot!", "gray")])}',
+        ])
+    # participation: any hit counts (rod weapon lashes too)
+    dp.adv('boss/hurt', {
+        'criteria': {'h': {'trigger': 'minecraft:player_hurt_entity', 'conditions': {
+            'entity': {'type': 'minecraft:entity_properties', 'entity': 'this',
+                       'predicate': {'minecraft:entity_tags': {'any_of': ['ip.boss']}}}}}},
+        'rewards': {'function': 'ip:boss/on_hurt'}})
+    dp.fn('boss/on_hurt', [
+        'advancement revoke @s only ip:boss/hurt',
+        'scoreboard players operation @s ip.bossuid = @e[tag=ip.boss,sort=nearest,limit=1,distance=..64] ip.uid',
+    ])
+    # once per second: despawn if everyone left, keep zombies from turning into drowned
+    dp.fn('boss/tick_slow', [
+        'execute if entity @s[type=minecraft:zombie] run data modify entity @s InWaterTime set value 0',
+        'execute if entity @a[distance=..64,gamemode=!spectator] run return run scoreboard players set @s ip.alone 0',
+        'scoreboard players add @s ip.alone 1',
+        'execute if score @s ip.alone matches 60.. run function ip:boss/leave',
+    ])
+    dp.fn('boss/leave', [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'function ip:boss/cleanup',
+        # give the angler their Full Tide back
+        'execute as @a if score @s ip.pid = #o ip.t run function ip:boss/refund',
+        'execute on passengers run kill @s',
+        'function ip:creature/silent_kill',
+    ])
+    dp.fn('boss/refund', [
+        'scoreboard players set @s ip.tide 1000',
+        f'tellraw @s {js([t("⚓ ", "dark_aqua"), t("Your boss swam away while you were gone. Your Full Tide is back.", "aqua")])}',
+    ])
+    # zombies sink in water: keep bosses and sea creatures swimming up toward the surface
+    dp.fn('boss/swim', [
+        'execute if block ~ ~1.6 ~ minecraft:water run data modify entity @s Motion[1] set value 0.08',
+    ])
+
+
+# ====================================================================== Brinebeard
+def brinebeard(dp):
+    B = 'ip:boss/brinebeard'
+    eq = ('equipment:{head:' + prop('brinebeard_hat') + ',chest:' + dyed('chestplate', 0x1F2A44) +
+          ',legs:' + dyed('leggings', 0x2B2B2B) + ',feet:' + dyed('boots', 0x1A1A1A) +
+          ',mainhand:' + prop('anchor') + ',offhand:' + LANTERN + '},' + NO_DROPS)
+    attrs = ('attributes:[{id:"minecraft:max_health",base:250.0d},{id:"minecraft:attack_damage",base:7.0d},'
+             '{id:"minecraft:movement_speed",base:0.24d},{id:"minecraft:scale",base:1.4d},'
+             '{id:"minecraft:knockback_resistance",base:0.7d},{id:"minecraft:armor",base:4.0d},'
+             '{id:"minecraft:follow_range",base:40.0d},{id:"minecraft:spawn_reinforcements",base:0.0d},'
+             '{id:"minecraft:step_height",base:1.0d}]')
+    dp.fn('boss/brinebeard/spawn', [
+        'summon minecraft:zombie ~ ~ ~ {Tags:["ip.sea","ip.boss","ip.b_brinebeard","ip.new"],'
+        'CustomName:{text:"Brinebeard",color:"red",bold:true},CustomNameVisible:1b,PersistenceRequired:1b,'
+        'CanPickUpLoot:0b,CanBreakDoors:0b,Health:250.0f,' + attrs + ',' + eq + ',DeathLootTable:"minecraft:empty"}',
+        'execute as @e[tag=ip.new,tag=ip.boss] at @s run function ip:boss/setup',
+    ])
+    dp.fn('boss/brinebeard/tick', [
+        'function ip:boss/swim',
+        'execute if score @s ip.cd2 matches 1.. run return run function ip:boss/brinebeard/attack',
+        'scoreboard players remove @s ip.cd1 1',
+        'execute if score @s ip.cd1 matches 1.. run return 0',
+        'execute unless entity @a[distance=..28,gamemode=!spectator,gamemode=!creative] run return run scoreboard players set @s ip.cd1 20',
+        'function ip:boss/brinebeard/pick',
+    ])
+    dp.fn('boss/brinebeard/pick', [
+        'scoreboard players set @s ip.cd3 0',
+        'scoreboard players set #force ip.t 0',
+        'execute if entity @s[tag=ip.force3] run scoreboard players set #force ip.t 1',
+        'tag @s remove ip.force3',
+        'execute if score #force ip.t matches 1 run return run scoreboard players set @s ip.cd2 3',
+        'execute store result score #r ip.t run random value 0..99',
+        'execute if score @s ip.phase matches 0 if score #r ip.t matches 0..49 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score @s ip.phase matches 0 run return run scoreboard players set @s ip.cd2 2',
+        'execute if score #r ip.t matches 0..34 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score #r ip.t matches 35..69 run return run scoreboard players set @s ip.cd2 2',
+        # Boarding Party, unless 4 pirates are already up
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players set #n ip.t 0',
+        'execute as @e[tag=ip.c_boarding_pirate,distance=..48] if score @s ip.owner = #u ip.t run scoreboard players add #n ip.t 1',
+        'execute if score #n ip.t matches 4.. run return run scoreboard players set @s ip.cd2 1',
+        'scoreboard players set @s ip.cd2 3',
+    ])
+    dp.fn('boss/brinebeard/attack', [
+        'scoreboard players add @s ip.cd3 1',
+        'execute if score @s ip.cd2 matches 1 run return run function ip:boss/brinebeard/anchor',
+        'execute if score @s ip.cd2 matches 2 run return run function ip:boss/brinebeard/cannon',
+        'execute if score @s ip.cd2 matches 3 run return run function ip:boss/brinebeard/boarding',
+        'function ip:boss/brinebeard/attack_end',
+    ])
+    dp.fn('boss/brinebeard/attack_end', [
+        'scoreboard players set @s ip.cd2 0',
+        'scoreboard players set @s ip.cd3 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.open',
+        'scoreboard players set @s ip.cd1 80',
+        'execute if score @s ip.phase matches 1 run scoreboard players set @s ip.cd1 55',
+    ])
+    # ---- Anchor Drop
+    dp.fn('boss/brinebeard/anchor', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/brinebeard/anchor_start',
+        'execute if score @s ip.cd3 matches 31 run function ip:boss/brinebeard/anchor_stuck',
+        'execute if score @s ip.cd3 matches 31..90 run particle minecraft:crit ~ ~2.6 ~ 0.4 0.3 0.4 0.1 3 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 91.. run function ip:boss/brinebeard/anchor_end',
+    ])
+    dp.fn('boss/brinebeard/anchor_start', announce('Brinebeard', 'Anchor Drop!') + [
+        'data modify entity @s NoAI set value 1b',
+        'item replace entity @s weapon.mainhand with minecraft:air',
+        'playsound minecraft:item.trident.throw hostile @a ~ ~ ~ 1.5 0.5',
+        'playsound minecraft:block.chain.break hostile @a ~ ~ ~ 1.5 0.6',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute as @r[distance=..24,gamemode=!spectator,gamemode=!creative] at @s run function ip:boss/brinebeard/anchor_target',
+    ])
+    dp.fn('boss/brinebeard/anchor_target', [
+        'function ip:fx/circle {s:5.0,s100:500,d:30,p:3}',
+        summon_display('ip:anchor', ['ip.fx_life'], '2.6f,2.6f,2.6f', 8.0, ',teleport_duration:5'),
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.k 1',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.age 0',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.owner = #u ip.t',
+        'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
+    ])
+    dp.fn('boss/brinebeard/anchor_fx', [
+        'execute if score @s ip.age matches 1..24 run particle minecraft:falling_water ~ ~ ~ 0.4 0.3 0.4 0 3 force @a[distance=..48]',
+        'execute if score @s ip.age matches 25 run tp @s ~ ~-6.9 ~',
+        'execute if score @s ip.age matches 25 run playsound minecraft:entity.generic.big_fall hostile @a ~ ~ ~ 1 0.6',
+        'execute if score @s ip.age matches 95.. run particle minecraft:poof ~ ~0.5 ~ 0.4 0.4 0.4 0.02 10 force @a[distance=..48]',
+        'execute if score @s ip.age matches 95.. run kill @s',
+    ])
+    dp.fn('boss/brinebeard/anchor_slam', [
+        'scoreboard players set #base ip.t 110',
+        'function ip:util/hit_radius {r:2.6}',
+        'execute as @a[distance=..2.6,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'particle minecraft:explosion ~ ~0.5 ~ 0.8 0.2 0.8 0 4 force @a[distance=..48]',
+        'particle minecraft:cloud ~ ~0.2 ~ 1.2 0.1 1.2 0.1 30 force @a[distance=..48]',
+        'playsound minecraft:block.anvil.land hostile @a ~ ~ ~ 1.2 0.5',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.8 1.2',
+    ])
+    dp.fn('boss/brinebeard/anchor_stuck', shout([t('His anchor is stuck! ', 'gold', bold=True), t('Hit him now for double damage.', 'yellow')]) + [
+        'tag @s add ip.open',
+        'playsound minecraft:entity.zombie.attack_iron_door hostile @a ~ ~ ~ 1 0.6',
+    ])
+    dp.fn('boss/brinebeard/anchor_end', [
+        'item replace entity @s weapon.mainhand with minecraft:music_disc_far[minecraft:item_model="ip:anchor"]',
+        'function ip:boss/brinebeard/attack_end',
+    ])
+    # ---- Cannon Volley
+    dp.fn('boss/brinebeard/cannon', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/brinebeard/cannon_aim',
+        'execute if score @s ip.cd3 matches 2..24 run particle minecraft:smoke ~ ~2.2 ~ 0.3 0.2 0.3 0.01 2 force @a[distance=..48]',
+        'execute if score @s ip.phase matches 1 if score @s ip.cd3 matches 40 run function ip:boss/brinebeard/cannon_aim2',
+        'execute if score @s ip.phase matches 0 if score @s ip.cd3 matches 40.. run function ip:boss/brinebeard/attack_end',
+        'execute if score @s ip.cd3 matches 70.. run function ip:boss/brinebeard/attack_end',
+    ])
+    aim = [
+        'data modify entity @s NoAI set value 1b',
+        'tag @p[distance=..30,gamemode=!spectator,gamemode=!creative] add ip.tgt',
+        'execute unless entity @a[tag=ip.tgt] run return 0',
+        'rotate @s facing entity @p[tag=ip.tgt] feet',
+        'data modify entity @s Rotation[1] set value 0.0f',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~ 0 run function ip:fx/line {w:1.6,l:16.0,h:8.0,l100:1600,d:24,p:6}',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~-22 0 run function ip:fx/line {w:1.6,l:16.0,h:8.0,l100:1600,d:24,p:6}',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~22 0 run function ip:fx/line {w:1.6,l:16.0,h:8.0,l100:1600,d:24,p:6}',
+        'tag @a[tag=ip.tgt] remove ip.tgt',
+        'playsound minecraft:block.iron_door.close hostile @a ~ ~ ~ 1 0.6',
+        'playsound minecraft:item.flintandsteel.use hostile @a ~ ~ ~ 1 0.8',
+    ]
+    dp.fn('boss/brinebeard/cannon_aim', announce('Brinebeard', 'Cannon Volley!') + aim)
+    dp.fn('boss/brinebeard/cannon_aim2', aim)
+    dp.fn('boss/brinebeard/cannon_fire', [
+        'execute positioned ~ ~1.1 ~ rotated as @s run function ip:fx/proj_spawn_2',
+        'particle minecraft:large_smoke ~ ~1 ~ 0.3 0.3 0.3 0.02 8 force @a[distance=..48]',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.9 1.5',
+    ])
+    dp.fn('boss/brinebeard/cannon_hit', [
+        'execute positioned ~-0.7 ~-0.7 ~-0.7 as @a[dx=0.4,dy=0.4,dz=0.4,gamemode=!spectator,gamemode=!creative] run function ip:boss/brinebeard/cannon_player',
+        'particle minecraft:explosion ~ ~ ~ 0.3 0.3 0.3 0 2 force @a[distance=..48]',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.8 1.1',
+    ])
+    dp.fn('boss/brinebeard/cannon_player', [
+        'scoreboard players set #base ip.t 90',
+        'function ip:util/sea_hit',
+    ])
+    # ---- Boarding Party (phase 2)
+    dirs = [0, 90, 180, 270]
+    dp.fn('boss/brinebeard/boarding', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/brinebeard/boarding_start',
+        'execute if score @s ip.cd3 matches 22 run function ip:boss/brinebeard/boarding_spawn',
+        'execute if score @s ip.cd3 matches 32.. run function ip:boss/brinebeard/attack_end',
+    ])
+    dp.fn('boss/brinebeard/boarding_start', announce('Brinebeard', 'Boarding Party!') + [
+        'data modify entity @s NoAI set value 1b',
+        'playsound minecraft:event.raid.horn hostile @a[distance=..64] ~ ~ ~ 2 1.2',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+    ] + [f'execute rotated {d} 0 positioned ^ ^ ^3.5 run function ip:fx/circle {{s:1.8,s100:180,d:20,p:0}}' for d in dirs])
+    dp.fn('boss/brinebeard/boarding_spawn', [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players operation #me ip.t = @s ip.owner',
+    ] + [f'execute rotated {d} 0 positioned ^ ^ ^3.5 run function ip:boss/brinebeard/pirate' for d in dirs] + [
+        'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 1.5 0.9',
+    ])
+    dp.fn('boss/brinebeard/pirate', [
+        'execute if block ~ ~ ~ #ip:passable if block ~ ~1 ~ #ip:passable run ' + as_minion(summon_cmd('boarding_pirate')),
+        'execute as @e[tag=ip.new] run function ip:creature/setup',
+        'scoreboard players operation @e[tag=ip.just] ip.owner = #u ip.t',
+        'tag @e[tag=ip.just] remove ip.just',
+        'particle minecraft:splash ~ ~0.5 ~ 0.3 0.3 0.3 0.1 20 force @a[distance=..48]',
+    ])
+    dp.fn('boss/brinebeard/phase2', [
+        'scoreboard players set @s ip.phase 1',
+        'function ip:boss/bar_name',
+    ] + shout([t('Brinebeard: ', 'red', bold=True), t('"All hands on deck!"', 'gold')]) + [
+        'playsound minecraft:entity.ravager.roar hostile @a[distance=..64] ~ ~ ~ 1.5 0.8',
+        # he calls his first boarding party right away
+        'execute if score @s ip.cd2 matches 0 run scoreboard players set @s ip.cd1 10',
+        'tag @s add ip.force3',
+    ])
+
+
+# ====================================================================== The Coral Matriarch
+def matriarch(dp):
+    attrs = ('attributes:[{id:"minecraft:max_health",base:450.0d},{id:"minecraft:attack_damage",base:6.0d},'
+             '{id:"minecraft:scale",base:2.3d},{id:"minecraft:knockback_resistance",base:1.0d},'
+             '{id:"minecraft:armor",base:6.0d},{id:"minecraft:follow_range",base:40.0d}]')
+    eq = 'equipment:{offhand:' + LANTERN + '},drop_chances:{offhand:0.0f}'
+    crown = summon_display('ip:matriarch_crown', ['ip.boss_part'], '2.4f,2.4f,2.4f', 0.0)
+    dp.fn('boss/matriarch/spawn', [
+        'summon minecraft:guardian ~ ~-1 ~ {Tags:["ip.sea","ip.boss","ip.b_matriarch","ip.new"],'
+        'CustomName:{text:"The Coral Matriarch",color:"red",bold:true},CustomNameVisible:1b,PersistenceRequired:1b,'
+        'Health:450.0f,' + attrs + ',' + eq + ',DeathLootTable:"minecraft:empty"}',
+        'execute as @e[tag=ip.new,tag=ip.boss] at @s run function ip:boss/setup',
+        'execute as @e[tag=ip.b_matriarch,tag=ip.intro,sort=nearest,limit=1] at @s run function ip:boss/matriarch/dress',
+    ])
+    dp.fn('boss/matriarch/dress', [
+        crown.replace('"ip.fx",', ''),
+        'ride @e[type=minecraft:item_display,tag=ip.new,limit=1] mount @s',
+        'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
+    ])
+    dp.fn('boss/matriarch/tick', [
+        'execute if score @s ip.cd2 matches 1.. run return run function ip:boss/matriarch/attack',
+        'scoreboard players remove @s ip.cd1 1',
+        'execute if score @s ip.cd1 matches 1.. run return 0',
+        'execute unless entity @a[distance=..28,gamemode=!spectator,gamemode=!creative] run return run scoreboard players set @s ip.cd1 20',
+        'function ip:boss/matriarch/pick',
+    ])
+    dp.fn('boss/matriarch/pick', [
+        'scoreboard players set @s ip.cd3 0',
+        'scoreboard players set #force ip.t 0',
+        'execute if entity @s[tag=ip.force3] run scoreboard players set #force ip.t 1',
+        'tag @s remove ip.force3',
+        'execute if score #force ip.t matches 1 run return run scoreboard players set @s ip.cd2 4',
+        'execute store result score #r ip.t run random value 0..99',
+        'execute if score @s ip.phase matches 0 if score #r ip.t matches 0..49 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score @s ip.phase matches 0 run return run scoreboard players set @s ip.cd2 2',
+        'execute if score #r ip.t matches 0..29 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score #r ip.t matches 30..59 run return run scoreboard players set @s ip.cd2 2',
+        # Coral Wall only if none is up
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players set #n ip.t 0',
+        'execute as @e[type=minecraft:marker,tag=ip.wallc] if score @s ip.owner = #u ip.t run scoreboard players add #n ip.t 1',
+        'execute if score #r ip.t matches 60..84 if score #n ip.t matches 0 run return run scoreboard players set @s ip.cd2 3',
+        'scoreboard players set #n ip.t 0',
+        'execute as @e[tag=ip.c_coral_guard,distance=..48] if score @s ip.owner = #u ip.t run scoreboard players add #n ip.t 1',
+        'execute if score #n ip.t matches ..2 run return run scoreboard players set @s ip.cd2 4',
+        'scoreboard players set @s ip.cd2 1',
+    ])
+    dp.fn('boss/matriarch/attack', [
+        'scoreboard players add @s ip.cd3 1',
+        'execute if score @s ip.cd2 matches 1 run return run function ip:boss/matriarch/spikes',
+        'execute if score @s ip.cd2 matches 2 run return run function ip:boss/matriarch/barrage',
+        'execute if score @s ip.cd2 matches 3 run return run function ip:boss/matriarch/wall',
+        'execute if score @s ip.cd2 matches 4 run return run function ip:boss/matriarch/guard',
+        'execute if score @s ip.cd2 matches 9 run return run function ip:boss/matriarch/exhausted',
+        'function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/attack_end', [
+        'scoreboard players set @s ip.cd2 0',
+        'scoreboard players set @s ip.cd3 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.open',
+        'scoreboard players set @s ip.cd1 70',
+        'execute if score @s ip.phase matches 1 run scoreboard players set @s ip.cd1 50',
+    ])
+    # ---- Coral Spikes: a circle under every nearby player
+    dp.fn('boss/matriarch/spikes', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/matriarch/spikes_start',
+        'execute if score @s ip.cd3 matches 32.. run function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/spikes_start', announce('The Coral Matriarch', 'Coral Spikes!') + [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute as @a[distance=..24,gamemode=!spectator,gamemode=!creative] at @s run function ip:fx/circle {s:4.2,s100:420,d:26,p:4}',
+        'playsound minecraft:block.amethyst_cluster.break hostile @a ~ ~ ~ 1.5 0.6',
+    ])
+    dp.fn('boss/matriarch/spike_hit', [
+        'scoreboard players set #base ip.t 70',
+        'function ip:util/hit_radius {r:2.1}',
+        'execute as @a[distance=..2.1,gamemode=!spectator,gamemode=!creative] run effect give @s minecraft:poison 3 0',
+        summon_display('ip:coral_spike', ['ip.fx_life'], '0.01f,0.01f,0.01f', 0.0),
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.k 2',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.age 0',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.owner = #u ip.t',
+        'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
+        'playsound minecraft:block.pointed_dripstone.break hostile @a ~ ~ ~ 1.2 0.7',
+        'particle minecraft:dust{color:[1.0,0.45,0.55],scale:1.5} ~ ~0.5 ~ 0.8 0.5 0.8 0 30 force @a[distance=..48]',
+    ])
+    dp.fn('boss/matriarch/spike_fx', [
+        'execute if score @s ip.age matches 1 run data merge entity @s {start_interpolation:0,interpolation_duration:3,transformation:{scale:[1.8f,2.4f,1.8f]}}',
+        'execute if score @s ip.age matches 22 run data merge entity @s {start_interpolation:0,interpolation_duration:6,transformation:{scale:[0.01f,0.01f,0.01f]}}',
+        'execute if score @s ip.age matches 29.. run kill @s',
+    ])
+    # ---- Reef Barrage: she glows for a second, then fires 3 coral shards at every nearby player
+    dp.fn('boss/matriarch/barrage', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/matriarch/barrage_start',
+        'execute if score @s ip.cd3 matches 2..20 run particle minecraft:dust{color:[1.0,0.45,0.55],scale:1.8} ~ ~2 ~ 1.2 1 1.2 0 6 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 21 run function ip:boss/matriarch/barrage_fire',
+        'execute if score @s ip.cd3 matches 30.. run function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/barrage_start', announce('The Coral Matriarch', 'Reef Barrage!') + [
+        'effect give @s minecraft:glowing 2 0 true',
+        'playsound minecraft:block.beacon.power_select hostile @a ~ ~ ~ 1.5 1.6',
+    ])
+    dp.fn('boss/matriarch/barrage_fire', [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute positioned ~ ~2 ~ as @a[distance=..24,gamemode=!spectator,gamemode=!creative] run function ip:boss/matriarch/barrage_at',
+        'playsound minecraft:entity.guardian.attack hostile @a ~ ~ ~ 1.5 1.4',
+    ])
+    dp.fn('boss/matriarch/barrage_at', [
+        'execute facing entity @s eyes run function ip:fx/proj_spawn_3',
+        'execute facing entity @s eyes rotated ~8 ~ run function ip:fx/proj_spawn_3',
+        'execute facing entity @s eyes rotated ~-8 ~ run function ip:fx/proj_spawn_3',
+    ])
+    dp.fn('boss/matriarch/shard_hit', [
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 as @a[dx=0.2,dy=0.2,dz=0.2,gamemode=!spectator,gamemode=!creative] run function ip:boss/matriarch/shard_player',
+        'particle minecraft:dust{color:[1.0,0.45,0.55],scale:1.2} ~ ~ ~ 0.2 0.2 0.2 0 10 force @a[distance=..48]',
+        'playsound minecraft:block.coral_block.break hostile @a ~ ~ ~ 1 1.2',
+    ])
+    dp.fn('boss/matriarch/shard_player', [
+        'scoreboard players set #base ip.t 50',
+        'function ip:util/sea_hit',
+        'effect give @s minecraft:poison 2 0',
+    ])
+    # ---- Coral Wall (phase 2): traps one player for 9 seconds, then she is Exhausted
+    dp.fn('boss/matriarch/wall', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/matriarch/wall_start',
+        'execute if score @s ip.cd3 matches 30.. run function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/wall_start', announce('The Coral Matriarch', 'Coral Wall!') + [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute as @r[distance=..22,gamemode=!spectator,gamemode=!creative] at @s run function ip:boss/matriarch/wall_build',
+        'playsound minecraft:block.coral_block.place hostile @a ~ ~ ~ 2 0.5',
+        'playsound minecraft:block.beacon.activate hostile @a ~ ~ ~ 1 0.6',
+    ])
+    blocks = ['fire_coral_block', 'brain_coral_block', 'tube_coral_block', 'horn_coral_block', 'bubble_coral_block']
+    wall = [
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.fx","ip.fx_life","ip.wallc","ip.new"]}',
+        'scoreboard players set @e[type=minecraft:marker,tag=ip.new] ip.k 4',
+    ]
+    for i in range(16):
+        ang = i * 22.5
+        b = blocks[i % len(blocks)]
+        wall.append(
+            f'execute rotated {ang} 0 positioned ^ ^ ^5 run summon minecraft:block_display ~ ~ ~ '
+            f'{{Tags:["ip.fx","ip.fx_life","ip.new"],block_state:"minecraft:{b}",Rotation:[{ang}f,0f],'
+            f'brightness:{{sky:15,block:12}},transformation:{{translation:[-1.1f,-3.4f,-0.35f],'
+            f'left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[2.2f,3.2f,0.7f]}}}}')
+    wall += [
+        'scoreboard players set @e[type=minecraft:block_display,tag=ip.new] ip.k 3',
+        'scoreboard players set @e[tag=ip.new] ip.age 0',
+        'scoreboard players operation @e[tag=ip.new] ip.owner = #u ip.t',
+        'tag @e[tag=ip.new] remove ip.new',
+    ]
+    dp.fn('boss/matriarch/wall_build', wall)
+    dp.fn('boss/matriarch/wall_fx', [
+        'execute if score @s ip.age matches 1 run data merge entity @s {start_interpolation:0,interpolation_duration:25,transformation:{translation:[-1.1f,0f,-0.35f]}}',
+        'execute if score @s ip.age matches 2..26 run particle minecraft:block_crumble{block_state:"minecraft:sand"} ~ ~0.2 ~ 0.6 0.1 0.6 0 2 force @a[distance=..48]',
+        'execute if score @s ip.age matches 200 run data merge entity @s {start_interpolation:0,interpolation_duration:15,transformation:{translation:[-1.1f,-3.4f,-0.35f]}}',
+        'execute if score @s ip.age matches 216.. run kill @s',
+    ])
+    dp.fn('boss/matriarch/wall_core', [
+        # players touching the wall from inside are pushed back in and hurt; from outside, pushed out
+        'execute if score @s ip.age matches 20..199 as @a[distance=4.1..5.0,gamemode=!spectator,gamemode=!creative] run function ip:boss/matriarch/wall_in',
+        'execute if score @s ip.age matches 20..199 as @a[distance=5.01..6.0,gamemode=!spectator,gamemode=!creative] run function ip:boss/matriarch/wall_out',
+        'execute if score @s ip.age matches 205.. run function ip:boss/matriarch/wall_done',
+    ])
+    dp.fn('boss/matriarch/wall_in', [
+        'execute at @s facing entity @e[type=minecraft:marker,tag=ip.wallc,sort=nearest,limit=1] feet rotated ~ 0 run tp @s ^ ^ ^0.7',
+        'execute if score #t10 ip.var matches 0 run function ip:boss/matriarch/wall_hurt',
+    ])
+    dp.fn('boss/matriarch/wall_out', [
+        'execute at @s facing entity @e[type=minecraft:marker,tag=ip.wallc,sort=nearest,limit=1] feet rotated ~ 0 run tp @s ^ ^ ^-0.7',
+        'execute if score #t10 ip.var matches 0 run function ip:boss/matriarch/wall_hurt',
+    ])
+    dp.fn('boss/matriarch/wall_hurt', [
+        'scoreboard players set #base ip.t 30',
+        'function ip:util/sea_hit',
+        'playsound minecraft:block.sweet_berry_bush.break hostile @a ~ ~ ~ 1 0.8',
+    ])
+    dp.fn('boss/matriarch/wall_done', [
+        'scoreboard players operation #u ip.t = @s ip.owner',
+        'execute as @e[tag=ip.b_matriarch] if score @s ip.uid = #u ip.t run function ip:boss/matriarch/exhaust_start',
+        'kill @s',
+    ])
+    dp.fn('boss/matriarch/exhaust_start', [
+        'scoreboard players set @s ip.cd2 9',
+        'scoreboard players set @s ip.cd3 0',
+    ])
+    dp.fn('boss/matriarch/exhausted', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/matriarch/exhausted_start',
+        'execute if score @s ip.cd3 matches 2..60 run particle minecraft:crit ~ ~2.5 ~ 1 0.5 1 0.1 4 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 61.. run function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/exhausted_start', shout([t('The Matriarch is exhausted! ', 'gold', bold=True), t('Double damage for 3 seconds.', 'yellow')]) + [
+        'data modify entity @s NoAI set value 1b',
+        'tag @s add ip.open',
+        'playsound minecraft:entity.elder_guardian.hurt hostile @a ~ ~ ~ 1.5 0.6',
+    ])
+    # ---- Call the Guard
+    dp.fn('boss/matriarch/guard', [
+        'execute if score @s ip.cd3 matches 1 run function ip:boss/matriarch/guard_start',
+        'execute if score @s ip.cd3 matches 22 run function ip:boss/matriarch/guard_spawn',
+        'execute if score @s ip.cd3 matches 30.. run function ip:boss/matriarch/attack_end',
+    ])
+    dp.fn('boss/matriarch/guard_start', announce('The Coral Matriarch', 'Call the Guard!') + [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute rotated 45 0 positioned ^ ^ ^3 run function ip:fx/circle {s:2.0,s100:200,d:20,p:0}',
+        'execute rotated 225 0 positioned ^ ^ ^3 run function ip:fx/circle {s:2.0,s100:200,d:20,p:0}',
+        'playsound minecraft:entity.elder_guardian.ambient hostile @a ~ ~ ~ 1.5 1',
+    ])
+    dp.fn('boss/matriarch/guard_spawn', [
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players operation #me ip.t = @s ip.owner',
+        'execute rotated 45 0 positioned ^ ^ ^3 run function ip:boss/matriarch/guard_one',
+        'execute rotated 225 0 positioned ^ ^ ^3 run function ip:boss/matriarch/guard_one',
+    ])
+    dp.fn('boss/matriarch/guard_one', [
+        'execute if block ~ ~ ~ #ip:passable run ' + as_minion(summon_cmd('coral_guard')),
+        'execute as @e[tag=ip.new] run function ip:creature/setup',
+        'scoreboard players operation @e[tag=ip.just] ip.owner = #u ip.t',
+        'tag @e[tag=ip.just] remove ip.just',
+        'particle minecraft:bubble_column_up ~ ~ ~ 0.4 0.4 0.4 0.1 20 force @a[distance=..48]',
+    ])
+    dp.fn('boss/matriarch/phase2', [
+        'scoreboard players set @s ip.phase 1',
+        'function ip:boss/bar_name',
+    ] + shout([t('The Coral Matriarch ', 'red', bold=True), t('raises the reef!', 'gold')]) + [
+        'playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..64] ~ ~ ~ 1.5 0.6',
+        'execute if score @s ip.cd2 matches 0 run scoreboard players set @s ip.cd1 10',
+        'tag @s add ip.force3',
+    ])
+
+
+# ====================================================================== loot
+def loot(dp):
+    def chest_pool(entries, chance=None, rolls=1):
+        p = {'rolls': rolls, 'entries': entries}
+        if chance is not None:
+            p['condition'] = {'type': 'minecraft:random_chance', 'chance': chance}
+        return p
+    calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
+    dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': [
+        chest_pool([item('brine_hook', (2, 4))]),
+        chest_pool([item('ench_cod', (2, 4))]),
+        chest_pool([item('sea_chest', weight=6), item('great_sea_chest', weight=2)], 0.6),
+        chest_pool([book('anglers_call', 3, 3), book('tidebreaker', 3, 3), book('brine_skin', 3, 2), book('deep_pull', 2, 2)], 0.4),
+        chest_pool([item('shark_tooth')], 0.2),
+        chest_pool([item('heart_of_deep')], 0.05),
+        chest_pool([calling], 0.04),
+    ]})
+    dp.loot('bosses/matriarch', {'type': 'minecraft:chest', 'pools': [
+        chest_pool([item('coral_heart')]),
+        chest_pool([item('coral_heart')], 0.35),
+        chest_pool([item('reef_scale', (4, 7))]),
+        chest_pool([item('ench_salmon', (2, 3))]),
+        chest_pool([item('great_sea_chest')], 0.3),
+        chest_pool([book('anglers_call', 4, 3), book('tidebreaker', 4, 3), book('brine_skin', 4, 2),
+                    book('sunken_riches', 3, 2), book('current', 3, 2), book('anglers_call', 5, 1)], 0.45),
+        chest_pool([item('prismarine_core', (1, 2))], 0.4),
+        chest_pool([item('heart_of_deep')], 0.1),
+        chest_pool([calling], 0.08),
+        chest_pool([item('will_of_ocean')], 0.03),
+    ]})
