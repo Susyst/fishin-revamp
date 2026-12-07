@@ -301,6 +301,23 @@ def build(outdir):
         'execute store result score #qz iptest run data get entity @e[type=minecraft:item_display,tag=ip.qb,limit=1] Pos[2] 10',
         *check_score('squall bolt flies forward', '#qz', 'iptest', '-70..-30'),
     ], wait=1)
+    # trace the first bolt tick by tick (position, facing, what it can see)
+    qb = '@e[type=minecraft:item_display,tag=ip.qb,limit=1]'
+    for k in range(8):
+        t.step(f'squall_tr{k}', [
+            f'execute store result score #tx iptest run data get entity {qb} Pos[0] 10',
+            f'execute store result score #ty iptest run data get entity {qb} Pos[1] 10',
+            f'execute store result score #tz iptest run data get entity {qb} Pos[2] 10',
+            f'execute store result score #tyaw iptest run data get entity {qb} Rotation[0] 10',
+            f'execute store result score #tpit iptest run data get entity {qb} Rotation[1] 10',
+            f'execute store result score #tage iptest run scoreboard players get {qb} ip.age',
+            f'execute as {qb} at @s store result score #tn iptest if entity @e[type=#ip:drenchable,distance=..14]',
+            f'execute as {qb} at @s positioned ~-0.5 ~-0.5 ~-0.5 store result score #tin iptest if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0]',
+            f'execute store result score #tq iptest if entity {qb}',
+            *[l for n, h in (('x', '#tx'), ('y', '#ty'), ('z', '#tz'), ('yaw', '#tyaw'), ('pitch', '#tpit'), ('age', '#tage'),
+                             ('mobs in 14', '#tn'), ('mob in box', '#tin'), ('bolts', '#tq'))
+              for l in info(f'squall trace {k} {n}', h, 'iptest')],
+        ], wait=1)
     t.step('squall_b', [bolt], wait=3)
     t.step('squall_c', [bolt], wait=6)
     t.step('squall_c2', [
@@ -326,6 +343,83 @@ def build(outdir):
                        *check_score('calm conch timer set', '#conch_t', 'ip.var', '300')], wait=1)
     t.step('conch_b', ['scoreboard players set #conch_t ip.var 1'], wait=30)
     t.step('conch_c', [*check_score('conch ends when the timer runs out', '#conch', 'ip.var', '0')], wait=1)
+
+    # ---------------------------------------------------------------- 11. Poseidon: the altar, then his fight
+    AX, AY, AZ = X - 14, Y + 1, Z + 14          # the Conduit block
+    pos = '@e[tag=ip.b_poseidon,limit=1]'
+    t.fn('offer', [f'loot spawn {AX + 0.5} {AY + 1.5} {AZ + 0.5} loot ip:items/trident_offering',
+                   'execute as @e[type=minecraft:item,tag=!t_off] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] run tag @s add t_off'])
+    offer = f'function {TNS}:offer'
+    offering = '@e[type=minecraft:item,tag=t_off]'
+    pillars = [f'fill {AX + x} {AY - 1} {AZ + z} {AX + x} {AY + 1} {AZ + z} minecraft:sea_lantern'
+               for x in (-2, 2) for z in (-2, 2)]
+    t.step('pos_a', [
+        'weather clear', 'kill @e[tag=ip.b_poseidon]', f'kill {offering}', 'scoreboard players set #altar_cd ip.var 0',
+        f'fill {AX - 2} {AY - 2} {AZ - 2} {AX + 2} {AY - 2} {AZ + 2} minecraft:dark_prismarine',
+        f'setblock {AX} {AY - 1} {AZ} minecraft:prismarine',
+        f'setblock {AX} {AY} {AZ} minecraft:conduit[waterlogged=false]',
+        *pillars[:3],                                   # one pillar short
+        offer,
+    ], wait=25)
+    t.step('pos_b', [
+        *check('poseidon: an unfinished altar does nothing', 'unless entity @e[tag=ip.b_poseidon]'),
+        *check('poseidon: the offering is not used up on an unfinished altar', f'if entity {offering}'),
+        pillars[3],
+    ], wait=25)
+    t.step('pos_c', [
+        *check('poseidon: a dry Conduit does nothing', 'unless entity @e[tag=ip.b_poseidon]'),
+        f'setblock {AX} {AY} {AZ} minecraft:conduit[waterlogged=true]',
+    ], wait=25)
+    t.step('pos_d', [
+        *check('poseidon rises from a finished, underwater altar', 'if entity @e[tag=ip.b_poseidon]'),
+        *check('poseidon: the offering is used up', f'unless entity {offering}'),
+        *check('poseidon has a bar slot', f'if entity @e[tag=ip.b_poseidon,scores={{ip.bslot=1..}}]'),
+        *check('poseidon has his altar point', 'if entity @e[type=minecraft:marker,tag=ip.palt]'),
+        *check_score('poseidon: the altar starts resting', '#altar_cd', 'ip.var', '1..'),
+        offer,
+    ], wait=25)
+    t.step('pos_e', [
+        'execute store result score #n iptest if entity @e[tag=ip.b_poseidon]',
+        *check_score('poseidon: a resting altar does not call a second one', '#n', 'iptest', '1'),
+        f'kill {offering}',
+    ], wait=40)
+    t.step('pos_f', [
+        *check('poseidon finished his intro', 'if entity @e[tag=ip.b_poseidon,tag=!ip.intro]'),
+        *check('poseidon is moved by his own tick, not mob AI', f'if entity @e[tag=ip.b_poseidon,nbt={{NoAI:1b}}]'),
+        f'data modify entity {pos} Health set value 1900f',
+    ], wait=3)
+    t.step('pos_g', [
+        *check('poseidon enters Call of the Deep at 66%', 'if entity @e[tag=ip.b_poseidon,scores={ip.phase=1}]'),
+        f'execute as {pos} at @s run function ip:boss/poseidon/call_rise',
+        'execute store result score #n iptest if entity @e[tag=ip.minion]',
+        *check_score('poseidon: Call of the Deep raises Brinebeard\'s crew', '#n', 'iptest', '3'),
+        *check('poseidon: the tide shield is up while they stand', 'if entity @e[tag=ip.b_poseidon,tag=ip.guard]'),
+        f'damage {pos} 40 minecraft:magic',
+    ], wait=3)
+    t.step('pos_h', [
+        f'execute store result score #h iptest run data get entity {pos} Health',
+        # 40 damage through the shield costs him only 10
+        *check_score('poseidon: the tide shield takes three quarters of the damage', '#h', 'iptest', '1885..1895'),
+        'kill @e[tag=ip.minion]',
+    ], wait=22)
+    t.step('pos_i', [
+        *check('poseidon: the shield breaks when the last servant falls', 'unless entity @e[tag=ip.b_poseidon,tag=ip.guard]'),
+        *check('poseidon: the next call raises the next crew', 'if entity @e[tag=ip.b_poseidon,scores={ip.wave=1}]'),
+        f'data modify entity {pos} Health set value 900f',
+    ], wait=3)
+    t.step('pos_j', [
+        *check('poseidon enters Wrath at 33%', 'if entity @e[tag=ip.b_poseidon,scores={ip.phase=2}]'),
+        f'item replace entity {pos} weapon.offhand with minecraft:air',
+    ], wait=80)
+    t.step('pos_k', [
+        *check('poseidon death flow removed him', 'unless entity @e[tag=ip.b_poseidon]'),
+        *check('poseidon took his altar point with him', 'unless entity @e[type=minecraft:marker,tag=ip.palt]'),
+        *check('poseidon left no servants behind', 'unless entity @e[tag=ip.minion]'),
+        *check('poseidon left no parts behind', 'unless entity @e[tag=ip.boss_part]'),
+        f'fill {AX - 3} {AY - 1} {AZ - 3} {AX + 3} {AY + 3} {AZ + 3} minecraft:air',
+        f'fill {AX - 3} {AY - 2} {AZ - 3} {AX + 3} {AY - 2} {AZ + 3} minecraft:stone',
+        'kill @e[type=minecraft:item]', 'weather clear', 'scoreboard players set #altar_cd ip.var 0',
+    ], wait=1)
 
     # ---------------------------------------------------------------- chain the steps
     for k, (name, wait) in enumerate(t.steps):

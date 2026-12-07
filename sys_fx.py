@@ -20,7 +20,7 @@ PROJECTILES = {}
 LIFE = {}
 # the glow burst each attack lands with (palettes from sys_vfx)
 PAYLOAD_PAL = {1: 'shore', 2: 'reef', 3: 'gold', 4: 'reef', 10: 'ink', 11: 'gold', 13: 'brine',
-               14: 'tempest', 16: 'tempest', 17: 'brine'}
+               14: 'tempest', 16: 'tempest', 17: 'brine', 23: 'gold', 24: 'divine', 25: 'gold', 26: 'tempest', 27: 'divine'}
 PROJ_PAL = {1: 'ink', 2: 'blood', 3: 'reef', 4: 'abyss'}
 
 

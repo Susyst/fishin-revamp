@@ -918,3 +918,80 @@ def _visor(w, h, face, rnd):
     for x in range(w):
         px[x, h - 1] = C('#F2C14E')
     return im
+
+
+# ---------------------------------------------------------------- Poseidon
+SEA_SKIN = ['#6FA8A0', '#5A938C', '#86BEB5']
+FOAM_BEARD = streaks(['#E6F4F4', '#C8E2E4', '#F8FFFF', '#A9CDD0'])
+SEA_GLASS = noise(['#5FF2E0', '#8FF8EC', '#3FD6C6'])
+GOLD_HI = metal('#7A5410', '#E0A93A', '#FFE9A8', rivet='#5A3A0E')
+
+
+def poseidon_props():
+    M = {}
+    face = face_mat(SEA_SKIN, [
+        '........', '.bb..bb.', '.ew..we.', '........', '...nn...', '.mmmmmm.', '........', '........'],
+        {'b': '#E6F4F4', 'e': '#5FF2E0', 'w': '#FFFFFF', 'n': '#4E8A82', 'm': '#C8E2E4'})
+    crown = []
+    # five tall points on the front half, shorter ones round the back, each tipped with sea glass
+    for (x, z, h) in [(-3.4, -4.6, 3.4), (-1.6, -4.9, 4.6), (0.0, -5.0, 6.0), (1.6, -4.9, 4.6), (3.4, -4.6, 3.4),
+                      (-4.7, -1.5, 2.8), (4.7, -1.5, 2.8), (-4.7, 2.0, 2.4), (4.7, 2.0, 2.4), (0.0, 4.7, 2.6)]:
+        crown.append(B(x - 0.5, 5.2, z - 0.5, x + 0.5, 5.2 + h, z + 0.5, GOLD_HI))
+        crown.append(B(x - 0.6, 5.2 + h, z - 0.6, x + 0.6, 6.4 + h, z + 0.6, SEA_GLASS, light=12))
+    M['poseidon_face'] = head('poseidon_face', [
+        B(-4, -4, -4, 4, 4, 4, face),
+        # flowing hair down the back
+        B(-4.5, -7.0, 0.5, 4.5, 4.6, 4.8, FOAM_BEARD),
+        B(-4.6, 0.0, -4.0, -4.0, 4.6, 0.5, FOAM_BEARD), B(4.0, 0.0, -4.0, 4.6, 4.6, 0.5, FOAM_BEARD),
+        B(-4.6, 4.0, -4.6, 4.6, 4.8, 4.8, FOAM_BEARD),
+        # the great beard, in two tiers, with a moustache
+        B(-4.2, -9.5, -4.9, 4.2, -2.6, -3.6, FOAM_BEARD),
+        B(-3.0, -12.0, -4.6, 3.0, -9.5, -3.4, FOAM_BEARD),
+        B(-1.2, -13.6, -4.2, 1.2, -12.0, -3.2, FOAM_BEARD),
+        B(-3.6, -2.2, -4.7, -0.4, -1.4, -4.0, FOAM_BEARD), B(0.4, -2.2, -4.7, 3.6, -1.4, -4.0, FOAM_BEARD),
+        # crown band with a sea-glass jewel
+        B(-4.8, 4.2, -4.8, 4.8, 5.4, 4.8, GOLD_HI),
+        B(-1.0, 3.8, -5.3, 1.0, 5.8, -4.8, SEA_GLASS, light=15),
+    ] + crown, seed=91)
+
+    # his trident: a long gold shaft, three barbed prongs, a sea-glass heart; held like a staff
+    disp = {
+        'thirdperson_righthand': {'rotation': [0, 90, 0], 'translation': [0, 6, 0.5], 'scale': [1.0, 1.0, 1.0]},
+        'thirdperson_lefthand': {'rotation': [0, -90, 0], 'translation': [0, 6, 0.5], 'scale': [1.0, 1.0, 1.0]},
+        'firstperson_righthand': {'rotation': [0, 90, 20], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
+        'gui': {'rotation': [0, 0, -45], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.4, 0.4, 0.4]},
+        'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]},
+    }
+    shaft = metal('#7A5410', '#C08A2E', '#F2C14E')
+    M['poseidon_spear'] = BoxModel('poseidon_spear', [
+        Box((7.3, -12.0, 7.3), (8.7, 20.0, 8.7), shaft),
+        Box((7.0, -13.6, 7.0), (9.0, -12.0, 9.0), SEA_GLASS, light=12),
+        Box((7.0, -4.0, 7.0), (9.0, -3.0, 9.0), GOLD_HI), Box((7.0, 4.0, 7.0), (9.0, 5.0, 9.0), GOLD_HI),
+        Box((3.0, 20.0, 7.2), (13.0, 21.6, 8.8), GOLD_HI),                 # cross guard
+        Box((6.4, 19.0, 6.4), (9.6, 22.6, 9.6), SEA_GLASS, light=15),       # heart
+        Box((7.2, 21.6, 7.2), (8.8, 31.0, 8.8), GOLD_HI),                  # middle prong
+        Box((7.5, 31.0, 7.5), (8.5, 32.0, 8.5), SEA_GLASS, light=15),
+        Box((3.0, 21.6, 7.3), (4.4, 28.6, 8.7), GOLD_HI),                  # side prongs
+        Box((11.6, 21.6, 7.3), (13.0, 28.6, 8.7), GOLD_HI),
+        Box((3.2, 28.6, 7.5), (4.2, 30.0, 8.5), SEA_GLASS, light=15),
+        Box((11.8, 28.6, 7.5), (12.8, 30.0, 8.5), SEA_GLASS, light=15),
+        Box((4.4, 25.0, 7.6), (5.4, 26.0, 8.4), GOLD_HI), Box((10.6, 25.0, 7.6), (11.6, 26.0, 8.4), GOLD_HI),  # barbs
+    ], ppu=1, display=disp, tex_size=64, seed=92, gui_light='front')
+
+    # Wrath of the Sea: a gold spectral trident that points toward -z
+    gold_s = noise(['#FFE29A', '#F2C14E', '#FFF3C8'])
+    tip = noise(['#FFFFFF', '#E6FFFF'])
+    M['poseidon_bolt'] = BoxModel('poseidon_bolt', [
+        Box((7.5, 7.5, -2.0), (8.5, 8.5, 18.0), gold_s, light=15),
+        Box((7.3, 7.3, -9.0), (8.7, 8.7, -2.0), gold_s, light=15),
+        Box((7.6, 7.6, -11.0), (8.4, 8.4, -9.0), tip, light=15),
+        Box((4.6, 7.5, -1.0), (11.4, 8.5, 0.2), gold_s, light=15),
+        Box((4.6, 7.5, -7.0), (5.6, 8.5, -1.0), gold_s, light=15),
+        Box((10.4, 7.5, -7.0), (11.4, 8.5, -1.0), gold_s, light=15),
+        Box((4.8, 7.7, -8.4), (5.4, 8.3, -7.0), tip, light=15),
+        Box((10.6, 7.7, -8.4), (11.2, 8.3, -7.0), tip, light=15),
+        Box((7.2, 7.2, 1.0), (8.8, 8.8, 2.4), SEA_GLASS, light=15),
+    ], display=NONE_DISP, seed=93)
+    return M
+

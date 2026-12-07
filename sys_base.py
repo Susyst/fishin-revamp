@@ -83,6 +83,11 @@ def build(dp):
         'execute as @e[tag=ip.vfx] at @s run function ip:vfx/tick',
         # Squall Trident bolts, and trident damage banked on mobs
         'execute as @e[type=minecraft:item_display,tag=ip.qb] at @s run function ip:weapon/squall_tick',
+        # the Altar of Poseidon: an offering thrown at a Conduit
+        'execute if score #t10 ip.var matches 0 as @e[type=minecraft:item] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] at @s run function ip:altar/try',
+        'execute if score #t10 ip.var matches 0 run function ip:altar/tick',
+        'execute as @e[type=minecraft:item_display,tag=ip.pb] at @s run function ip:weapon/pbolt_tick',
+        'execute as @e[type=minecraft:marker,tag=ip.wave] at @s run function ip:weapon/wave_tick',
         'execute as @e[tag=ip.qpend] run function ip:weapon/squall_flush',
         # the Leviathan's body
         'execute as @e[type=minecraft:interaction,tag=ip.lhit] if data entity @s attack run function ip:boss/leviathan/body_hit',
@@ -119,6 +124,7 @@ def build(dp):
         'execute as @e[tag=ip.sc,tag=!ip.boss] at @s run function ip:creature/tick_slow',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick_slow',
         'execute as @e[tag=ip.lpart] run function ip:boss/leviathan/orphan',
+        'execute as @e[type=minecraft:marker,tag=ip.palt] run function ip:boss/poseidon/orphan',
     ])
 
     # ------------------------------------------------------------ player
@@ -153,6 +159,8 @@ def build(dp):
         'execute if score @s ip.bcd matches 1.. run scoreboard players remove @s ip.bcd 1',
         'execute if score @s ip.hcd matches 1.. run scoreboard players remove @s ip.hcd 1',
         'execute if score @s ip.qcd matches 1.. run scoreboard players remove @s ip.qcd 1',
+        'execute if score @s ip.pcd matches 1.. run scoreboard players remove @s ip.pcd 1',
+        'execute if score @s ip.wcd matches 1.. run scoreboard players remove @s ip.wcd 1',
         'execute if score @s ip.lbc matches 1.. run scoreboard players remove @s ip.lbc 1',
         # one-tick impulse tags from last tick
         'tag @s remove ip.imp_dash',

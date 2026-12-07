@@ -717,6 +717,104 @@ def tempest_layers():
     LAYERS[('humanoid_leggings', 'tempest')] = gmap(eq('humanoid_leggings/iron'), TEMPR)
 
 
+POSR = ramp('#06222A', '#0E4A54', '#1E8A8E', '#3FCFC0', '#FFD54A', '#FFF6D0')
+GOLDR = ramp('#3A2404', '#7A5410', '#C08A2E', '#F2C14E', '#FFE29A', '#FFFFFF')
+
+
+def poseidon():
+    # Poseidon's Crest: a gold medallion with a trident struck in it
+    T['poseidon_crest'] = ascii_sprite([
+        '................',
+        '.....oooooo.....',
+        '...ooGGGGGGoo...',
+        '..oGGgAgAgAgGo..',
+        '..oGgaAgAgAgaGo.',
+        '.oGga.AAAAA.agGo',
+        '.oGga...A...agGo',
+        '.oGga...A...agGo',
+        '.oGgag..A..gagGo',
+        '.oGgaaa.A.aaagGo',
+        '..oGga..A..agGo.',
+        '..oGGgaaWaagGGo.',
+        '...ooGGGGGGGoo..',
+        '.....oooooooo...',
+        '................',
+        '................'], {'o': '#3A2404', 'G': '#C08A2E', 'g': '#F2C14E', 'a': '#FFE29A', 'A': '#2FA8A0', 'W': '#9FF5E8'})
+    put(T['poseidon_crest'], [(4, 3), (12, 12)], '#FFFFFF')
+    # Tidal Essence: a held drop of the whole tide, aqua with a gold heart
+    T['tidal_essence'] = sparkle(gmap(vanilla('item/ghast_tear'),
+                                      ramp('#06222A', '#0E5A64', '#1FA8A8', '#5FF2E0', '#C8FFF6', '#FFFFFF')),
+                                 [(3, 2), (12, 12), (13, 4)], '#FFD54A')
+    put(T['tidal_essence'], [(7, 8), (8, 8)], '#FFD54A')
+    # the Trident Offering: a gold trident bound with a Leviathan-scale ribbon
+    off = gmap(vanilla('item/trident'), GOLDR)
+    put(off, [(6, 9), (7, 8), (8, 7), (9, 6)], '#2FA8A0')
+    put(off, [(5, 10), (10, 5)], '#8FF0D6')
+    T['trident_offering'] = sparkle(off, [(14, 1), (2, 13)], '#FFFFFF')
+    # Poseidon's Rod: gold, with an aqua line and a pearl tip
+    stick = hue_mask(10, 50, 0.2)
+    for cast in (False, True):
+        im = gmap(vanilla('item/fishing_rod_cast' if cast else 'item/fishing_rod'), GOLDR, mask=stick)
+        put(im, [(13, 1), (14, 0), (12, 2)], '#5FF2E0')
+        put(im, [(15, 0)], '#FFFFFF')
+        put(im, [(4, 11), (5, 10)], '#2FA8A0')
+        T['poseidon_rod' + ('_cast' if cast else '')] = im
+    # armour: iron shapes, deep sea-teal that turns to gold where the light hits
+    for p in ('helmet', 'chestplate', 'leggings', 'boots'):
+        T[f'poseidon_{p}'] = gmap(vanilla(f'item/iron_{p}'), POSR)
+    put(T['poseidon_helmet'], [(5, 7), (10, 7)], '#5FF2E0')
+    put(T['poseidon_chestplate'], [(7, 5), (8, 5), (7, 6), (8, 6)], '#5FF2E0')
+    # the Crown of Poseidon: five gold points with sea-glass gems
+    T['crown_of_poseidon'] = ascii_sprite([
+        '................',
+        '................',
+        '..W....W....W...',
+        '..g...gWg...g...',
+        '.gGg..gGg..gGg..',
+        '.gGg.gGGGg.gGg..',
+        '.gGGgGGGGGgGGg..',
+        '.gGGGGAGAGGGGg..',
+        '.oGGAGGWGGAGGo..',
+        '.oGGGGGGGGGGGo..',
+        '.oaaaaaaaaaaao..',
+        '.oooooooooooooo.',
+        '................',
+        '................',
+        '................',
+        '................'], {'o': '#3A2404', 'G': '#C08A2E', 'g': '#F2C14E', 'a': '#FFE29A', 'A': '#2FA8A0', 'W': '#9FF5E8'},
+        outline='#1A1004')
+    # Trident of Poseidon: bright gold with a sea-glass core
+    tr = gmap(vanilla('item/trident'), GOLDR)
+    put(tr, [(7, 8), (8, 7)], '#5FF2E0')
+    put(tr, [(13, 1), (14, 2), (11, 1), (12, 0)], '#FFFFFF')
+    T['poseidon_trident'] = tr
+
+
+def poseidon_layers():
+    from PIL import Image as _I
+
+    def eq(path):
+        return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
+    LAYERS[('humanoid', 'poseidon')] = gmap(eq('humanoid/iron'), POSR)
+    LAYERS[('humanoid_leggings', 'poseidon')] = gmap(eq('humanoid_leggings/iron'), POSR)
+    # the Crown, worn: a gold band round the top of the head with five points and gems
+    im = _I.new('RGBA', (64, 32), (0, 0, 0, 0))
+    px = im.load()
+    gold, gold_l, gold_d, gem = C('#F2C14E'), C('#FFE29A'), C('#9A6A12'), C('#5FF2E0')
+    # outer (hat) layer faces: right 32..40, front 40..48, left 48..56, back 56..64, rows 8..16
+    for f0 in (32, 40, 48, 56):
+        for x in range(f0, f0 + 8):
+            px[x, 11] = gold_d
+            px[x, 10] = gold
+            if (x - f0) % 3 == 1:
+                px[x, 9] = gold
+                px[x, 8] = gold_l
+    for x in (41, 44, 47):
+        px[x, 10] = gem
+    px[44, 8], px[44, 9] = C('#FFFFFF'), gold_l
+    LAYERS[('humanoid', 'poseidon_crown')] = im
+
+
 def build():
     recolours()
     rods()
@@ -730,6 +828,8 @@ def build():
     abyss_layers()
     tempest()
     tempest_layers()
+    poseidon()
+    poseidon_layers()
     return T
 
 

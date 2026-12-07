@@ -148,13 +148,23 @@ Item('leviathan_fang', 'minecraft:infested_cobblestone', 'Leviathan Fang', 'lege
 Item('trident_shard', 'minecraft:infested_stone', 'Trident Shard', 'legendary', 'BOSS DROP',
      desc=['A piece of a god\'s trident, lost', 'in the Leviathan\'s belly. Crafts', 'the Squall Trident.'], glint=True)
 
+# Poseidon (endgame)
+Item('poseidon_crest', 'minecraft:infested_mossy_stone_bricks', "Poseidon's Crest", 'mythic', 'BOSS DROP',
+     desc=['The seal of the sea god, struck', 'in sunken gold. Only Poseidon', 'drops it. Crafts his gear.'], glint=True)
+Item('tidal_essence', 'minecraft:infested_chiseled_stone_bricks', 'Tidal Essence', 'mythic', 'BOSS DROP',
+     desc=['The whole tide, held still in a', 'drop. Only Poseidon drops it.', 'Crafts his gear.'], glint=False)
+Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', stack=1,
+     desc=['Throw it into the Conduit of a', 'finished Altar of Poseidon to', 'call him up. The Almanac shows', 'how to build the altar.'],
+     glint=True)
+
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
                   'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice',
-                  'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard']
+                  'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard', 'poseidon_crest', 'tidal_essence']
 # ingredient bases that are blocks a player could place
 PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void',
                    'storm_core': 'minecraft:barrier', 'leviathan_scale': 'minecraft:light',
-                   'leviathan_fang': 'minecraft:infested_cobblestone', 'trident_shard': 'minecraft:infested_stone'}
+                   'leviathan_fang': 'minecraft:infested_cobblestone', 'trident_shard': 'minecraft:infested_stone',
+                   'poseidon_crest': 'minecraft:infested_mossy_stone_bricks', 'tidal_essence': 'minecraft:infested_chiseled_stone_bricks'}
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -244,6 +254,13 @@ Item('stormcaller_rod', 'minecraft:fishing_rod', 'Stormcaller Rod', 'legendary',
                  line(('Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 4}}, **HIDE_GEAR))
 
+Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHING ROD', stack=1, model='rod',
+     stats={'scc': 25, 'tg': 40, 'sz': 40}, data={'rod': '5'},
+     desc=['The sea god\'s own line. The', 'fastest bites there are, and', 'Full Tide gives you Strength II', 'for 10 seconds.'],
+     extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
+                 line(('Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+     comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
+
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
     comps = {
@@ -315,7 +332,7 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
     top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')), line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow'))]
     Item(id, 'minecraft:carrot_on_a_stick', name, 'mythic', 'SWORD' if 'blink' in data.values() else 'TRIDENT',
          stack=1, model=model, data=dict({'ew': data['ew']}), desc=desc, lore_stats_extra=top,
-         ability=[abil], comps=comps)
+         ability=abil if isinstance(abil[0], list) else [abil], comps=comps)
 
 
 endgame_weapon('undertow', 'Undertow', 13, 1.6,
@@ -326,6 +343,10 @@ endgame_weapon('undertow', 'Undertow', 13, 1.6,
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
                ability('Squall Volley', 'RIGHT CLICK', 'Throws a spectral trident that', 'curves into the nearest mob ahead', 'for 7 damage. Hold right click to', 'throw 5 a second. Bosses only', 'take a third.'),
                {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])
+endgame_weapon('poseidon_trident', 'Trident of Poseidon', 16, 1.4,
+               [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 14 damage, and', '8 to everything within 3 blocks.', '1 second cooldown.'),
+                ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 20, knocks', 'them back and Drenches them.', '30 second cooldown.', 'Bosses take a third of both.')],
+               {'ew': 'poseidon'}, ['Poseidon\'s own trident, mended', 'with his Crest.'])
 
 # =============================================================== armor
 ARMOR_SLOTS = [('helmet', 'head', 'Helmet', 'HELMET'), ('chestplate', 'chest', 'Chestplate', 'CHESTPLATE'),
@@ -381,6 +402,26 @@ armor_set('tempest', 'Tempest', 'legendary', [3, 8, 6, 3], 3,
           {'scc': [8, 8, 8, 8], 'sw': [10, 14, 12, 9], 'ss': [9, 12, 11, 8]},
           bonus('Eye of the Storm', 'Lightning from Tempest creatures', 'and the Leviathan cannot hurt you.', 'Sea creatures you fish up are', 'struck for 15% of their health.'),
           ['Leviathan scales riveted with', 'storm-core wire.'], health=[0, 2, 2, 2])
+
+armor_set('poseidon', 'Poseidon', 'mythic', [4, 9, 7, 4], 4,
+          {'scc': [10, 10, 10, 10], 'sw': [12, 16, 14, 10], 'ss': [11, 14, 13, 10]},
+          bonus('Tidebound', 'In water or rain: Strength I,', 'Regeneration I and Dolphin\'s Grace.', 'Your Tide never goes back out', 'when a catch gets away.', 'The Crown of Poseidon counts as', 'the helmet.'),
+          ['Scales of the sea god\'s own', 'guard, sealed with his Crest.'], health=[2, 2, 2, 2])
+
+Item('crown_of_poseidon', BASES['helmet'], 'Crown of Poseidon', 'mythic', 'HELMET', stack=1,
+     stats={'scc': 12, 'sw': 14, 'ss': 13}, data={'set': 'poseidon', 'piece': 'helmet'},
+     lore_stats_extra=[line(('Armor: ', 'gray'), ('+4', 'green')), line(('Toughness: ', 'gray'), ('+4', 'green')),
+                       line(('Health: ', 'gray'), ('+4', 'red'))],
+     desc=['A rare drop from Poseidon.'],
+     ability=[ability('Lord of the Deep', 'WORN', 'Conduit Power everywhere.', 'Counts as a Poseidon Helmet', 'for the Tidebound set bonus.')],
+     comps=dict({'minecraft:unbreakable': {},
+                 'minecraft:attribute_modifiers': [
+                     attr('armor', 4.0, 'add_value', 'head', 'crown_armor'),
+                     attr('armor_toughness', 4.0, 'add_value', 'head', 'crown_toughness'),
+                     attr('max_health', 4.0, 'add_value', 'head', 'crown_health')],
+                 'minecraft:equippable': {'slot': 'head', 'asset_id': f'{NS}:poseidon_crown',
+                                          'equip_sound': 'minecraft:item.armor.equip_gold'},
+                 'minecraft:enchantable': {'value': 15}}, **HIDE_GEAR), model='armor')
 
 Item('tidewalker_boots', 'minecraft:leather_boots', 'Tidewalker Boots', 'legendary', 'BOOTS', stack=1,
      stats={'sw': 4}, data={'set': 'tidewalker'},

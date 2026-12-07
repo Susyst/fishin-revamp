@@ -35,7 +35,7 @@ def stats(dp):
     # armor in armor slots only
     for iid, it in ITEMS.items():
         if 'set' in it.data and it.stats:
-            piece = iid.split('_')[-1]
+            piece = it.data.get('piece', iid.split('_')[-1])
             slot = ARMOR_SLOT.get(piece, 'armor.feet')
             dp.fn(f'stats/add/{iid}', add_stats(it.stats))
             body.append(f'execute if items entity @s {slot} {sel(iid)} run function ip:stats/add/{iid}')
@@ -52,6 +52,10 @@ def stats(dp):
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"3"}}] run function ip:stats/add/abyssal_rod',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"4"}}] run function ip:stats/add/stormcaller_rod',
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run function ip:stats/add/stormcaller_rod',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"5"}}] run function ip:stats/add/poseidon_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"5"}}] run function ip:stats/add/poseidon_rod',
+        # the Crown of Poseidon: Conduit Power everywhere
+        'execute if items entity @s armor.head *[minecraft:custom_data~{ip:{id:"crown_of_poseidon"}}] run effect give @s minecraft:conduit_power 15 0 true',
         # the Stormcaller doubles its Sea Creature Chance while a Storm Conch rules the sea
         'execute if score @s ip.rodt matches 4 if score #conch ip.var matches 3 run scoreboard players add @s ip.scc 20',
         # rod enchantments (on any fishing rod in the main hand)
@@ -98,10 +102,15 @@ def stats(dp):
 
     # set bonuses
     sets = []
-    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None), ('tempest', None)]:
+    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None), ('tempest', None), ('poseidon', None)]:
         cond = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel(setid + "_" + p)}' for p in ARMOR_SLOT)
         sets += [f'scoreboard players set #full ip.t 0',
-                 f'execute {cond} run scoreboard players set #full ip.t 1',
+                 f'execute {cond} run scoreboard players set #full ip.t 1']
+        if setid == 'poseidon':
+            # the Crown counts as the helmet
+            cond2 = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel("crown_of_poseidon" if p == "helmet" else setid + "_" + p)}' for p in ARMOR_SLOT)
+            sets.append(f'execute {cond2} run scoreboard players set #full ip.t 1')
+        sets += [
                  f'execute if score #full ip.t matches 1 run function ip:stats/set_{setid}_on',
                  f'execute if score #full ip.t matches 0 if entity @s[tag=ip.set_{setid}] run function ip:stats/set_{setid}_off']
     dp.fn('stats/sets', sets)
@@ -129,6 +138,21 @@ def stats(dp):
     dp.fn('stats/set_abyssal_off', ['tag @s remove ip.set_abyssal'])
     dp.fn('stats/set_tempest_on', ['tag @s add ip.set_tempest'])
     dp.fn('stats/set_tempest_off', ['tag @s remove ip.set_tempest'])
+    # Tidebound: strength, regeneration and dolphin's grace in water or rain
+    dp.fn('stats/set_poseidon_on', [
+        'tag @s add ip.set_poseidon',
+        'execute unless predicate ip:in_water unless predicate ip:in_rain run return 0',
+        'effect give @s minecraft:strength 3 0 true',
+        # only when it has run out, so its heal timer is never reset
+        'execute unless predicate ip:has_regen run effect give @s minecraft:regeneration 5 0 true',
+        'effect give @s minecraft:dolphins_grace 3 0 true',
+    ])
+    dp.fn('stats/set_poseidon_off', ['tag @s remove ip.set_poseidon'])
+    dp.predicate('has_regen', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                               'predicate': {'minecraft:effects': {'minecraft:regeneration': {}}}})
+    dp.predicate('in_rain', {'type': 'minecraft:all_of', 'terms': [
+        {'type': 'minecraft:weather_check', 'raining': True},
+        {'type': 'minecraft:location_check', 'predicate': {'can_see_sky': True}}]})
 
     # Sea Slayer: more melee damage while a sea creature or fishing boss is close
     dp.fn('stats/slayer', [
@@ -657,6 +681,7 @@ def deaths(dp):
         'execute if entity @s[tag=ip.set_reef] run function ip:stats/set_reef_off',
         'execute if entity @s[tag=ip.set_abyssal] run function ip:stats/set_abyssal_off',
         'execute if entity @s[tag=ip.set_tempest] run function ip:stats/set_tempest_off',
+        'execute if entity @s[tag=ip.set_poseidon] run function ip:stats/set_poseidon_off',
         # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',

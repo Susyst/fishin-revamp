@@ -35,6 +35,7 @@ def hook(dp):
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"2"}}}}] run scoreboard players set #rt ip.t 2',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"3"}}}}] run scoreboard players set #rt ip.t 3',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"4"}}}}] run scoreboard players set #rt ip.t 4',
+            f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"5"}}}}] run scoreboard players set #rt ip.t 5',
         ])
     dp.fn('fish/hook_tick', [
         'function ip:fish/bite_watch',
@@ -275,7 +276,7 @@ def tide(dp):
         'scoreboard players set #g ip.t 25',
         'execute if score #hrod ip.t matches 2 run scoreboard players set #g ip.t 18',
         'execute if score #hrod ip.t matches 3 run scoreboard players set #g ip.t 14',
-        'execute if score #hrod ip.t matches 4 run scoreboard players set #g ip.t 12',
+        'execute if score #hrod ip.t matches 4.. run scoreboard players set #g ip.t 12',
         'function ip:tide/apply_gain',
     ])
     dp.fn('tide/apply_gain', [
@@ -304,6 +305,8 @@ def tide(dp):
         'function ip:vfx/shock/brine',
         'playsound minecraft:block.conduit.activate player @s ~ ~ ~ 1 0.8',
         'playsound minecraft:ambient.underwater.loop.additions.ultra_rare player @s ~ ~ ~ 1 1',
+        # Poseidon's Rod: Strength II for 10 seconds
+        'execute if score @s ip.rodt matches 5 run effect give @s minecraft:strength 10 1',
     ])
     # kill rewards
     from sys_creatures import KILL_TIERS
@@ -404,6 +407,8 @@ def hud(dp):
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"3"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"4"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run return run function ip:hud/tide',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"5"}}] run return run function ip:hud/tide',
+        'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"5"}}] run return run function ip:hud/tide',
         'execute if score @s ip.hud matches 1.. run function ip:hud/tide',
     ])
     dp.fn('hud/tide', [
@@ -634,7 +639,8 @@ def struggle(dp):
         'execute if score #won ip.t matches 0 unless score #kind ip.t matches 3 run function ip:struggle/escaped',
     ])
     dp.fn('struggle/escaped', [
-        'execute as @a[tag=ip.me] run scoreboard players remove @s ip.tide 50',
+        # Tidebound (the Poseidon set): the Tide never goes back out
+        'execute as @a[tag=ip.me,tag=!ip.set_poseidon] run scoreboard players remove @s ip.tide 50',
         'execute as @a[tag=ip.me] if score @s ip.tide matches ..-1 run scoreboard players set @s ip.tide 0',
         'particle minecraft:splash ~ ~0.3 ~ 0.6 0.2 0.6 0.1 40 force @a[distance=..48]',
         'particle minecraft:poof ~ ~0.4 ~ 0.4 0.2 0.4 0.03 12 force @a[distance=..48]',

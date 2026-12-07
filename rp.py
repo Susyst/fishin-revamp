@@ -14,10 +14,10 @@ import props  # noqa: E402
 from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
 FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'}
-HANDHELD = {'undertow', 'squall_trident'}
-RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod'}
+HANDHELD = {'undertow', 'squall_trident', 'poseidon_trident'}
+RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod', 'poseidon_rod'}
 CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
-ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest']
+ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest', 'poseidon', 'poseidon_crown']
 
 
 class RP:
@@ -264,6 +264,25 @@ def boss_bars(rp):
     rp.png(base + 'yellow_background.png', bar(storm_bg))
     rp.png(base + 'yellow_progress.png', bar(storm_fg))
 
+    # white: Poseidon (sea-glass and gold)
+    def divine_bg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#04161A'
+        return '#0A2A30' if (x * 3 + y * 7) % 19 else '#123A40'
+
+    def divine_fg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#04161A'
+        if (x * 7 + y * 5) % 29 == 0:
+            return '#FFFFFF'
+        if y == 1:
+            return '#FFE29A' if math.sin(x * 0.27) > 0.4 else '#C8FFF6'
+        if y == 2:
+            return '#5FF2E0'
+        return '#1E8A8E'
+    rp.png(base + 'white_background.png', bar(divine_bg))
+    rp.png(base + 'white_progress.png', bar(divine_fg))
+
 
 # ====================================================================== warning quads
 def warn_models(rp):
@@ -358,6 +377,7 @@ def box_models(rp):
     allm.update(props.creature_bodies())
     allm.update(props.siren_props())
     allm.update(props.tempest_props())
+    allm.update(props.poseidon_props())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
         tex = f'ip:item/{sub}/{name}'

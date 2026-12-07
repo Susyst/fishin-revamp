@@ -162,6 +162,7 @@ class Shots:
         self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]',
                  'kill @e[tag=ip.boss_part]', 'kill @e[type=minecraft:slime]')
         self.leviathan()
+        self.poseidon()
         self.key('F1')
 
     def leviathan(self):
@@ -199,6 +200,56 @@ class Shots:
         self.cmd(f'gamemode spectator {NAME}', f'effect clear {NAME} minecraft:resistance')
         self.key('F1')
         self.cmd(f'execute as {head} run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.lpart]')
+
+    def poseidon(self):
+        ax, ay, az = 36, -59, -4       # the Conduit
+        boss = '@e[tag=ip.b_poseidon,limit=1]'
+        self.cmd(f'fill {ax - 2} {ay - 2} {az - 2} {ax + 2} {ay - 2} {az + 2} minecraft:dark_prismarine',
+                 f'setblock {ax} {ay - 1} {az} minecraft:prismarine',
+                 f'setblock {ax} {ay} {az} minecraft:conduit[waterlogged=true]',
+                 *[f'fill {ax + x} {ay - 1} {az + z} {ax + x} {ay + 1} {az + z} minecraft:sea_lantern' for x in (-2, 2) for z in (-2, 2)],
+                 'scoreboard players set #altar_cd ip.var 0')
+        self.cam(ax + 0.5, ay + 3, az - 10, 0, 14)
+        self.snap('poseidon_altar', wait=1.5)
+        self.cmd(f'loot spawn {ax + 0.5} {ay + 1.5} {az + 0.5} loot ip:items/trident_offering')
+        self.snap('poseidon_rise', wait=1.0)
+        self.snap('poseidon_rise_2', wait=1.2)
+        self.snap('poseidon', wait=2.5)
+        self.cmd('tick freeze')
+        time.sleep(0.5)
+        for name, rel in (('front', '^ ^4.5 ^6'), ('side', '^6 ^3.5 ^1'), ('back', '^-2 ^5 ^-7'), ('below', '^1 ^0.5 ^5')):
+            self.cmd(f'execute at {boss} rotated as {boss} run tp {NAME} {rel} facing entity {boss} eyes')
+            self.snap(f'poseidon_{name}', wait=1.5)
+        self.cmd('tick unfreeze')
+        time.sleep(0.5)
+        # his attacks, watched from in front of the altar (survival, unhurtable)
+        self.key('F1')
+        self.cmd(f'gamemode survival {NAME}', f'effect give {NAME} minecraft:resistance infinite 4 true',
+                 f'attribute {NAME} minecraft:knockback_resistance base set 1')
+        spot = f'tp {NAME} {ax + 0.5} {ay - 1} {az - 9} 0 -8'
+        for k, atk in ((1, 'volley'), (2, 'ring'), (3, 'rain'), (4, 'call')):
+            self.cmd(spot, f'scoreboard players set {boss} ip.cd3 0', f'scoreboard players set {boss} ip.cd2 {k}')
+            self.snap(f'poseidon_{atk}', wait=1.2)
+            self.cmd(spot)
+            self.snap(f'poseidon_{atk}_2', wait=1.3)
+            time.sleep(2.0)
+        self.cmd('kill @e[tag=ip.minion]', f'tag {boss} remove ip.guard', f'execute as {boss} run data merge entity @s {{Health:900f}}')
+        self.cmd(spot)
+        self.snap('poseidon_wrath_phase', wait=1.5)
+        for k, atk in ((5, 'wrath'), (6, 'whirl')):
+            self.cmd(spot, f'scoreboard players set {boss} ip.cd3 0', f'scoreboard players set {boss} ip.cd2 {k}')
+            self.snap(f'poseidon_{atk}', wait=1.0)
+            self.cmd(spot)
+            self.snap(f'poseidon_{atk}_2', wait=1.4)
+            time.sleep(2.5)
+        self.cmd(f'attribute {NAME} minecraft:knockback_resistance base set 0')
+        self.cmd(f'gamemode spectator {NAME}', f'effect clear {NAME} minecraft:resistance')
+        self.key('F1')
+        self.cmd(f'execute as {boss} run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.minion]',
+                 'kill @e[type=minecraft:marker,tag=ip.palt]',
+                 f'fill {ax - 3} {ay - 1} {az - 3} {ax + 3} {ay + 4} {az + 3} minecraft:air',
+                 f'fill {ax - 3} {ay - 2} {az - 3} {ax + 3} {ay - 2} {az + 3} minecraft:smooth_stone',
+                 'kill @e[type=minecraft:item]', 'weather clear')
 
     def vfx(self):
         # the effects library, frozen mid-air: bursts, a shockwave, a helix, a label, a pillar, then lashes
@@ -285,15 +336,15 @@ class Shots:
         self.snap('items_3', wait=2)
         self.key('Escape')
         self.cmd(f'clear {NAME}')
-        # tier 4 in hand, first person
-        for iid in ('stormcaller_rod', 'stormlash', 'undertow', 'squall_trident'):
+        # endgame in hand, first person
+        for iid in ('stormcaller_rod', 'stormlash', 'undertow', 'squall_trident', 'poseidon_rod', 'poseidon_trident'):
             self.cmd(f'loot replace entity {NAME} weapon.mainhand loot ip:items/{iid}', f'tp {NAME} 10 -60 4 0 10')
             self.snap(f'held_{iid}', wait=1.2)
         self.cmd(f'clear {NAME}')
 
     def armour(self):
         self.cmd('kill @e[type=minecraft:armor_stand]')
-        for i, st in enumerate(('shoreline', 'reef', 'abyssal', 'tempest')):
+        for i, st in enumerate(('shoreline', 'reef', 'abyssal', 'tempest', 'poseidon')):
             x = 6 + i * 2
             # summon centres whole coordinates on the block, so the stand stands at x.5 z.5
             self.cmd(f'summon minecraft:armor_stand {x}.5 -60 6.5 {{Tags:["shot","shot{i}"],Rotation:[180f,0f],ShowArms:1b}}')
@@ -301,8 +352,12 @@ class Shots:
                 self.cmd(f'loot replace entity @e[type=minecraft:armor_stand,tag=shot{i},limit=1] {slot} loot ip:items/{st}_{part}')
         self.cmd(f'gamemode spectator {NAME}')
         self.key('F1')
-        self.cam(9.5, -58.6, 1.8, 0, 15)
+        self.cam(10.5, -58.6, 1.2, 0, 15)
         self.snap('armour_sets', wait=3)
+        # the Crown of Poseidon in place of the helmet
+        self.cmd('loot replace entity @e[type=minecraft:armor_stand,tag=shot4,limit=1] armor.head loot ip:items/crown_of_poseidon')
+        self.cam(14.5, -58.4, 3.6, 0, 12)
+        self.snap('armour_poseidon_crown', wait=2)
         self.key('F1')
         self.cmd('kill @e[type=minecraft:armor_stand]')
 

@@ -10,6 +10,7 @@ from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
 from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
 import sys_leviathan
+import sys_poseidon
 
 OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy', 'ip.spin': 'dummy'})
 SLOTS = 8
@@ -37,6 +38,8 @@ BOSSES = {
                         phases=['Song of the Deep', 'Chorus of the Abyss'], phase2=50),
     'leviathan': dict(name='The Leviathan', title='Serpent of the Endless Storm', hp=1000, color='yellow',
                       phases=['The Deep Coil', 'Eye of the Storm'], phase2=50),
+    'poseidon': dict(name='Poseidon', title='Lord of the Seven Seas', hp=3000, color='white',
+                     phases=['Lord of the Sea', 'Call of the Deep', 'Wrath'], phase2=66),
 }
 
 
@@ -71,6 +74,7 @@ def build(dp):
     matriarch(dp)
     siren_queen(dp)
     sys_leviathan.build(dp)
+    sys_poseidon.build(dp)
     loot(dp)
 
 
@@ -139,7 +143,7 @@ def common(dp):
     ])
     names = ['execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot']
     for bid, b in BOSSES.items():
-        for ph in range(2):
+        for ph in range(len(b['phases'])):
             names.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.phase matches {ph} run data modify storage ip:tmp bb.name set value {js(bar_name(bid, ph))}')
     names.append('execute if score @s ip.bslot matches 1.. run function ip:boss/bar_name_m with storage ip:tmp bb')
     dp.fn('boss/bar_name', names)
@@ -181,10 +185,12 @@ def common(dp):
         'execute if entity @s[tag=ip.b_matriarch] run return run function ip:boss/matriarch/tick',
         'execute if entity @s[tag=ip.b_siren_queen] run return run function ip:boss/siren_queen/tick',
         'execute if entity @s[tag=ip.b_leviathan] run return run function ip:boss/leviathan/tick',
+        'execute if entity @s[tag=ip.b_poseidon] run return run function ip:boss/poseidon/tick',
     ])
     dp.fn('boss/intro', [
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/intro_tick',
+        'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/intro_tick',
         'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
         'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
         'execute if score @s ip.age matches 32 run function ip:vfx/boss_charge',
@@ -208,12 +214,14 @@ def common(dp):
         # the Siren Queen floats: she moves by her own tick, never by mob AI
         'execute if entity @s[tag=ip.b_siren_queen] run data modify entity @s NoAI set value 1b',
         'execute if entity @s[tag=ip.b_leviathan] run data modify entity @s NoAI set value 1b',
+        'execute if entity @s[tag=ip.b_poseidon] run data modify entity @s NoAI set value 1b',
         'tag @a[tag=ip.me] remove ip.me',
     ])
     # Opening: damage taken while tagged ip.open is doubled
     dp.fn('boss/hp_track', [
         'execute store result score #h ip.t run data get entity @s Health 10',
         'execute if entity @s[tag=ip.open] if score #h ip.t < @s ip.hp run function ip:boss/double_dmg',
+        'execute if entity @s[tag=ip.guard] if score #h ip.t < @s ip.hp run function ip:boss/poseidon/guard_dmg',
         'scoreboard players operation @s ip.hp = #h ip.t',
         'execute if score @s ip.phase matches 0 run function ip:boss/phase_check',
     ])
@@ -270,6 +278,7 @@ def common(dp):
         'execute if entity @s[tag=ip.b_matriarch] run particle minecraft:dust{color:[1.0,0.45,0.55],scale:2.0} ~ ~1.5 ~ 1 1 1 0 8 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_siren_queen] run particle minecraft:note ~ ~2.5 ~ 0.8 0.5 0.8 1 2 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/dying_tick',
+        'execute if entity @s[tag=ip.b_poseidon] run particle minecraft:splash ~ ~3 ~ 1.5 2 1.5 0.3 30 force @a[distance=..48]',
         'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run function ip:vfx/boss_burst',
@@ -286,6 +295,7 @@ def common(dp):
     for bid in BOSSES:
         finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
     finish += ['execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
+               'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
                'execute on passengers run kill @s', 'function ip:creature/silent_kill']
     dp.fn('boss/finish', finish)
     for bid, b in BOSSES.items():
@@ -320,6 +330,7 @@ def common(dp):
         # give the angler their Full Tide back
         'execute as @a if score @s ip.pid = #o ip.t run function ip:boss/refund',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
+        'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
         'execute on passengers run kill @s',
         'function ip:creature/silent_kill',
     ])
@@ -989,6 +1000,7 @@ def loot(dp):
         return p
     calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
     sys_leviathan.loot(dp, chest_pool, item, book, calling)
+    sys_poseidon.loot(dp, chest_pool, item, book, calling)
     dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': [
         chest_pool([item('brine_hook', (2, 4))]),
         chest_pool([item('ench_cod', (2, 4))]),

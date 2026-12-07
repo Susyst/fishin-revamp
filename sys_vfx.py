@@ -37,11 +37,13 @@ PAL = {
     'rare': dict(core=0xF0F4FF, main=0x6A8CFF, deep=0x2A3AB8, acc=0x8FF2F5),
     'epic': dict(core=0xFAEBFF, main=0xC46BFF, deep=0x6A1F9E, acc=0xFF8FE0),
     'legendary': dict(core=0xFFFBE0, main=0xFFB52E, deep=0xB8600B, acc=0xFFFFFF),
+    # Poseidon: sea-glass aqua with gold
+    'divine': dict(core=0xFFFFFF, main=0x5FF2E0, deep=0x1A6B8A, acc=0xFFD54A),
 }
 PAL_ID = {name: i + 1 for i, name in enumerate(PAL)}
 TIER_PAL = {'t1': 'shore', 't1s': 'shore', 't2': 'reef', 't3': 'abyss', 't4': 'tempest',
             'rare': 'epic', 'minion': 'blood'}
-BOSS_PAL = {'brinebeard': 'gold', 'matriarch': 'reef', 'siren_queen': 'abyss', 'leviathan': 'tempest'}
+BOSS_PAL = {'brinebeard': 'gold', 'matriarch': 'reef', 'siren_queen': 'abyss', 'leviathan': 'tempest', 'poseidon': 'divine'}
 
 LABELS = {}          # key -> text component (filled by other modules through label())
 

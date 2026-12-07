@@ -209,7 +209,9 @@ class Tests:
         self.check('undertow: no second blink during cooldown', px2 == px, f'{px} -> {px2}')
         # walls stop the blink: it never puts you inside a block
         self.reset(x=x0)
-        self.cmd(f'fill {x0 + 3} {Y} {Z - 1} {x0 + 3} {Y + 2} {Z + 1} minecraft:stone', 'scoreboard players set Angler ip.bcd 0')
+        # block positions must be whole numbers, or fill fails and there is no wall
+        wx, wz = int(x0 + 3), int(Z)
+        self.cmd(f'fill {wx} {Y} {wz - 1} {wx} {Y + 2} {wz + 1} minecraft:stone', 'scoreboard players set Angler ip.bcd 0')
         self.give('undertow')
         self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
         self.wait(4)
@@ -217,7 +219,7 @@ class Tests:
         self.wait(4)
         px = self.s.count('data get entity Angler Pos[0] 10')
         self.check('undertow: stops in front of a wall', px is not None and (x0 + 1) * 10 <= px < (x0 + 3) * 10, f'x x10 = {px}')
-        self.cmd(f'fill {x0 + 3} {Y} {Z - 1} {x0 + 3} {Y + 2} {Z + 1} minecraft:air')
+        self.cmd(f'fill {wx} {Y} {wz - 1} {wx} {Y + 2} {wz + 1} minecraft:air')
         # ---- Squall Trident: hold right click
         self.reset(x=x0)
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300))
@@ -232,6 +234,34 @@ class Tests:
         self.check('squall trident: holding right click fires a stream of bolts that hit', hp is not None and hp <= 3000 - 280,
                    f'health x10 3000 -> {hp}')
         self.check('squall trident: no bolts left flying', not self.q('if entity @e[type=minecraft:item_display,tag=ip.qb]'))
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
+        # ---- Trident of Poseidon: three lightning tridents, then the Tidal Wave on sneak + right click
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 8, 500),
+                 'scoreboard players set Angler ip.pcd 0', 'scoreboard players set Angler ip.wcd 0')
+        self.give('poseidon_trident')
+        self.cmd(f'player Angler look at {x0 + 8} {Y + 1} {Z}')
+        self.wait(4)
+        self.cmd('player Angler use once')
+        self.wait(2)
+        self.check('trident of poseidon: throw goes on cooldown', (self.score('Angler', 'ip.pcd') or 0) > 0)
+        self.wait(25)
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('trident of poseidon: lightning hits for at least 14', hp is not None and hp <= 5000 - 140, f'health x10 5000 -> {hp}')
+        self.check('trident of poseidon: no tridents left flying', not self.q('if entity @e[type=minecraft:item_display,tag=ip.pb]'))
+        hx = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Pos[0] 10')
+        self.cmd('tag Angler add pt.sneak')
+        self.wait(2)
+        self.cmd('player Angler use once')
+        self.wait(3)
+        self.cmd('tag Angler remove pt.sneak')
+        self.wait(20)
+        hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        hx2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Pos[0] 10')
+        self.check('tidal wave: hits for 20', hp is not None and hp2 is not None and hp - hp2 >= 200, f'health x10 {hp} -> {hp2}')
+        self.check('tidal wave: knocks mobs back', hx is not None and hx2 is not None and hx2 > hx, f'x x10 {hx} -> {hx2}')
+        self.check('tidal wave: goes on a 30 second cooldown', (self.score('Angler', 'ip.wcd') or 0) > 300)
+        self.check('tidal wave: the wave ends', not self.q('if entity @e[type=minecraft:marker,tag=ip.wave]'))
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
 
     def t_riptide(self):
@@ -499,6 +529,19 @@ class Tests:
                     b = self.s.count(f'data get entity @e[tag=ip.boss,tag=ip.b_{bid},limit=1] Pos[{i}] 10')
                     where.append(None if a is None or b is None else round((b - a) / 10, 1))
                 print(f'[PT] info {bid} health {bhp}, phase {ph}, boss offset from bot {where}, t={int(time.time() - start)}s', flush=True)
+                bq = f'@e[tag=ip.boss,tag=ip.b_{bid},limit=1]'
+                diag = {k: self.s.count(c) for k, c in (
+                    ('bot x10', 'data get entity Angler Pos[0] 10'), ('bot y10', 'data get entity Angler Pos[1] 10'),
+                    ('bot yaw', 'data get entity Angler Rotation[0]'), ('bot pitch', 'data get entity Angler Rotation[1]'),
+                    ('bot on ground', 'data get entity Angler OnGround'),
+                    ('sea things within 8', 'execute if entity @e[tag=ip.sea,distance=..8]'),
+                    ('boss is nearest sea thing', f'execute as Angler at @s if entity @e[tag=ip.sea,sort=nearest,limit=1,tag=ip.b_{bid}]'),
+                    ('boss NoAI', f'data get entity {bq} NoAI'), ('boss Invulnerable', f'data get entity {bq} Invulnerable'),
+                    ('boss HurtTime', f'data get entity {bq} HurtTime'), ('boss cd2', f'scoreboard players get {bq} ip.cd2'),
+                    ('boss cd3', f'scoreboard players get {bq} ip.cd3'), ('boss intro', f'execute if entity @e[tag=ip.b_{bid},tag=ip.intro]'),
+                    ('lash cooldown', 'scoreboard players get Angler ip.lcd'),
+                    ('holds weapon', 'execute if items entity Angler weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}]'))}
+                print(f'[PT] info {bid} diag {diag}', flush=True)
             if not self.q('if entity @a[name=Angler]'):
                 print('[PT] info the bot died in the boss fight, respawning it', flush=True)
                 self.spawn_bot('Angler', DOCK_X, Z)

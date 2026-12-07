@@ -45,7 +45,8 @@ MAIN_BUTTONS = [
     ('The Struggle', 'struggle', 'aqua'), ('Conches', 'conches', 'aqua'),
     ('Shoreline Gear', 'gear1', 'green'), ('Reef Gear', 'gear2', 'blue'),
     ('Abyss Gear', 'gear3', 'dark_purple'), ('Tempest Gear', 'gear4', 'gold'),
-    ('Endgame Weapons', 'endgame', 'light_purple'), ('Rod Weapons & Movement', 'weapons', 'red'),
+    ('Endgame Weapons', 'endgame', 'light_purple'), ('Altar of Poseidon', 'altar', 'aqua'),
+    ('Poseidon Gear', 'gear5', 'aqua'), ('Rod Weapons & Movement', 'weapons', 'red'),
     ('Equipment Slots', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
     ('Callings of the Sea', 'callings', 'light_purple'), ('Bosses', 'bosses', 'red'),
@@ -185,6 +186,32 @@ def build(dp):
         item_body('leviathan_fang', 'The Leviathan drops one about 1 time in 4.'),
         item_body('trident_shard', 'The Leviathan drops one about 1 time in 3; the Maelstrom Kraken rarely.'),
     ])
+    page(dp, 'altar', 'The Altar of Poseidon', [
+        msg(txt((('Build it yourself, in water:', 'aqua', True),),
+                (('1. ', 'yellow'), ('A 5x5 floor of ', 'gray'), ('Dark Prismarine', 'dark_aqua'), ('.', 'gray')),
+                (('2. ', 'yellow'), ('One ', 'gray'), ('Prismarine', 'aqua'), (' block on the middle, a ', 'gray'), ('Conduit', 'aqua'), (' on top.', 'gray')),
+                (('3. ', 'yellow'), ('A ', 'gray'), ('Sea Lantern', 'white'), (' pillar 3 blocks tall on each corner of the floor.', 'gray')),
+                (('4. ', 'yellow'), ('The Conduit must be underwater (or out in the rain).', 'gray')),
+                (('5. ', 'yellow'), ('Throw a ', 'gray'), ('Trident Offering', 'gold'), (' (press Q) at the Conduit.', 'gray')),
+                '',
+                (('Poseidon rises with 3000 HP and three phases:', 'gray'),),
+                (('Lord of the Sea: ', 'gold', True), ('Trident Volley (leave the lines), Tidal Ring', 'gray')),
+                '  (get out of the ring; he is Spent after it), Trident Rain.',
+                (('Call of the Deep', 'gold', True), (' (66%): he raises the servants of each fallen', 'gray')),
+                '  boss in turn. A tide shield blocks most damage until they are all down.',
+                (('Wrath', 'gold', True), (' (33%): Wrath of Heaven (lightning under everyone)', 'gray')),
+                '  and Maelstrom (he drags you in; run out of the ring). His hits Drench you.',
+                '',
+                (('The altar rests for 10 minutes after each summon.', 'dark_gray'),))),
+        item_body('trident_offering', '1 Trident Shard on top, Leviathan Scale, Trident, Leviathan Scale in the middle, 1 Leviathan Scale below.'),
+    ])
+    page(dp, 'gear5', 'Poseidon Gear', [
+        msg(txt("Crafted from Poseidon's Crest and Tidal Essence. Only Poseidon drops them.")),
+        item_body('poseidon_rod', "3 Tidal Essence and 1 Poseidon's Crest like a rod, with String. Fastest bites, +25% Sea Creature Chance, and Full Tide gives you Strength II for 10 seconds."),
+        item_body('poseidon_chestplate', "Poseidon Armor: Tidal Essence with a Crest in each piece (19 essence, 5 crests). +10% Sea Creature Chance a piece, +8 hearts in all. Tidebound (full set): in water or rain, Strength I, Regeneration I and Dolphin's Grace, and a catch that gets away never costs Tide."),
+        item_body('crown_of_poseidon', 'A rare drop from Poseidon. Conduit Power everywhere. Counts as the Poseidon Helmet for Tidebound.'),
+        item_body('poseidon_trident', "Crest on top, Tidal Essence + Trident + Tidal Essence, Tidal Essence below. Wrath of the Sea (RIGHT CLICK): 3 spectral tridents that call lightning where they hit. Tidal Wave (SNEAK + RIGHT CLICK): a 14 block wave that hits, knocks back and Drenches every mob. Bosses take a third."),
+    ])
     page(dp, 'weapons', 'Rod Weapons & Movement', [
         msg(txt((('RIGHT CLICK', 'yellow', True), (' fires a lash that hits every mob in a line.', 'gray')),
                 (('LEFT CLICK', 'yellow', True), (' is a long reach strike that pierces the line.', 'gray')),
@@ -274,6 +301,8 @@ def build(dp):
         '  under it), Breach (it comes up under you; it is stunned after) and below',
         '  half health, Storm Call (lightning rings under everyone). Touching the',
         '  body hurts. Drops Leviathan Scales, and rarely a Fang or Trident Shard.',
+        (('Poseidon', 'red', True), (' (Altar of Poseidon, 3000 HP), the last boss. See the', 'gray')),
+        '  Altar page. Bring friends or a full Tempest set.',
         '',
         (('If everyone leaves for a minute, the boss swims away and the angler', 'dark_gray'),),
         (('gets their Full Tide back.', 'dark_gray'),),
@@ -310,7 +339,9 @@ def build(dp):
                  'siren_queen': ('Full Tide with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
                                  'Hold sneak while she sings, then hit her hard while she is Breathless.'),
                  'leviathan': ('Full Tide with a Stormcaller Rod', 'Leviathan Scales, Storm Cores, Leviathan Fang and Trident Shard (rare), books',
-                               'Its whole body can be hit. After a Breach it lies stunned: double damage.')}
+                               'Its whole body can be hit. After a Breach it lies stunned: double damage.'),
+                 'poseidon': ('A Trident Offering at the Altar of Poseidon', "Poseidon's Crest, Tidal Essence, Crown of Poseidon (rare), books, chests",
+                              'Kill the servants to break his tide shield. Hit him hard while he is Spent.')}
     for bid, b in BOSSES.items():
         w, d, tip = boss_tips[bid]
         dp.json(f'data/{NS}/dialog/bestiary/{bid}.json', {

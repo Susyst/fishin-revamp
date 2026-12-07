@@ -693,12 +693,60 @@ def storm_rider():
     return s.im
 
 
+def poseidon():
+    """The sea god: sea-green skin, a white toga sash over one shoulder with a gold clasp, a gold belt,
+    a fish-scale kilt that shimmers aqua, gold bracers and greaves, and sea-glass jewels that glow."""
+    s = Skin(181)
+    skin = m_noise('#6FA8A0', '#5A938C')
+    toga = m_fabric('#EAF6F6', '#C8E2E4', '#FFFFFF', fold=2)
+    scales = m_plates('#2FB8A8', '#1A6B8A', '#5FF2E0', rows=4)
+    gold, gold_d, glass = '#F2C14E', '#9A6A12', '#5FF2E0'
+    s.fill('body', skin)
+    s.fill('arm', skin)
+    s.fill('arm', skin, faces=('top',))
+    s.fill('leg', skin)
+    # a toga draped from the left shoulder down across the chest to the right hip
+    for v in range(12):
+        for u in range(8):
+            if u >= 7 - v // 2 - 2 and u <= 7 - v // 2 + 2:
+                s.set('body', 'front', u, v, toga(u, v, 'front', 8, 12, s.rnd))
+    s.fill('body', toga, faces=('back',), v0=0, v1=8)
+    s.fill('body', toga, faces=('top',))
+    s.fill('body', toga, faces=('left',))
+    # gold belt with a sea-glass buckle
+    s.around('body', 8, lambda k, f, u: gold if k % 3 else gold_d)
+    s.around('body', 9, lambda k, f, u: gold_d)
+    for u in (3, 4):
+        s.set('body', 'front', u, 8, glass)
+        s.set('body', 'front', u, 9, glass)
+    # gold shoulder clasp with a jewel
+    s.set('body', 'front', 6, 0, gold)
+    s.set('body', 'front', 7, 0, gold_d)
+    s.set('body', 'front', 6, 1, glass)
+    # a fish-scale kilt over the thighs and the lower torso
+    s.fill('body', scales, faces=SIDES, v0=10)
+    s.fill('leg', scales, faces=SIDES, v0=0, v1=5)
+    s.around('leg', 5, lambda k, f, u: gold_d if k % 2 else gold)
+    # gold bracers and greaves
+    s.around('arm', 7, lambda k, f, u: gold)
+    s.fill('arm', m_metal('#C08A2E', '#7A5410', '#FFE9A8'), faces=SIDES, v0=8, v1=11)
+    s.around('arm', 11, lambda k, f, u: gold_d)
+    s.set('arm', 'front', 1, 9, glass)
+    s.fill('leg', m_metal('#C08A2E', '#7A5410', '#FFE9A8'), faces=SIDES, v0=8)
+    s.fill('leg', m_noise('#7A5410', '#5A3A0E'), faces=('bottom',))
+    s.around('leg', 8, lambda k, f, u: gold)
+    s.set('leg', 'front', 1, 10, glass)
+    s.drips('arm', 2, '#5A938C', '#BFF6EE', faces=('front',), max_len=3)
+    s.light(rim=0.8)
+    return s.im
+
+
 SKINS = {
     'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
     'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
     'brinebeard': brinebeard,
     'deep_lurker': deep_lurker, 'siren': siren, 'siren_thrall': siren_thrall, 'bellringer': bellringer,
-    'siren_queen': siren_queen, 'storm_rider': storm_rider,
+    'siren_queen': siren_queen, 'storm_rider': storm_rider, 'poseidon': poseidon,
 }
 
 

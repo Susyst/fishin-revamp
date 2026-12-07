@@ -5,7 +5,7 @@ from sys_base import OBJECTIVES
 
 # blink / heal / squall cooldowns, squall alternation, damage a mob has banked from tridents and whose it is
 OBJECTIVES.update({'ip.bcd': 'dummy', 'ip.hcd': 'dummy', 'ip.qcd': 'dummy', 'ip.qn': 'dummy',
-                   'ip.qpend': 'dummy', 'ip.qown': 'dummy'})
+                   'ip.qpend': 'dummy', 'ip.qown': 'dummy', 'ip.pcd': 'dummy', 'ip.wcd': 'dummy', 'ip.wvid': 'dummy'})
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
 LASHES = {
@@ -29,6 +29,7 @@ def build(dp):
         # the endgame weapons
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run return run function ip:weapon/blink',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"squall"}}] run return run function ip:weapon/squall',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"poseidon"}}] run return run function ip:weapon/poseidon',
         'execute unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return 0',
         'execute if score @s ip.lcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.5 0.5',
         'tag @s add ip.atk',
@@ -396,4 +397,116 @@ def endgame(dp):
         'execute if entity @a[tag=ip.atk] run function ip:util/dmg_by_player with storage ip:tmp dmg',
         'execute unless entity @a[tag=ip.atk] run function ip:util/dmg_generic with storage ip:tmp dmg',
         'tag @a[tag=ip.atk] remove ip.atk',
+    ])
+
+    # ---------------------------------------------------------------- Trident of Poseidon
+    gold = V.PAL['gold']
+    storm = V.PAL['tempest']
+    dp.fn('weapon/poseidon', [
+        'execute if predicate ip:sneak_key run return run function ip:weapon/wave',
+        'execute if score @s ip.pcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.4 0.6',
+        'scoreboard players set @s ip.pcd 20',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~-11 ~ run function ip:weapon/pbolt_spawn',
+        'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~ ~ run function ip:weapon/pbolt_spawn',
+        'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~11 ~ run function ip:weapon/pbolt_spawn',
+        'execute anchored eyes positioned ^ ^ ^1 run function ip:vfx/burst/gold',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 1 0.8',
+        'playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.6 1.4',
+    ])
+    dp.fn('weapon/pbolt_spawn', [
+        'summon minecraft:item_display ~ ~ ~ {Tags:["ip.pb","ip.new"],item_display:"none",teleport_duration:1,'
+        'brightness:{sky:15,block:15},item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:poseidon_bolt"}},'
+        'transformation:{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.3f,1.3f,1.3f]}}',
+        'execute as @e[type=minecraft:item_display,tag=ip.new,tag=ip.pb] run tp @s ~ ~ ~ ~ ~',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.pb] ip.owner = #o ip.t',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new,tag=ip.pb] ip.age 0',
+        'tag @e[type=minecraft:item_display,tag=ip.new,tag=ip.pb] remove ip.new',
+    ])
+    dp.fn('weapon/pbolt_tick', [
+        'scoreboard players add @s ip.age 1',
+        'execute if score @s ip.age matches 20.. run return run function ip:weapon/squall_fizzle',
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=#ip:drenchable,dx=0.2,dy=0.2,dz=0.2] run return run function ip:weapon/pbolt_hit',
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0.2,dy=0.2,dz=0.2] run return run function ip:weapon/pbolt_hit',
+        'execute rotated as @s unless block ^ ^ ^0.7 #ip:passable run return run function ip:weapon/pbolt_hit',
+        'execute rotated as @s run tp @s ^ ^ ^1.3',
+        f'particle {V.dct(gold["core"], gold["main"], 1.0)} ~ ~ ~ 0.04 0.04 0.04 0 2 force @a[distance=..48]',
+        'particle minecraft:electric_spark ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]',
+    ])
+    # lightning where it lands: 14 to the mob it hit, 8 to everything within 3 (bosses take a third)
+    dp.fn('weapon/pbolt_hit', [
+        'function ip:weapon/squall_owner',
+        'tag @e[type=#ip:drenchable,distance=..1.6,sort=nearest,limit=1] add ip.pfirst',
+        'execute as @e[type=#ip:drenchable,distance=..3] at @s run function ip:weapon/pbolt_bank',
+        'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..2] run function ip:boss/leviathan/squall_body',
+        'tag @e[tag=ip.pfirst] remove ip.pfirst',
+        'function ip:vfx/bolt',
+        'kill @s',
+    ])
+    dp.fn('weapon/pbolt_bank', [
+        'scoreboard players set #d ip.t 80',
+        'execute if entity @s[tag=ip.pfirst] run scoreboard players set #d ip.t 140',
+        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #3 ip.var',
+        'function ip:weapon/bank',
+    ])
+    # bank #d (x10) on the mob for owner #o; flushed by squall_flush when it can be hurt again
+    dp.fn('weapon/bank', [
+        'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
+        'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
+        'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
+        'scoreboard players operation @s ip.qpend += #d ip.t',
+        'scoreboard players operation @s ip.qown = #o ip.t',
+        'tag @s add ip.qpend',
+        'particle minecraft:damage_indicator ~ ~1 ~ 0.2 0.3 0.2 0.1 2 force @a[distance=..32]',
+    ])
+    # ---- Tidal Wave: a wall of water rolls 14 blocks forward, once per mob
+    dp.fn('weapon/wave', [
+        'execute if score @s ip.wcd matches 1.. run return run function ip:weapon/wave_wait',
+        'scoreboard players set @s ip.wcd 600',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'execute rotated ~ 0 positioned ^ ^ ^1 run summon minecraft:marker ~ ~ ~ {Tags:["ip.wave","ip.new"]}',
+        'execute rotated ~ 0 positioned ^ ^ ^1 as @e[type=minecraft:marker,tag=ip.wave,tag=ip.new] run tp @s ~ ~ ~ ~ ~',
+        'execute as @e[type=minecraft:marker,tag=ip.wave,tag=ip.new] run function ip:weapon/wave_init',
+        'function ip:vfx/shock/brine',
+        'playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1.5 0.6',
+        'playsound minecraft:item.trident.riptide_3 player @a ~ ~ ~ 1 0.7',
+    ])
+    dp.fn('weapon/wave_init', [
+        'tag @s remove ip.new',
+        'function ip:util/new_uid',
+        'scoreboard players operation @s ip.owner = #o ip.t',
+        'scoreboard players set @s ip.age 0',
+    ])
+    dp.fn('weapon/wave_wait', [
+        'scoreboard players operation #s ip.t = @s ip.wcd',
+        'scoreboard players operation #s ip.t /= #20 ip.var',
+        'scoreboard players add #s ip.t 1',
+        f'title @s actionbar {js([t("Tidal Wave", "aqua"), t(" is still gathering: ", "gray"), {"score": {"name": "#s", "objective": "ip.t"}, "color": "yellow"}, t("s", "yellow")])}',
+    ])
+    brine = V.PAL['brine']
+    dp.fn('weapon/wave_tick', [
+        'scoreboard players add @s ip.age 1',
+        'execute if score @s ip.age matches 21.. run return run kill @s',
+        'execute rotated as @s run tp @s ^ ^ ^0.7',
+        # the wall: 5 wide, 2 high, foam on the crest
+        'execute rotated as @s run particle minecraft:splash ^ ^0.4 ^ 1.6 0.3 0.1 0.2 30 force @a[distance=..48]',
+        f'execute rotated as @s run particle {V.dct(brine["core"], brine["main"], 1.6)} ^ ^0.8 ^ 1.6 0.5 0.1 0 14 force @a[distance=..48]',
+        f'execute rotated as @s run particle {V.dust(brine["deep"], 2.2)} ^ ^0.5 ^ 1.6 0.4 0.1 0 10 force @a[distance=..48]',
+        'execute rotated as @s run particle minecraft:bubble_pop ^ ^1.6 ^ 1.6 0.1 0.1 0.05 10 force @a[distance=..48]',
+        'function ip:weapon/squall_owner',
+        'scoreboard players operation #wv ip.t = @s ip.uid',
+        'tag @s add ip.wcur',
+        'execute as @e[type=#ip:drenchable,distance=..2.8] unless score @s ip.wvid = #wv ip.t at @s run function ip:weapon/wave_hit',
+        'tag @s remove ip.wcur',
+    ])
+    dp.fn('weapon/wave_hit', [
+        'scoreboard players operation @s ip.wvid = #wv ip.t',
+        'scoreboard players set #d ip.t 200',
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 67',
+        'function ip:weapon/bank',
+        'function ip:gear/drench',
+        'scoreboard players set @s ip.drench 160',
+        # knocked back with the wave (bosses stand their ground)
+        'execute unless entity @s[tag=ip.boss] rotated as @e[type=minecraft:marker,tag=ip.wcur,limit=1] positioned ^ ^ ^1.6 if block ~ ~ ~ #ip:passable if block ~ ~1 ~ #ip:passable run tp @s ~ ~ ~',
+        'particle minecraft:splash ~ ~1 ~ 0.4 0.5 0.4 0.2 20 force @a[distance=..32]',
     ])
