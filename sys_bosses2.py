@@ -119,11 +119,12 @@ HURT = {'mossback': ('minecraft:entity.turtle.hurt', 0.5), 'venomfin': ('minecra
 
 
 def rider(bid):
+    # no turn: a rider's -z front already faces the way its hitbox looks (screenshots, v0.7.0)
     model, s, ty = BODY[bid]
     return ('summon minecraft:item_display ~ ~ ~ {Tags:["ip.boss_part","ip.part","ip.bnew"],item_display:"fixed",'
             'teleport_duration:2,brightness:{sky:15,block:12},view_range:4.0f,'
             'item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:%s"}},'
-            'transformation:{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],'
+            'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],'
             'translation:[0f,%sf,0f],scale:[%sf,%sf,%sf]}}' % (model, ty, s, s, s))
 
 
@@ -255,7 +256,7 @@ def spin_steps(every=2):
 
 
 UNSPIN = ('execute on passengers run data merge entity @s {start_interpolation:0,interpolation_duration:4,'
-          'transformation:{left_rotation:[0f,1f,0f,0f]}}')
+          'transformation:{left_rotation:[0f,0f,0f,1f]}}')
 
 
 def build(dp):

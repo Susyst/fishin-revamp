@@ -1,5 +1,5 @@
 """v0.7 boss models: Old Mossback, the Venomfin, Gloomjaw, Thunderhide, their projectiles and the hatchling.
-Every body faces -z (the datapack turns the fixed display around), like the Leviathan's parts."""
+Every body faces -z; as a rider on its hitbox that already points the way the boss looks."""
 from boxes import Box, BoxModel, noise, solid, spots, Mat
 from art import C
 from props import head, B, eye_face, NONE_DISP, KELP, KELP_LT, ROCK, CORAL, CORAL_LT
