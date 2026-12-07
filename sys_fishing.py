@@ -1,5 +1,6 @@
 """Fishing: hook outcomes, catches, Tide, treasure chests, the Struggle and the HUD."""
 import json
+import os
 from core import NS, js, t, snbt, score_cond
 from items import ITEMS
 
@@ -104,7 +105,7 @@ def hook(dp):
 
 
 def fishing_tables(dp):
-    vanilla = json.load(open('/tmp/ref/26.3-data_data_minecraft_loot_table_gameplay_fishing.json'))
+    vanilla = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref', 'vanilla_fishing.json')))
     dp.json(f'data/{NS}/loot_table/fishing/vanilla.json', vanilla)
 
     def out_is(lo, hi=None):
