@@ -26,6 +26,8 @@ OBJECTIVES = {
     'ip.sgtime': 'dummy', 'ip.sgw': 'dummy', 'ip.sglow': 'dummy', 'ip.sgtier': 'dummy',
     # hooks
     'ip.out': 'dummy', 'ip.r1': 'dummy', 'ip.r2': 'dummy', 'ip.r3': 'dummy', 'ip.hrod': 'dummy',
+    # bite alert: bobber settle counter, player setting (0 loud, 1 quiet, 2 off)
+    'ip.bst': 'dummy', 'ip.alert': 'dummy', 'ip.opens': 'dummy',
     # mobs / bosses / effects
     'ip.age': 'dummy', 'ip.hp': 'dummy', 'ip.cd1': 'dummy', 'ip.cd2': 'dummy', 'ip.cd3': 'dummy',
     'ip.cd4': 'dummy', 'ip.stun': 'dummy', 'ip.busy': 'dummy', 'ip.alone': 'dummy', 'ip.tier': 'dummy',
@@ -74,6 +76,7 @@ def build(dp):
         'execute as @a at @s run function ip:player/tick',
         'execute as @e[type=minecraft:fishing_bobber,tag=!ip.hk] run function ip:fish/hook_init',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s run function ip:fish/hook_tick',
+        'execute as @e[type=minecraft:text_display,tag=ip.bite] at @s run function ip:fish/bite_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.sc] at @s run function ip:creature/tick',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
         'execute as @e[tag=ip.fx] at @s run function ip:fx/tick',

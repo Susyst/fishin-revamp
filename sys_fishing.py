@@ -34,12 +34,14 @@ def hook(dp):
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"2"}}}}] run scoreboard players set #rt ip.t 2',
         ])
     dp.fn('fish/hook_tick', [
+        'function ip:fish/bite_watch',
         'execute if score @s ip.hrod matches ..0 run return 0',
         'scoreboard players set #found ip.t 0',
         'execute on origin run function ip:fish/hook_read',
         'execute if score #found ip.t matches 0 run return 0',
         'function ip:fish/decide',
     ])
+    bite(dp)
     dp.fn('fish/hook_read', [
         'scoreboard players set #found ip.t 1',
         'scoreboard players operation #scc ip.t = @s ip.scc',
@@ -102,6 +104,76 @@ def hook(dp):
         'scoreboard players add #wc ip.t 20',
         'execute if score @s ip.r3 < #wc ip.t run scoreboard players set @s ip.out 7',
     ])
+
+
+# ---- bite alert
+# A bite yanks the bobber down by 0.24..0.4 blocks/tick. Settled bobbing stays above -0.1, so a sharp
+# dip after the bobber has floated calmly for a few ticks means a fish (or something worse) is on.
+BITE_STYLE = {  # ip.out -> colour of the !!! and its title
+    0: ('red', None), 1: ('aqua', 'Sea Creature'), 2: ('aqua', 'Sea Creature'), 3: ('dark_red', 'BOSS'),
+    4: ('light_purple', 'Trophy'), 5: ('gold', 'Treasure'), 6: ('gold', 'Treasure'), 7: ('gold', 'Treasure'),
+}
+BITE_SCALES = [(0.35, 0), (2.1, 3), (1.6, 3)]
+
+
+def _tf(scale, y=0.0):
+    return (f'{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,{y}f,0f],'
+            f'scale:[{scale}f,{scale}f,{scale}f]}}')
+
+
+def bite(dp):
+    dp.fn('fish/bite_watch', [
+        'execute unless block ~ ~ ~ minecraft:water run return run scoreboard players set @s ip.bst 0',
+        'execute store result score #my ip.t run data get entity @s Motion[1] 1000',
+        'execute if score #my ip.t matches -100.. run return run scoreboard players add @s ip.bst 1',
+        'execute if score #my ip.t matches ..-150 if score @s ip.bst matches 5.. run return run function ip:fish/bite',
+        'execute if score @s ip.bst matches 1.. run scoreboard players set @s ip.bst 0',
+    ])
+    style = ['scoreboard players operation #bo ip.t = @s ip.out',
+             'execute if score @s ip.hrod matches ..0 run scoreboard players set #bo ip.t 0']
+    dp.fn('fish/bite', [
+        # re-arm only after 45 calm ticks, so one bite gives one alert
+        'scoreboard players set @s ip.bst -40',
+        *style,
+        'kill @e[type=minecraft:text_display,tag=ip.bite,distance=..3]',
+        'summon minecraft:text_display ~ ~0.55 ~ {Tags:["ip.bite","ip.new"],billboard:"center",background:0,'
+        'shadow:1b,see_through:1b,brightness:{sky:15,block:15},text:{"text":"!!!","color":"red","bold":true},'
+        f'transformation:{_tf(BITE_SCALES[0][0])}}}',
+        'execute as @e[type=minecraft:text_display,tag=ip.new,tag=ip.bite,distance=..2] run function ip:fish/bite_style',
+        'particle minecraft:splash ~ ~0.15 ~ 0.3 0.05 0.3 0 30',
+        'particle minecraft:bubble_pop ~ ~0.15 ~ 0.3 0.05 0.3 0.03 12',
+        'execute on origin at @s run function ip:fish/bite_owner',
+    ])
+    st = ['tag @s remove ip.new', 'scoreboard players set @s ip.age 0']
+    owner = [
+        'execute if score @s ip.alert matches 2 run return 0',
+        'playsound minecraft:block.note_block.pling player @s ~ ~ ~ 1 1.5',
+        'playsound minecraft:block.note_block.pling player @s ~ ~ ~ 1 2',
+        'playsound minecraft:entity.experience_orb.pickup player @s ~ ~ ~ 0.6 1.3',
+        'execute if score #bo ip.t matches 3 run playsound minecraft:entity.elder_guardian.curse player @s ~ ~ ~ 0.6 1.4',
+        'execute if score @s ip.alert matches 1 run return 0',
+        'title @s times 0 12 4',
+    ]
+    for out, (col, label) in BITE_STYLE.items():
+        txt = {'text': '!!!', 'color': col, 'bold': True}
+        st.append(f'execute if score #bo ip.t matches {out} run data modify entity @s text set value {snbt(txt)}')
+        sub = js(t(label, col)) if label else '""'
+        owner.append(f'execute if score #bo ip.t matches {out} run title @s subtitle {sub}')
+        owner.append(f'execute if score #bo ip.t matches {out} run title @s title {js(txt)}')
+    dp.fn('fish/bite_style', st)
+    dp.fn('fish/bite_owner', owner)
+    # pop in, settle, then fade; vanishes as soon as the bobber is reeled in
+    tick = ['scoreboard players add @s ip.age 1']
+    for i, (sc, dur) in enumerate(BITE_SCALES[1:]):
+        age = 2 + i * 3
+        tick.append(f'execute if score @s ip.age matches {age} run data merge entity @s '
+                    f'{{start_interpolation:0,interpolation_duration:{dur},transformation:{_tf(sc, 0.1 * (i + 1))}}}')
+    tick += [
+        'execute if score @s ip.age matches 22 run data merge entity @s {start_interpolation:0,interpolation_duration:6,text_opacity:40}',
+        'execute if score @s ip.age matches 4.. unless entity @e[type=minecraft:fishing_bobber,distance=..2.5] run return run kill @s',
+        'execute if score @s ip.age matches 28.. run kill @s',
+    ]
+    dp.fn('fish/bite_tick', tick)
 
 
 def fishing_tables(dp):

@@ -60,6 +60,9 @@ def build(dp):
         {'label': t('Bestiary', 'dark_green', bold=True), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 7'}},
         {'label': t('My Equipment', 'gold', bold=True), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 1'}},
         {'label': t('My Stats', 'gold', bold=True), 'width': 150, 'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 6'}},
+        {'label': t('Bite Alert: Loud / Quiet / Off', 'yellow'), 'width': 150,
+         'tooltip': t('Switches the !!! title and sound you get when a fish bites.', 'gray'),
+         'action': {'type': 'minecraft:run_command', 'command': '/trigger ip.menu set 8'}},
     ]
     dp.json(f'data/{NS}/dialog/almanac/main.json', {
         'type': 'minecraft:multi_action',
@@ -288,6 +291,7 @@ def build(dp):
 
     # ---------------------------------------------------------------- opening and the menu trigger
     dp.fn('guide/open', [
+        'scoreboard players add @s ip.opens 1',
         'dialog show @s ip:almanac/main',
         'playsound minecraft:item.book.page_turn player @s ~ ~ ~ 1 1',
     ])
@@ -302,7 +306,16 @@ def build(dp):
         'execute if score #m ip.t matches 5 run return run function ip:eq/unequip_brace',
         'execute if score #m ip.t matches 6 run return run function ip:menu/stats',
         'execute if score #m ip.t matches 7 run return run function ip:guide/bestiary',
+        'execute if score #m ip.t matches 8 run return run function ip:menu/alert_cycle',
         'execute if score #m ip.t matches 10 run return run function ip:guide/open',
+    ])
+    dp.fn('menu/alert_cycle', [
+        'scoreboard players add @s ip.alert 1',
+        'execute if score @s ip.alert matches 3.. run scoreboard players set @s ip.alert 0',
+        f'execute if score @s ip.alert matches 0 run tellraw @s {js([t("Bite alert: ", "aqua"), t("LOUD", "green", bold=True), t(" (!!! title, sound and marker)", "gray")])}',
+        f'execute if score @s ip.alert matches 1 run tellraw @s {js([t("Bite alert: ", "aqua"), t("QUIET", "yellow", bold=True), t(" (sound and marker, no title)", "gray")])}',
+        f'execute if score @s ip.alert matches 2 run tellraw @s {js([t("Bite alert: ", "aqua"), t("OFF", "red", bold=True), t(" (only the !!! marker over the bobber)", "gray")])}',
+        'playsound minecraft:ui.button.click player @s ~ ~ ~ 0.6 1.2',
     ])
     chest_loot(dp)
 

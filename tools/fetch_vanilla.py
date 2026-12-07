@@ -1,18 +1,20 @@
 """Download the vanilla 26.3 files the build, the checkers and the server test need.
 
-    python3 tools/fetch_vanilla.py [reports] [textures] [server]
+    python3 tools/fetch_vanilla.py [reports] [textures] [server] [fabric]
 
 reports  -> vendor/vanilla/{commands_data,registries_data}.json  (misode/mcmeta 26.3-summary)
 textures -> vendor/vtex/...   (assets/minecraft/textures from the official 26.3 client jar)
 server   -> vendor/server/server.jar and vendor/server/java_version.txt (official 26.3 server jar)
+fabric   -> vendor/fabric/fabric-server.jar and vendor/fabric/mods/carpet.jar (bot-player tests only)
 
-With no arguments it fetches all three. Mojang's hosts must be reachable (they are on GitHub Actions).
+With no arguments it fetches the first three. Mojang's hosts must be reachable (they are on GitHub Actions).
 """
 import io
 import json
 import os
 import shutil
 import sys
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -71,8 +73,28 @@ def server(vj):
     print('server ->', out, 'java', vj.get('javaVersion', {}).get('majorVersion'))
 
 
+def fabric():
+    """Fabric server launcher + Carpet, so tests can spawn fake players (/player) on 26.3."""
+    out = os.path.join(VENDOR, 'fabric')
+    os.makedirs(os.path.join(out, 'mods'), exist_ok=True)
+    loader = json.loads(get(f'https://meta.fabricmc.net/v2/versions/loader/{VERSION}'))[0]['loader']['version']
+    installer = next(i['version'] for i in json.loads(get('https://meta.fabricmc.net/v2/versions/installer')) if i.get('stable'))
+    with open(os.path.join(out, 'fabric-server.jar'), 'wb') as f:
+        f.write(get(f'https://meta.fabricmc.net/v2/versions/loader/{VERSION}/{loader}/{installer}/server/jar'))
+    q = urllib.parse.quote(json.dumps([VERSION]))
+    vers = json.loads(get(f'https://api.modrinth.com/v2/project/carpet/version?game_versions={q}&loaders=%5B%22fabric%22%5D'))
+    if not vers:
+        raise SystemExit(f'no Carpet build for {VERSION}')
+    jar = next(f for f in vers[0]['files'] if f.get('primary')) if any(f.get('primary') for f in vers[0]['files']) else vers[0]['files'][0]
+    with open(os.path.join(out, 'mods', 'carpet.jar'), 'wb') as f:
+        f.write(get(jar['url']))
+    print('fabric ->', out, 'loader', loader, 'installer', installer, 'carpet', vers[0]['version_number'])
+
+
 if __name__ == '__main__':
     what = set(sys.argv[1:]) or {'reports', 'textures', 'server'}
+    if 'fabric' in what:
+        fabric()
     if 'reports' in what:
         reports()
     if what & {'textures', 'server'}:

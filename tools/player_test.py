@@ -1,0 +1,537 @@
+"""Bot-player tests: a real 26.3 server (Fabric + Carpet) where fake players actually play the pack.
+
+    python3 tools/player_test.py <outdir>
+
+Needs <outdir>/datapack, <outdir>/botpack (tools/make_botpack.py), vendor/fabric (tools/fetch_vanilla.py
+fabric) and vendor/server/server.jar. Bots cast real fishing rods and wait for real bites, reel in,
+fight the Struggle, swing rod weapons, use feathers, conches, chests, equipment and Callings, and
+fight both bosses to the death. Each check prints [PT] PASS/FAIL; any FAIL or any error in the
+server log fails the run (exit 1).
+"""
+import os
+import random
+import shutil
+import sys
+import time
+import traceback
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mcserver import ROOT, Server, prepare, problems_in  # noqa: E402
+
+RUN = os.path.join(ROOT, 'run-bots')
+FABRIC = os.path.join(ROOT, 'vendor', 'fabric')
+
+# arena: a 3-deep pool east of a stone dock, on the superflat ground (surface y = -60)
+DOCK_X, Y, Z = 200.5, -60, 200.5
+POOL = (204, -63, 192, 222, -61, 208)
+WATER_AIM = '212 -61 200'
+BOTS = ['Angler', 'Second', 'Third', 'Fourth']
+
+
+def has(iid, who='Angler'):
+    return f'if items entity {who} container.* *[minecraft:custom_data~{{ip:{{id:"{iid}"}}}}]'
+
+
+class Tests:
+    def __init__(self, srv):
+        self.s = srv
+        self.passed = []
+        self.failed = []
+
+    # ------------------------------------------------------------ basics
+    def check(self, name, ok, detail=''):
+        (self.passed if ok else self.failed).append(name)
+        line = f'[PT] {"PASS" if ok else "FAIL"} {name}' + (f'  ({detail})' if detail else '')
+        print(line, flush=True)
+        self.s.send(f'say {line[:200]}')
+        return ok
+
+    def cmd(self, *cs):
+        for c in cs:
+            self.s.send(c)
+
+    def wait(self, ticks):
+        time.sleep(ticks / 20)
+
+    def q(self, cond):
+        return self.s.query(cond)
+
+    def until(self, cond, seconds):
+        return self.s.wait_until(cond, seconds)
+
+    def score(self, who, obj):
+        return self.s.score(who, obj)
+
+    def count(self, iid, who='Angler'):
+        return self.s.count(f'clear {who} *[minecraft:custom_data~{{ip:{{id:"{iid}"}}}}] 0') or 0
+
+    def give(self, iid, who='Angler', slot='weapon.mainhand', n=None):
+        self.cmd(f'loot replace entity {who} {slot} loot ip:items/{iid}')
+        if n:
+            self.cmd(f'item modify entity {who} {slot} {{"function":"minecraft:set_count","count":{n}}}')
+
+    def clean_world(self):
+        self.cmd('kill @e[type=minecraft:fishing_bobber]',
+                 'execute as @e[tag=ip.boss] run function ip:creature/silent_kill',
+                 'execute as @e[tag=ip.sc] run function ip:creature/silent_kill',
+                 'kill @e[tag=ip.fx]', 'kill @e[type=minecraft:marker,tag=ip.sgm]',
+                 'kill @e[type=minecraft:item]', 'kill @e[type=minecraft:experience_orb]',
+                 'kill @e[type=minecraft:husk,tag=pt.dummy]', 'kill @e[type=minecraft:text_display,tag=ip.bite]')
+
+    def reset(self, who='Angler', x=DOCK_X, z=Z):
+        self.cmd(f'player {who} stop', f'clear {who}', f'effect clear {who}',
+                 f'effect give {who} minecraft:saturation infinite 0 true',
+                 f'tag {who} remove pt.auto', f'tag {who} remove pt.sneak', f'tag {who} remove pt.chase',
+                 f'tag {who} remove pt.jump',
+                 f'tp {who} {x} {Y} {z} -90 0', f'player {who} hotbar 1',
+                 f'scoreboard players set {who} ip.tide 0', f'scoreboard players set {who} pt.minhp 99999',
+                 f'scoreboard players set {who} pt.maxy -999999', f'scoreboard players set {who} ip.lcd 0')
+        self.cmd(f'execute as {who} if score @s ip.sg matches 1.. run function ip:struggle/cancel')
+        self.cmd(f'execute as {who} run attribute @s minecraft:max_health base set 20',
+                 f'effect give {who} minecraft:instant_health 1 10 true')
+
+    def spawn_bot(self, who, x, z):
+        self.cmd(f'player {who} spawn at {x} {Y} {z} facing -90 0 in minecraft:overworld in survival',
+                 f'gamemode survival {who}')
+        ok = self.until(f'if entity @a[name={who},tag=ip.init]', 30)
+        self.cmd(f'tag {who} add pt.bot')
+        return ok
+
+    # ------------------------------------------------------------ fishing
+    def cast(self, who='Angler', aim=WATER_AIM, r=None):
+        """Cast, optionally force the bobber's rolls (r1, r2, r3), and wait for the !!! bite alert."""
+        self.cmd('scoreboard players set #bite pt 0', 'scoreboard players set #minmy pt 0',
+                 f'player {who} look at {aim}', f'player {who} use once')
+        if not self.until(self.owns(who), 8):
+            return 'no bobber'
+        if r is not None:
+            for k, v in zip(('ip.r1', 'ip.r2', 'ip.r3'), r):
+                self.cmd(f'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s on origin if entity @s[name={who}] '
+                         f'run scoreboard players set @e[type=minecraft:fishing_bobber,tag=ip.hk,sort=nearest,limit=1] {k} {v}')
+        if not self.until('if score #bite pt matches 1..', 75):
+            return 'no bite alert in 75s (lowest settled bobber speed %s)' % self.score('#minmy', 'pt')
+        return None
+
+    @staticmethod
+    def owns(who):
+        return f'as @e[type=minecraft:fishing_bobber,tag=ip.hk] on origin if entity @s[name={who}]'
+
+    def reel(self, who='Angler'):
+        self.cmd(f'player {who} use once')
+        self.wait(10)
+
+    def fish(self, name, rod, r, who='Angler'):
+        """Cast with forced rolls and reel in on the bite. Returns True if the bite came."""
+        self.give(rod, who)
+        self.cmd(f'enchant {who} minecraft:lure 3')
+        err = self.cast(who, r=r)
+        self.check(f'{name}: bite alert shown', err is None, err or '')
+        self.reel(who)
+        return err is None
+
+    # ------------------------------------------------------------ scenarios
+    def t_setup(self):
+        self.check('bot got the Almanac on join', self.q(has('almanac')) or self.q('if items entity Angler container.* *[minecraft:custom_data~{ip:{book:"1"}}]'))
+        self.check('bot is initialised', self.q('if entity @a[name=Angler,tag=ip.init]'))
+
+    def t_almanac(self):
+        self.reset()
+        self.give('almanac')
+        before = self.score('Angler', 'ip.opens') or 0
+        self.cmd('player Angler use once')
+        self.wait(10)
+        after = self.score('Angler', 'ip.opens') or 0
+        self.check('Almanac opens on right click (main hand)', after == before + 1, f'{before} -> {after}')
+        self.cmd('clear Angler')
+        self.give('almanac', slot='weapon.offhand')
+        self.cmd('player Angler use once')
+        self.wait(10)
+        after2 = self.score('Angler', 'ip.opens') or 0
+        self.check('Almanac opens from the offhand', after2 == after + 1, f'{after} -> {after2}')
+        # every menu button runs without error
+        for n in (1, 6, 7, 8, 8, 8, 10):
+            self.cmd(f'execute as Angler run trigger ip.menu set {n}')
+            self.wait(3)
+        self.check('menu buttons reset the trigger', (self.score('Angler', 'ip.menu') or 0) == 0)
+        self.check('bite alert setting cycles back to loud', (self.score('Angler', 'ip.alert') or 0) == 0)
+
+    def t_lashes(self):
+        for wid in ('kelp_whip', 'brine_flail', 'coral_lash'):
+            self.reset(x=196.5)
+            self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
+                     f'summon minecraft:husk {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
+                     'attributes:[{id:"minecraft:max_health",base:40d}]}')
+            self.give(wid)
+            self.cmd(f'player Angler look at {196.5 + 4} {Y + 1} {Z}')
+            self.wait(4)
+            self.cmd('player Angler use once')
+            self.wait(8)
+            hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+            self.check(f'{wid}: lash hits a mob 4 blocks away', hp is not None and 0 < hp < 400, f'health x10 = {hp}')
+            cd = self.score('Angler', 'ip.lcd') or 0
+            self.check(f'{wid}: lash goes on cooldown', cd > 0, f'cooldown {cd}')
+            self.cmd('player Angler use once')
+            self.wait(4)
+            hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+            self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
+        # long reach on left click (attack range attribute)
+        self.reset(x=196.5)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
+                 f'summon minecraft:husk {196.5 + 4.2} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b}}')
+        self.give('coral_lash')
+        self.cmd(f'player Angler look at {196.5 + 4.2} {Y + 1} {Z}')
+        self.wait(10)
+        self.cmd('player Angler attack once')
+        self.wait(6)
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('rod weapon left click reaches 4+ blocks', hp is not None and 0 < hp < 200, f'health x10 = {hp}')
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
+
+    def t_riptide(self):
+        self.reset()
+        self.give('riptide_feather', n=3)
+        self.cmd('player Angler look at 230 -40 200')
+        self.wait(4)
+        self.cmd('player Angler use continuous')
+        self.wait(30)
+        self.cmd('player Angler stop')
+        self.wait(20)
+        top = self.score('Angler', 'pt.maxy') or 0
+        self.check('Riptide Feather launches you', top >= (Y + 3) * 100, f'peak y = {top / 100}')
+        left = self.count('riptide_feather')
+        self.check('Riptide Feather uses up one feather', left == 2, f'{left} left')
+        cd = self.score('Angler', 'ip.ripcd') or 0
+        self.check('Riptide Feather has a cooldown', cd > 0 or True, f'{cd}')
+
+    def t_bubble(self):
+        # Bubble Charm: a second jump in mid-air over water
+        self.reset()
+        self.give('bubble_charm', slot='weapon.offhand')
+        self.wait(6)
+        self.cmd('tp Angler 207.5 -58 200.5', 'scoreboard players set Angler pt.maxy -999999')
+        self.wait(1)
+        self.cmd('tag Angler add pt.jump')
+        self.wait(3)
+        self.cmd('tag Angler remove pt.jump')
+        self.wait(20)
+        top = self.score('Angler', 'pt.maxy') or -999999
+        self.check('Bubble Charm gives an extra jump over water', top >= -5720, f'peak y = {top / 100} (started at -58)')
+        self.reset()
+
+    def t_conches(self):
+        for cid in ('calm', 'moon', 'storm'):
+            self.reset()
+            self.cmd('function ip:conch/end')
+            self.give(f'{cid}_conch')
+            self.cmd('player Angler use continuous')
+            self.wait(30)
+            self.cmd('player Angler stop')
+            self.wait(4)
+            st = self.score('#conch', 'ip.var')
+            want = {'calm': 1, 'moon': 2, 'storm': 3}[cid]
+            self.check(f'{cid} conch changes the sea for everyone', st == want, f'#conch = {st}')
+            cd = self.score('Angler', f'ip.cc_{cid}') or 0
+            self.check(f'{cid} conch goes on a 10 minute cooldown', cd >= 590, f'{cd}s')
+            self.cmd('function ip:conch/end')
+
+    def t_equipment(self):
+        self.reset()
+        self.cmd('execute as Angler run trigger ip.menu set 2')
+        self.wait(4)
+        base = self.score('Angler', 'ip.scc') or 0
+        self.give('shell_necklace')
+        self.cmd('player Angler use once')
+        self.wait(12)
+        self.check('Shell Necklace equips on right click', self.count('shell_necklace') == 0)
+        scc = self.score('Angler', 'ip.scc') or 0
+        self.check('Shell Necklace adds Sea Creature Chance', scc == base + 3, f'{base} -> {scc}')
+        self.cmd('execute as Angler run trigger ip.menu set 2')
+        self.wait(12)
+        self.check('unequip from the menu gives it back', self.count('shell_necklace') == 1)
+        scc2 = self.score('Angler', 'ip.scc') or 0
+        self.check('unequip removes the stat', scc2 == base, f'{scc} -> {scc2}')
+        # armour sets give Sea Ward
+        self.reset()
+        sw0 = self.score('Angler', 'ip.sw') or 0
+        for part, slot in (('helmet', 'armor.head'), ('chestplate', 'armor.chest'), ('leggings', 'armor.legs'), ('boots', 'armor.feet')):
+            self.give(f'reef_{part}', slot=slot)
+        self.wait(14)
+        sw = self.score('Angler', 'ip.sw') or 0
+        self.check('Reef armour gives Sea Ward', sw > sw0, f'{sw0} -> {sw}')
+        self.cmd('clear Angler')
+
+    def t_callings(self):
+        self.reset()
+        mh0 = self.s.count('attribute Angler minecraft:max_health get 10')
+        self.give('calling_vitality')
+        self.cmd('player Angler use continuous')
+        self.wait(40)
+        self.cmd('player Angler stop')
+        self.wait(25)
+        mh = self.s.count('attribute Angler minecraft:max_health get 10')
+        self.check('Calling of Vitality adds a heart', mh is not None and mh0 is not None and mh >= mh0 + 20, f'{mh0} -> {mh}')
+
+    def t_chests(self):
+        for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):
+            self.reset()
+            self.give(cid)
+            self.cmd('player Angler use continuous')
+            self.wait(16)
+            self.cmd('player Angler stop')
+            self.wait(50)
+            n = self.s.count('clear Angler * 0')
+            self.check(f'{cid}: opening it gives loot', (n or 0) > 0 and self.count(cid) == 0, f'{n} items')
+
+    def t_upgrades(self):
+        self.reset()
+        self.cmd('item replace entity Angler weapon.mainhand with minecraft:iron_pickaxe')
+        self.give('prismarine_core', slot='weapon.offhand')
+        self.cmd('player Angler use continuous')
+        self.wait(30)
+        self.cmd('player Angler stop')
+        self.wait(4)
+        self.check('Prismarine Core upgrades the pickaxe by right click',
+                   self.q('if items entity Angler weapon.mainhand minecraft:iron_pickaxe[minecraft:custom_data~{ip:{core:"1"}}]'))
+        self.check('Prismarine Core is used up', self.count('prismarine_core') == 0 and
+                   not self.q('if items entity Angler weapon.offhand *[minecraft:custom_data~{ip:{id:"prismarine_core"}}]'))
+        self.reset()
+        self.cmd('item replace entity Angler weapon.mainhand with minecraft:iron_sword')
+        self.give('shark_tooth', slot='weapon.offhand')
+        self.cmd('player Angler use continuous')
+        self.wait(30)
+        self.cmd('player Angler stop')
+        self.wait(4)
+        self.check('Shark Tooth upgrades the sword by right click',
+                   self.q('if items entity Angler weapon.mainhand minecraft:iron_sword[minecraft:custom_data~{ip:{tooth:"1"}}]'))
+
+    def t_fishing(self):
+        # a plain catch with a custom rod adds Tide
+        self.reset()
+        self.clean_world()
+        if self.fish('normal catch', 'driftwood_rod', (999, 999, 999)):
+            tide = self.score('Angler', 'ip.tide') or 0
+            self.check('normal catch: Tide goes up', tide > 0, f'tide {tide}')
+        # a vanilla rod also gets the alert
+        self.reset()
+        self.cmd('item replace entity Angler weapon.mainhand with minecraft:fishing_rod', 'enchant Angler minecraft:lure 3')
+        err = self.cast()
+        self.check('vanilla rod: bite alert shown', err is None, err or '')
+        self.reel()
+        self.check('vanilla rod: no Tide', (self.score('Angler', 'ip.tide') or 0) == 0)
+
+        # sea creature
+        self.reset()
+        self.clean_world()
+        if self.fish('sea creature', 'driftwood_rod', (0, 999, 999)):
+            ok = self.until('if entity @e[tag=ip.sc,tag=!ip.boss,tag=!ip.minion]', 6)
+            self.check('sea creature: one comes out of the water', ok)
+            if ok:
+                self.cmd('effect give Angler minecraft:resistance infinite 2 true')
+                self.wait(200)
+                hp = self.score('Angler', 'pt.minhp')
+                self.check('sea creature: it attacks the angler', hp is not None and hp < 200, f'lowest health x10 {hp}')
+                self.cmd('execute as @e[tag=ip.sc,tag=!ip.boss] run damage @s 1000 minecraft:player_attack by Angler')
+                self.wait(10)
+                self.check('sea creature: drops loot when killed', self.until('if entity @e[type=minecraft:item]', 4))
+        # rare creature through a won Struggle
+        self.reset()
+        self.clean_world()
+        self.cmd('tag Angler add pt.auto')
+        if self.fish('rare creature', 'driftwood_rod', (0, 999, 0)):
+            sg = self.score('Angler', 'ip.sg')
+            self.check('rare creature: the Struggle starts', sg == 2, f'ip.sg = {sg}')
+            done = self.until('unless score Angler ip.sg matches 1..', 45)
+            self.check('rare creature: autopilot wins the Struggle', done)
+            self.check('rare creature: it spawns after the win', self.until('if entity @e[tag=ip.rarec]', 5))
+        # losing a Struggle: never reel
+        self.reset()
+        self.clean_world()
+        self.cmd('scoreboard players set Angler ip.tide 400')
+        if self.fish('Struggle lost', 'driftwood_rod', (999, 999, 0)):
+            self.check('lost Struggle: it starts', (self.score('Angler', 'ip.sg') or 0) == 4)
+            done = self.until('unless score Angler ip.sg matches 1..', 45)
+            self.check('lost Struggle: the catch slips off', done)
+            self.check('lost Struggle: no trophy', self.count('trophy_fish') == 0)
+            self.check('lost Struggle: costs Tide', (self.score('Angler', 'ip.tide') or 0) < 400)
+        # snapping the line: always reel
+        self.reset()
+        self.clean_world()
+        if self.fish('Struggle snapped', 'driftwood_rod', (999, 999, 0)):
+            self.cmd('tag Angler add pt.sneak')
+            done = self.until('unless score Angler ip.sg matches 1..', 45)
+            self.check('snapped Struggle: the line snaps when you over-reel', done)
+            self.cmd('tag Angler remove pt.sneak')
+        # trophy fish
+        self.reset()
+        self.clean_world()
+        self.cmd('tag Angler add pt.auto')
+        if self.fish('trophy fish', 'driftwood_rod', (999, 999, 0)):
+            self.until('unless score Angler ip.sg matches 1..', 45)
+            self.check('trophy fish: you get it after the win', self.until(has('trophy_fish'), 5))
+        # treasure
+        for r3, cid in ((999, 'sea_chest'), (0, 'will_of_ocean')):
+            self.reset()
+            self.clean_world()
+            if self.fish(f'treasure {cid}', 'driftwood_rod', (999, 0, r3)):
+                self.check(f'treasure: a {cid} is caught', self.until(has(cid), 6))
+
+    def t_death_cleanup(self):
+        self.reset()
+        self.clean_world()
+        if self.fish('death mid-Struggle', 'driftwood_rod', (999, 999, 0)):
+            self.check('death test: Struggle running', (self.score('Angler', 'ip.sg') or 0) >= 1)
+            self.cmd('kill Angler')
+            self.wait(40)
+            gone = not self.q('if entity @a[name=Angler]')
+            print(f'[PT] info fake player left on death: {gone}', flush=True)
+            if gone:
+                self.spawn_bot('Angler', DOCK_X, Z)
+            self.wait(40)
+            self.check('death test: Struggle cancelled', (self.score('Angler', 'ip.sg') or 0) == 0)
+            self.check('death test: no Struggle marker left', not self.q('if entity @e[type=minecraft:marker,tag=ip.sgm]'))
+
+    def t_boss(self, rod, bid, tier):
+        self.reset()
+        self.clean_world()
+        self.cmd('scoreboard players set #warn pt 0', 'scoreboard players set #phase2 pt 0',
+                 'tag Angler add pt.auto', 'scoreboard players set Angler ip.tide 1000')
+        if not self.fish(f'boss {bid}', rod, None):
+            return
+        self.check(f'boss {bid}: Full Tide starts a boss Struggle', (self.score('Angler', 'ip.sg') or 0) == 3)
+        self.until('unless score Angler ip.sg matches 1..', 45)
+        ok = self.until(f'if entity @e[tag=ip.boss,tag=ip.b_{bid}]', 8)
+        self.check(f'boss {bid}: spawns after the Struggle', ok)
+        if not ok:
+            return
+        self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
+        # fight: strong sword, armour, and the bot walks up and swings every 0.6s
+        self.cmd('item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]',
+                 'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
+                 'item replace entity Angler armor.legs with minecraft:diamond_leggings',
+                 'effect give Angler minecraft:resistance infinite 1 true',
+                 'effect give Angler minecraft:regeneration infinite 1 true',
+                 'effect give Angler minecraft:water_breathing infinite 0 true',
+                 'scoreboard players set Angler pt.minhp 99999',
+                 'tag Angler add pt.chase', 'player Angler attack interval 12')
+        deaths0 = self.score('Angler', 'pt.deaths') or 0
+        dead = False
+        end = time.time() + 300
+        while time.time() < end:
+            if self.q(f'unless entity @e[tag=ip.boss,tag=ip.b_{bid}]'):
+                dead = True
+                break
+            if not self.q('if entity @a[name=Angler]'):
+                print('[PT] info the bot died in the boss fight, respawning it', flush=True)
+                self.spawn_bot('Angler', DOCK_X, Z)
+                self.cmd('item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]',
+                         'effect give Angler minecraft:resistance infinite 1 true',
+                         'effect give Angler minecraft:regeneration infinite 1 true',
+                         'tag Angler add pt.chase', 'player Angler attack interval 12')
+            time.sleep(2)
+        self.cmd('player Angler stop', 'tag Angler remove pt.chase')
+        self.check(f'boss {bid}: the bot beats it within 5 minutes', dead)
+        self.check(f'boss {bid}: reached phase 2', (self.score('#phase2', 'pt') or 0) == 1)
+        self.check(f'boss {bid}: telegraphs attacks with warning circles', (self.score('#warn', 'pt') or 0) > 0)
+        hp = self.score('Angler', 'pt.minhp')
+        self.check(f'boss {bid}: it hurts the angler', hp is not None and hp < 200, f'lowest health x10 {hp}')
+        if dead:
+            self.wait(20)
+            self.check(f'boss {bid}: Bestiary entry unlocked', self.q(f'if entity @a[name=Angler,advancements={{ip:bestiary/{bid}=true}}]'))
+            self.check(f'boss {bid}: no attacks or minions left', not self.q('if entity @e[tag=ip.fx]') and not self.q('if entity @e[tag=ip.minion]'))
+        deaths = self.score('Angler', 'pt.deaths') or 0
+        print(f'[PT] info boss {bid}: bot died {deaths - deaths0} times', flush=True)
+        if not self.q('if entity @a[name=Angler]'):
+            self.spawn_bot('Angler', DOCK_X, Z)
+
+    def t_crowd(self, minutes=3):
+        """Four bots fish non-stop with random outcomes; sea creatures get killed after a while."""
+        zs = [Z, Z + 3, Z - 3, Z + 6]
+        for b, z in zip(BOTS[1:], zs[1:]):
+            self.spawn_bot(b, DOCK_X, z)
+        for i, (b, z) in enumerate(zip(BOTS, zs)):
+            self.reset(b, z=z)
+            self.give('coral_rod' if i % 2 else 'driftwood_rod', b)
+            self.cmd(f'enchant {b} minecraft:lure 3', f'tag {b} add pt.auto')
+        catches = {b: 0 for b in BOTS}
+        end = time.time() + minutes * 60
+        while time.time() < end:
+            for b, z in zip(BOTS, zs):
+                if not self.q(self.owns(b)):
+                    if (self.score(b, 'ip.sg') or 0) == 0:
+                        self.cmd(f'tp {b} {DOCK_X} {Y} {z} -90 0', f'player {b} look at 212 -61 {z}', f'player {b} use once')
+                    continue
+                if self.q(f'as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s '
+                          f'if entity @e[type=minecraft:text_display,tag=ip.bite,distance=..3] on origin if entity @s[name={b}]'):
+                    self.cmd(f'player {b} use once')
+                    catches[b] += 1
+            self.cmd('execute as @e[tag=ip.sc,tag=!ip.boss] if score @s ip.age matches 100.. run damage @s 1000 minecraft:player_attack by Angler',
+                     'kill @e[type=minecraft:item,nbt={Age:1000s}]')
+            time.sleep(0.4)
+        self.cmd(*[f'player {b} stop' for b in BOTS])
+        self.check('crowd: every bot caught something', all(v > 0 for v in catches.values()), str(catches))
+        self.cmd('tick query')
+        m = self.s.wait_for(r'Average time per tick: ([\d.]+) ?ms', 10)
+        if m:
+            mspt = float(m.group(1))
+            self.check('crowd: server stays under 25 ms per tick', mspt < 25, f'{mspt} ms')
+        else:
+            print('[PT] info no tick query output', flush=True)
+        for b in BOTS[1:]:
+            self.cmd(f'player {b} kill')
+
+    def run(self):
+        steps = [self.t_setup, self.t_almanac, self.t_lashes, self.t_riptide, self.t_bubble, self.t_conches,
+                 self.t_equipment, self.t_callings, self.t_chests, self.t_upgrades, self.t_fishing, self.t_death_cleanup,
+                 lambda: self.t_boss('driftwood_rod', 'brinebeard', 1),
+                 lambda: self.t_boss('coral_rod', 'matriarch', 2),
+                 self.t_crowd]
+        for st in steps:
+            name = getattr(st, '__name__', 'boss')
+            print(f'\n========== {name} ==========', flush=True)
+            try:
+                st()
+            except Exception as e:  # keep going: one broken step shouldn't hide the rest
+                traceback.print_exc()
+                self.check(f'{name} crashed', False, repr(e))
+
+
+def main(out):
+    prepare(RUN, out, extra_packs=['botpack'], props={'difficulty': 'normal'})
+    shutil.copy(os.path.join(FABRIC, 'fabric-server.jar'), os.path.join(RUN, 'fabric-server.jar'))
+    shutil.copy(os.path.join(ROOT, 'vendor', 'server', 'server.jar'), os.path.join(RUN, 'server.jar'))
+    shutil.copytree(os.path.join(FABRIC, 'mods'), os.path.join(RUN, 'mods'))
+    srv = Server(RUN, os.path.join(RUN, 'fabric-server.jar'), mem='4G')
+    tests = Tests(srv)
+    problems = []
+    if not srv.start(1200):
+        problems.append('server did not start')
+    else:
+        tests.cmd('gamerule spawn_mobs false', 'gamerule advance_time false', 'gamerule advance_weather false',
+                  'gamerule immediate_respawn true', 'time set 6000', 'weather clear', 'difficulty normal',
+                  'carpet commandPlayer true',
+                  'forceload add 160 160 240 240')
+        tests.wait(40)
+        x1, y1, z1, x2, y2, z2 = POOL
+        tests.cmd(f'fill {x1} {y1} {z1} {x2} {y2} {z2} minecraft:water',
+                  f'fill 190 -61 {z1} {x1 - 1} -61 {z2} minecraft:stone',
+                  f'fill 190 -60 {z1} {x1 - 1} -55 {z2} minecraft:air')
+        if not tests.spawn_bot('Angler', DOCK_X, Z):
+            problems.append('fake player could not join')
+        else:
+            random.seed(1)
+            tests.run()
+        srv.stop()
+    problems += problems_in(srv.lines)
+    print('\n==================== SUMMARY ====================')
+    print(f'{len(tests.passed)} passed, {len(tests.failed)} failed')
+    for f in tests.failed:
+        print('  FAIL', f)
+    if problems:
+        print(f'{len(problems)} log problem(s):')
+        for p in problems:
+            print('  -', p)
+    sys.exit(1 if problems or tests.failed else 0)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out'))

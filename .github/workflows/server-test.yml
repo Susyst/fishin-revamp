@@ -62,3 +62,45 @@ jobs:
           name: packs
           path: dist/
           if-no-files-found: ignore
+
+  bots:
+    # fake players (Carpet on Fabric) really play the pack: fishing, Struggles, weapons, bosses
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Fetch vanilla 26.3, Fabric and Carpet
+        id: vanilla
+        run: |
+          python3 tools/fetch_vanilla.py reports textures server fabric
+          echo "java=$(cat vendor/server/java_version.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.vanilla.outputs.java }}
+
+      - name: Build
+        run: |
+          python3 build.py out
+          python3 tools/make_botpack.py out
+
+      - name: Bots play the pack on 26.3
+        run: python3 tools/player_test.py out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bot-log
+          path: |
+            run-bots/logs/
+            run-bots/crash-reports/
+          if-no-files-found: ignore

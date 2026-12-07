@@ -6,3 +6,5 @@ __pycache__/
 /vendor/vanilla/
 /vendor/server/
 /vendor/client.jar
+run-bots/
+vendor/fabric/
