@@ -29,6 +29,13 @@ payload(13, 'ip:boss/siren_queen/geyser')
 projectile(4, 'ip:siren_crystal', 0.75, 1.2, 30, 'minecraft:end_rod', 'ip:boss/siren_queen/crystal_hit')
 life(5, 'ip:boss/siren_queen/geyser_fx')
 
+# rod tier each fished boss belongs to (Poseidon is summoned, not fished)
+TIER_OF = {'brinebeard': 1, 'matriarch': 2, 'siren_queen': 3, 'leviathan': 4}
+# v0.7: a Full Tide can bring up any fished boss (the rod's own two are twice as likely). Off until all 8 exist.
+MIXED_ROLL = False
+# bosses that float or fly on their own tick, never by mob AI
+FLOATERS = {'siren_queen', 'leviathan', 'poseidon'}
+
 BOSSES = {
     'brinebeard': dict(name='Brinebeard', title='Captain of the Drowned Fleet', hp=250, color='blue',
                        phases=["Captain's Wrath", 'All Hands on Deck!'], phase2=50),
@@ -92,6 +99,8 @@ def build(dp):
     siren_queen(dp)
     sys_leviathan.build(dp)
     sys_poseidon.build(dp)
+    import sys_bosses2          # imported by build.py first, so its bosses are registered everywhere
+    sys_bosses2.build(dp)
     loot(dp)
 
 
@@ -220,8 +229,10 @@ def cinema(dp):
             say(line, f'taunt{i}')
         dp.fn(f'boss/say/{bid}/taunt', ['execute store result score #r ip.t run random value 0..2'] +
               [f'execute if score #r ip.t matches {i} run function ip:boss/say/{bid}/taunt{i}' for i in range(3)])
-        conv = converge(V.dct(c['core'], c['main'], 1.5), 14, 0.22, 3.2, 1.2) + converge(V.dust(c['main'], 1.2), 10, 0.18, 2.4, 0.4, 0.3) + \
-            converge('minecraft:end_rod', 8, 0.2, 3.6, 2.0, 0.6)
+        conv = converge(V.dct(c['core'], c['main'], 1.5), 6, 0.22, 3.2, 1.2) + converge('minecraft:end_rod', 4, 0.2, 3.6, 2.0, 0.6)
+        for i in range(6):
+            conv.append(f'execute rotated {i * 60 + 15} 0 positioned ^ ^1.2 ^3.4 rotated ~180 8 run function ip:boss/cine/{bid}_ray')
+        dp.fn(f'boss/cine/{bid}_ray', V.glow(pal, 70, 'main', orient=True))
         dp.fn(f'boss/cine/{bid}_converge', conv)
         burst = [f'execute positioned ~ ~1.5 ~ run function ip:vfx/big/{pal}', f'function ip:vfx/shock/{pal}',
                  f'function ip:vfx/pillar/{pal}'] + V.glow(pal, 3, 'main', 1.5) + V.glow(pal, 4, 'core', 1.5) + [
@@ -282,9 +293,8 @@ def cinema(dp):
     dp.fn('boss/say_defeat', [f'execute if entity @s[tag=ip.b_{b}] run function ip:boss/say/{b}/defeat' for b in LINES])
     # the moment a boss takes the bait: a beam from the water, a blinding bloom and a shockwave
     hooked = []
-    for tier, b in ((1, 'brinebeard'), (2, 'matriarch'), (3, 'siren_queen'), (4, 'leviathan')):
+    for b in TIER_OF:
         pal = V.BOSS_PAL[b]
-        sel = '..1' if tier == 1 else (str(tier) if tier < 4 else '4..')
         dp.fn(f'boss/cine/hooked_{b}', [f'function ip:vfx/pillar/{pal}', f'function ip:vfx/shock/{pal}',
                                        f'execute positioned ~ ~1 ~ run function ip:vfx/big/{pal}'] +
               V.glow(pal, 3, 'main', 1) + V.glow(pal, 6, 'core'))
@@ -305,28 +315,31 @@ def common(dp):
     dp.fn('setup/bossbars', load)
 
     # #hrod = rod tier, #won = 1 if the Struggle was won, players tagged ip.me = the angler. Runs at the hook.
-    dp.fn('boss/spawn_for_tier', [
-        # v0.5: any boss can bite; the one that matches your rod is twice as likely as each other one
-        'execute store result score #r ip.t run random value 0..4',
-        # tests and operators can force the rod's own boss
-        'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
-        'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 0..1 run return run function ip:boss/cine/bite_brinebeard',
-        'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 2 run return run function ip:boss/cine/bite_matriarch',
-        'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 3 run return run function ip:boss/cine/bite_siren_queen',
-        'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 4 run return run function ip:boss/cine/bite_leviathan',
-        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 0..1 run return run function ip:boss/cine/bite_matriarch',
-        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 2 run return run function ip:boss/cine/bite_brinebeard',
-        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 3 run return run function ip:boss/cine/bite_siren_queen',
-        'execute if score #hrod ip.t matches 2 if score #r ip.t matches 4 run return run function ip:boss/cine/bite_leviathan',
-        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 0..1 run return run function ip:boss/cine/bite_siren_queen',
-        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 2 run return run function ip:boss/cine/bite_brinebeard',
-        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 3 run return run function ip:boss/cine/bite_matriarch',
-        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 4 run return run function ip:boss/cine/bite_leviathan',
-        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 0..1 run return run function ip:boss/cine/bite_leviathan',
-        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 2 run return run function ip:boss/cine/bite_brinebeard',
-        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 3 run return run function ip:boss/cine/bite_matriarch',
-        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 4 run return run function ip:boss/cine/bite_siren_queen',
-    ])
+    # v0.7: any fished boss can bite; the two that match your rod are twice as likely as each other one
+    by_tier = {}
+    for bid, tier in TIER_OF.items():
+        by_tier.setdefault(tier, []).append(bid)
+    n_all = len(TIER_OF)
+    sft = [f'execute store result score #r ip.t run random value 0..{n_all + 1}',
+           # tests and operators can force the rod's own bosses (1 = the first, 2 = the second)
+           'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
+           'execute if score #bossfix ip.var matches 2 run scoreboard players set #r ip.t 2']
+    for tier in sorted(by_tier):
+        sel = '..1' if tier == 1 else (str(tier) if tier < 4 else '4..')
+        own = by_tier[tier]
+        order = []
+        for o in own:
+            order += [o, o]
+        if len(own) == 1:
+            order += [own[0], own[0]]
+        if MIXED_ROLL:
+            order += [x for x in TIER_OF if x not in own]
+        else:
+            order = (order * 3)[:n_all + 2]
+        for i, bid in enumerate(order):
+            sft.append(f'execute if score #hrod ip.t matches {sel} if score #r ip.t matches {i} run return run function ip:boss/cine/bite_{bid}')
+    sft.append(f'function ip:boss/cine/bite_{by_tier[1][0]}')
+    dp.fn('boss/spawn_for_tier', sft)
     dp.fn('boss/setup', [
         'tag @s remove ip.new',
         'function ip:util/new_uid',
@@ -420,21 +433,12 @@ def common(dp):
         'function ip:boss/talk',
         'execute if score #t5 ip.var matches 0 run function ip:creature/ward',
         'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',
-        'execute if entity @s[tag=ip.b_brinebeard] run return run function ip:boss/brinebeard/tick',
-        'execute if entity @s[tag=ip.b_matriarch] run return run function ip:boss/matriarch/tick',
-        'execute if entity @s[tag=ip.b_siren_queen] run return run function ip:boss/siren_queen/tick',
-        'execute if entity @s[tag=ip.b_leviathan] run return run function ip:boss/leviathan/tick',
-        'execute if entity @s[tag=ip.b_poseidon] run return run function ip:boss/poseidon/tick',
-    ])
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run return run function ip:boss/{bid}/tick' for bid in BOSSES])
     dp.fn('boss/intro', [
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/intro_tick',
         'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/intro_tick',
-        'execute if entity @s[tag=ip.b_brinebeard] run function ip:boss/cine/brinebeard_intro',
-        'execute if entity @s[tag=ip.b_matriarch] run function ip:boss/cine/matriarch_intro',
-        'execute if entity @s[tag=ip.b_siren_queen] run function ip:boss/cine/siren_queen_intro',
-        'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/cine/leviathan_intro',
-        'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/cine/poseidon_intro',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/cine/{bid}_intro' for bid in BOSSES] + [
         'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
         'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
         'execute if score @s ip.age matches 32 run function ip:vfx/boss_charge',
@@ -456,9 +460,7 @@ def common(dp):
         'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.me',
         'execute if entity @s[tag=ip.b_brinebeard] if entity @a[tag=ip.me] run function ip:util/fling',
         # the Siren Queen floats: she moves by her own tick, never by mob AI
-        'execute if entity @s[tag=ip.b_siren_queen] run data modify entity @s NoAI set value 1b',
-        'execute if entity @s[tag=ip.b_leviathan] run data modify entity @s NoAI set value 1b',
-        'execute if entity @s[tag=ip.b_poseidon] run data modify entity @s NoAI set value 1b',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run data modify entity @s NoAI set value 1b' for bid in sorted(FLOATERS)] + [
         'tag @a[tag=ip.me] remove ip.me',
     ])
     # Opening: damage taken while tagged ip.open is doubled

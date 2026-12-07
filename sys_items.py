@@ -76,6 +76,7 @@ def recipes(dp, almanac_stack):
     # equipment
     shaped(dp, 'shell_necklace', [' S ', 'S S', ' N '], {'S': 'minecraft:string', 'N': 'minecraft:nautilus_shell'}, 'shell_necklace')
     shaped(dp, 'kelp_cloak', ['K K', 'KEK', 'KKK'], {'K': 'tangled_kelp', 'E': 'ench_cod'}, 'kelp_cloak')
+    shaped(dp, 'tide_tonic', [' K ', 'KCK', ' B '], {'K': 'tangled_kelp', 'C': 'ench_cod', 'B': 'minecraft:glass_bottle'}, 'tide_tonic', count=2, category='misc')
     shaped(dp, 'rope_belt', ['SSS', 'SES'], {'S': 'minecraft:string', 'E': 'ench_cod'}, 'rope_belt')
     shaped(dp, 'coral_bracelet', [' C ', 'CEC', ' C '], {'C': '#ip:live_coral', 'E': 'ench_cod'}, 'coral_bracelet')
     shaped(dp, 'angler_pendant', [' S ', 'SPS', ' R '], {'S': 'minecraft:string', 'P': 'ench_prismarine', 'R': 'reef_scale'}, 'angler_pendant')

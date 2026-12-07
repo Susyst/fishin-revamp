@@ -174,6 +174,20 @@ class Tests:
             self.wait(4)
             hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
             self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
+        # v0.6.1: abilities hit every mob, not only sea creatures (a cow and a skeleton here)
+        for mob in ('cow', 'skeleton'):
+            self.reset(x=196.5)
+            self.cmd(f'kill @e[type=minecraft:{mob},tag=pt.dummy]',
+                     f'summon minecraft:{mob} {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
+                     'attributes:[{id:"minecraft:max_health",base:40d}]}')
+            self.give('kelp_whip')
+            self.cmd(f'player Angler look at {196.5 + 4} {Y + 1} {Z}')
+            self.wait(4)
+            self.cmd('player Angler use once')
+            self.wait(8)
+            hp = self.s.count(f'data get entity @e[type=minecraft:{mob},tag=pt.dummy,limit=1] Health 10')
+            self.check(f'kelp_whip: lash hits a {mob} (not a sea creature)', hp is not None and 0 < hp < 400, f'health x10 = {hp}')
+            self.cmd(f'kill @e[type=minecraft:{mob},tag=pt.dummy]')
         # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
         for wid in ('kelp_whip', 'coral_polespear', 'siren_chord', 'stormlash'):
             self.reset()
@@ -425,7 +439,17 @@ class Tests:
         self.clean_world()
         if self.fish('normal catch', 'driftwood_rod', (999, 999, 999)):
             tide = self.score('Angler', 'ip.tide') or 0
-            self.check('normal catch: Tide goes up', tide > 0, f'tide {tide}')
+            self.check('normal catch: Tide goes up by at least 40 (v0.6.1)', tide >= 40, f'tide {tide}')
+        # v0.6.1: the Tide Tonic adds 150 Tide
+        self.reset()
+        self.give('tide_tonic', n=2)
+        self.cmd('player Angler use continuous')
+        self.wait(34)
+        self.cmd('player Angler stop')
+        tide = self.score('Angler', 'ip.tide') or 0
+        self.check('Tide Tonic: drinking it adds 150 Tide', tide >= 150, f'tide {tide}')
+        left = self.count('tide_tonic')
+        self.check('Tide Tonic: one used, then it is on cooldown', left == 1, f'{left} left')
         # a vanilla rod also gets the alert
         self.reset()
         self.cmd('item replace entity Angler weapon.mainhand with minecraft:fishing_rod', 'enchant Angler minecraft:lure 3')

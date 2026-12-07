@@ -1,4 +1,5 @@
 """Builds the Item Progression resource pack (26.3, pack format 97.1)."""
+from sys_base import PACK_VERSION, RP_KEY
 import io
 import json
 import math
@@ -472,8 +473,10 @@ def pack_icon(rp, T):
 def build_resourcepack():
     rp = RP()
     rp.json('pack.mcmeta', {'pack': {
-        'description': [{'text': 'Item Progression ', 'color': 'aqua'}, {'text': 'v0.3 textures', 'color': 'gray'}],
+        'description': [{'text': 'Item Progression ', 'color': 'aqua'}, {'text': f'v{PACK_VERSION} textures', 'color': 'gray'}],
         'min_format': 97, 'max_format': [97, 1]}})
+    # answers the datapack's join check (sys_base.player/rp_check)
+    rp.json('assets/ip/lang/en_us.json', {RP_KEY: f'✔ Item Progression textures v{PACK_VERSION}'})
     T = items(rp)
     box_models(rp)
     warn_models(rp)

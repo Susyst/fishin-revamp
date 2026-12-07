@@ -256,6 +256,26 @@ def drops():
         '...b32.32.......',
         '....3322R.......',
         '.....111........'], pal, outline='#17181D')
+    # ---- Tide Tonic (v0.6.1): a round flask of glowing sea-water with a kelp cork
+    pal = {'g': '#D8F4FF', 'G': '#8FC7DE', 'w': '#2FC8F0', 'W': '#5EF2E0', 'd': '#0B3F9A', 'f': '#FFFFFF',
+           'k': '#2A6420', 'K': '#4C9A33', 'b': '#1E8A7A'}
+    T['tide_tonic'] = ascii_sprite([
+        '................',
+        '......kKk.......',
+        '......KkK.......',
+        '.......g........',
+        '......gGg.......',
+        '......g.G.......',
+        '....gg...Gg.....',
+        '...g.fWWWW.G....',
+        '..g.fWWwwwWdG...',
+        '..gWWwwfwwwdG...',
+        '..gWwwwwwwwdG...',
+        '..gbwwwwwwddG...',
+        '...gbbwwwddG....',
+        '....GGddddG.....',
+        '......GGG.......',
+        '................'], pal, outline='#0A1A2A')
     # ---- Shark Tooth
     pal = {'y': '#C7A777', 'Y': '#8E7148', '4': '#FFFFFF', '3': '#EDE8DC', '2': '#CFC6B2', '1': '#A39A86'}
     T['shark_tooth'] = ascii_sprite([

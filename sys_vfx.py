@@ -41,6 +41,11 @@ PAL = {
     'divine': dict(core=0xFFFFFF, main=0x5FF2E0, deep=0x1A6B8A, acc=0xFFD54A),
     # v0.6 Tidal Wave: deep blue water with white foam
     'tidal': dict(core=0xF4FFFF, main=0x2FC8F0, deep=0x0B3F9A, acc=0xB8FFF4),
+    # v0.7 bosses: moss green with amber, venom magenta with lime, gloom teal-black with a lure glow, storm-violet manta
+    'moss': dict(core=0xF4FFE0, main=0x9BD84A, deep=0x2F5A1E, acc=0xFFC65A),
+    'venom': dict(core=0xFFE8FA, main=0xFF4FB8, deep=0x7A1050, acc=0xC8FF4A),
+    'gloom': dict(core=0xE8FFF8, main=0x3FF2C0, deep=0x08262A, acc=0xFFF27A),
+    'manta': dict(core=0xFFFFFF, main=0x9C8CFF, deep=0x241A6B, acc=0x7FF2FF),
 }
 PAL_ID = {name: i + 1 for i, name in enumerate(PAL)}
 TIER_PAL = {'t1': 'shore', 't1s': 'shore', 't2': 'reef', 't3': 'abyss', 't4': 'tempest',

@@ -490,6 +490,7 @@ def catch(dp):
     # run as the player, positioned where the bobber was; #out and #hrod set
     dp.fn('fish/on_catch_2', [
         'execute if score #hrod ip.t matches ..0 run return 0',
+        'function ip:tide/streak',
         'scoreboard players set @s ip.idle 0',
         'scoreboard players set @s ip.hud 8',
         'function ip:tide/gain_catch',
@@ -531,10 +532,17 @@ def catch(dp):
 def tide(dp):
     # Tide gain for a catch: base by rod tier, then Tide Gain %, Calm +20%, Storm x2
     dp.fn('tide/gain_catch', [
-        'scoreboard players set #g ip.t 25',
-        'execute if score #hrod ip.t matches 2 run scoreboard players set #g ip.t 18',
-        'execute if score #hrod ip.t matches 3 run scoreboard players set #g ip.t 14',
-        'execute if score #hrod ip.t matches 4.. run scoreboard players set #g ip.t 12',
+        # v0.6.1: Tide builds much faster (was 25/18/14/12)
+        'scoreboard players set #g ip.t 40',
+        'execute if score #hrod ip.t matches 2 run scoreboard players set #g ip.t 34',
+        'execute if score #hrod ip.t matches 3 run scoreboard players set #g ip.t 30',
+        'execute if score #hrod ip.t matches 4.. run scoreboard players set #g ip.t 26',
+        # Catch Streak: each catch within 30 seconds of the last adds +5 more (up to +25)
+        'scoreboard players operation #sk ip.t = @s ip.streak',
+        'scoreboard players remove #sk ip.t 1',
+        'execute if score #sk ip.t matches ..-1 run scoreboard players set #sk ip.t 0',
+        'scoreboard players operation #sk ip.t *= #5 ip.var',
+        'scoreboard players operation #g ip.t += #sk ip.t',
         'function ip:tide/apply_gain',
     ])
     dp.fn('tide/apply_gain', [
@@ -580,15 +588,37 @@ def tide(dp):
             f'scoreboard players set #g ip.t {gain}',
             'function ip:tide/apply_gain',
         ])
-    # drain once per second after 60s without catching
+    # Tide Tonic: +150 Tide (the item's own use_cooldown keeps it to one a minute)
+    dp.adv('tide/tonic', {'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+        'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'tide_tonic'}}}}}}},
+        'rewards': {'function': 'ip:tide/tonic'}})
+    dp.fn('tide/tonic', [
+        'advancement revoke @s only ip:tide/tonic',
+        'scoreboard players set @s ip.idle 0',
+        'scoreboard players set #g ip.t 150',
+        'function ip:tide/apply_gain',
+        'particle minecraft:bubble_column_up ~ ~0.5 ~ 0.3 0.4 0.3 0.1 20 force @s',
+        'playsound minecraft:block.bubble_column.upwards_inside player @s ~ ~ ~ 1 1.2',
+    ])
+    # streak: idle = seconds since the last catch or kill (checked before it is reset)
+    dp.fn('tide/streak', [
+        'execute if score @s ip.idle matches 31.. run scoreboard players set @s ip.streak 0',
+        'scoreboard players add @s ip.streak 1',
+        'execute if score @s ip.streak matches 7.. run scoreboard players set @s ip.streak 6',
+        'execute if score @s ip.streak matches 2.. run function ip:tide/streak_fx',
+    ])
+    dp.fn('tide/streak_fx', [f'execute if score @s ip.streak matches {n} run playsound minecraft:block.amethyst_block.chime player @s ~ ~ ~ 0.7 {p}'
+                             for n, p in ((2, 0.9), (3, 1.1), (4, 1.3), (5, 1.5), (6, 1.8))] +
+          ['particle minecraft:bubble_pop ~ ~0.6 ~ 0.3 0.2 0.3 0.05 8 force @s'])
+    # drain once per second after 90s without catching (v0.6.1: was 60s and 4 per second)
     dp.fn('tide/drain', [
         'scoreboard players add @s ip.idle 1',
-        'execute if score @s ip.idle matches ..60 run return 0',
+        'execute if score @s ip.idle matches ..90 run return 0',
         'execute if score @s ip.tide matches 1000.. run return 0',
         'execute if score @s ip.tide matches ..0 run return 0',
         'execute if score @s ip.e_nodrain matches 1.. run return 0',
-        'scoreboard players set #dr ip.t 4',
-        'execute if score @s ip.e_slow matches 1.. run scoreboard players set #dr ip.t 2',
+        'scoreboard players set #dr ip.t 3',
+        'execute if score @s ip.e_slow matches 1.. run scoreboard players set #dr ip.t 1',
         'scoreboard players operation @s ip.tide -= #dr ip.t',
         'execute if score @s ip.tide matches ..-1 run scoreboard players set @s ip.tide 0',
     ])

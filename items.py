@@ -178,6 +178,12 @@ Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
                                           'show_particles': False, 'show_icon': True}]}]}})
 Item('kelp_essence', 'minecraft:bone_meal', 'Kelp Essence', 'uncommon', 'CONSUMABLE',
      desc=['Use it on a crop to fully grow', 'every crop in a 3x3 around it.'])
+# v0.6.1: a drink that tops up your Tide (60s cooldown)
+Item('tide_tonic', MISC_BASE, 'Tide Tonic', 'rare', 'CONSUMABLE', stack=16,
+     desc=['Drink it for +150 Tide at once.', 'One every 60 seconds.'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.2, 'animation': 'drink',
+                                     'sound': 'minecraft:entity.generic.drink'},
+            'minecraft:use_cooldown': {'seconds': 60.0, 'cooldown_group': 'ip:tide_tonic'}})
 Item('prismarine_core', MISC_BASE, 'Prismarine Core', 'rare', 'UPGRADE', stack=16,
      desc=['Hold a pickaxe in your main hand', 'and this in your offhand, then', 'right click: the pickaxe gets', '+15% Mining Speed (once per pickaxe).'],
      comps={'minecraft:consumable': {'consume_seconds': 1.0, 'animation': 'brush', 'has_consume_particles': False,
@@ -234,7 +240,7 @@ PEARLS = {
     'swift': ('Swift Pearl', 'rare', '#FFD45E', '+0.3 Attack Speed, +3% Cooldown Reduction', True),
     'vital': ('Vital Pearl', 'rare', '#FF8FB8', '+1 Heart', False),
     'guard': ('Guard Pearl', 'rare', '#6FA8FF', '+3% Sea Ward', False),
-    'tide': ('Tide Pearl', 'epic', '#5EF2E0', '+2% Sea Creature Chance', False),
+    'tide': ('Tide Pearl', 'epic', '#5EF2E0', '+2% Sea Creature Chance, +8% Tide Gain', False),
     'lucky': ('Lucky Pearl', 'epic', '#9DFF7A', '+1% Treasure Chance', False),
 }
 for pid, (pname, prar, pcol, peff, pweap) in PEARLS.items():
@@ -498,9 +504,9 @@ def equipment(id, name, rarity, slot, stats=None, desc=(), effect_lines=(), flag
                                          'sound': 'minecraft:item.armor.equip_chain'}})
 
 
-equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 3}, ['A nautilus shell on a string.'])
-equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {}, ['Damp, heavy, comfortable.'],
-          ['Your Tide drains 50% slower.'], {'slowdrain': 1})
+equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 3, 'tg': 10}, ['A nautilus shell on a string.'])
+equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {'tg': 10}, ['Damp, heavy, comfortable.'],
+          ['Your Tide drains only 1 per second.'], {'slowdrain': 1})
 equipment('rope_belt', 'Rope Belt', 'uncommon', 'belt', {'trc': 3}, ['Knotted the sailor way.'])
 equipment('coral_bracelet', 'Coral Bracelet', 'uncommon', 'brace', {'sw': 5}, ['Bright coral beads.'])
 equipment('angler_pendant', "Angler's Pendant", 'rare', 'neck', {'scc': 5, 'sz': 25}, ['A lure of polished reef scale.'])

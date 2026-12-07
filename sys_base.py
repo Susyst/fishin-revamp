@@ -1,5 +1,9 @@
 """Load, tick, scoreboards, player setup and shared utilities."""
+import json
 from core import NS, js, t
+
+PACK_VERSION = '0.6.1'
+RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
     'ip.var': 'dummy', 'ip.t': 'dummy', 'ip.pid': 'dummy', 'ip.uid': 'dummy', 'ip.owner': 'dummy',
@@ -11,10 +15,10 @@ OBJECTIVES = {
     'ip.scc': 'dummy', 'ip.tg': 'dummy', 'ip.trc': 'dummy', 'ip.sw': 'dummy', 'ip.ss': 'dummy',
     'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.cmag': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
-    'ip.e_scc': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
+    'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
     'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
     # tide
-    'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
+    'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.streak': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
     # callings
     'ip.c_vit': 'dummy', 'ip.c_hunt': 'dummy', 'ip.c_shell': 'dummy', 'ip.c_cur': 'dummy',
     'ip.c_fort': 'dummy', 'ip.hotd': 'dummy', 'ip.vitap': 'dummy', 'ip.curap': 'dummy',
@@ -150,6 +154,15 @@ def build(dp):
         'loot give @s loot ip:items/almanac',
         f'tellraw @s {js([t("⚓ ", "dark_aqua"), t("Welcome! You got the ", "aqua"), t("Fisher’s Almanac", "gold"), t(". It explains everything in this pack.", "aqua")])}',
         'scoreboard players enable @s ip.menu',
+        'function ip:player/rp_check',
+    ])
+    # The resource pack answers this key; without the current pack the client shows the fallback warning.
+    dp.fn('player/rp_check', [
+        # the fallback carries its own red (legacy colour code); the pack's answer stays dark gray
+        'tellraw @s ' + json.dumps({'translate': RP_KEY, 'color': 'dark_gray', 'fallback':
+            '\u00a7c⚠ Item Progression: your resource pack is missing or older than v' + PACK_VERSION +
+            '. Install the v' + PACK_VERSION + ' resource pack, or new mobs and items show as purple-black cubes.'},
+            ensure_ascii=False),
     ])
     dp.fn('player/tick', [
         'execute if score @s ip.deaths matches 1.. run function ip:player/died',
@@ -217,6 +230,7 @@ def build(dp):
     ])
     dp.fn('player/rejoin', [
         'scoreboard players set @s ip.leave 0',
+        'function ip:player/rp_check',
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
     ])
 

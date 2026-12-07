@@ -66,7 +66,7 @@ def stats(dp):
         'function ip:boost/stats',
     ]
     # equipment, callings
-    body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'trc', 'sw', 'sz', 'cdr']]
+    body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'tg', 'trc', 'sw', 'sz', 'cdr']]
     body += [
         'scoreboard players operation #c ip.t = @s ip.c_hunt',
         'scoreboard players operation #c ip.t *= #2 ip.var',
@@ -193,7 +193,7 @@ def equipment(dp):
         'scoreboard players set @s ip.e_cdr 0', 'scoreboard players set @s ip.e_slow 0',
         'scoreboard players set @s ip.e_nodrain 0', 'scoreboard players set @s ip.e_nv 0',
         'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
-        'scoreboard players set @s ip.e_abyss 0',
+        'scoreboard players set @s ip.e_abyss 0', 'scoreboard players set @s ip.e_tg 0',
         'function ip:eq/pid',
         'function ip:eq/recalc_m with storage ip:tmp eq',
         'attribute @s minecraft:knockback_resistance modifier remove ip:anchor_belt',
@@ -558,7 +558,7 @@ def kraken(dp):
     ])
     dp.fn('gear/kraken_tick', [
         'particle minecraft:squid_ink ~ ~0.3 ~ 1.5 0.2 1.5 0.01 6 force @a[distance=..32]',
-        'execute as @e[type=#ip:drenchable,distance=..3.5] run function ip:gear/drench',
+        'execute as @e[type=#ip:mob,distance=..3.5] run function ip:gear/drench',
     ])
     dp.fn('gear/drench', [
         'execute unless score @s ip.drench matches 1.. run attribute @s minecraft:armor modifier add ip:drenched -4 add_value',
@@ -580,7 +580,16 @@ def kraken(dp):
         'spider', 'cave_spider', 'creeper', 'witch', 'guardian', 'elder_guardian', 'pufferfish', 'slime',
         'magma_cube', 'enderman', 'endermite', 'silverfish', 'pillager', 'vindicator', 'evoker', 'ravager',
         'vex', 'blaze', 'ghast', 'piglin', 'piglin_brute', 'zombified_piglin', 'hoglin', 'zoglin', 'phantom',
-        'breeze', 'creaking', 'shulker', 'warden', 'wither']])
+        'breeze', 'creaking', 'shulker', 'warden', 'wither',
+        # v0.6.1: the rest of the hostile mobs in 26.3
+        'giant', 'illusioner', 'parched', 'zombie_horse', 'zombie_nautilus', 'camel_husk', 'ender_dragon']])
+    # v0.6.1: fishing weapons hit every mob they touch (homing and chains still pick hostiles first:
+    # those use ip:drenchable). Players, villagers, traders, golems, allays and happy ghasts are spared.
+    dp.tag('entity_type', 'mob', ['#ip:drenchable'] + [f'minecraft:{m}' for m in [
+        'armadillo', 'axolotl', 'bat', 'bee', 'camel', 'cat', 'chicken', 'cod', 'cow', 'dolphin', 'donkey',
+        'fox', 'frog', 'glow_squid', 'goat', 'horse', 'llama', 'mooshroom', 'mule', 'nautilus', 'ocelot', 'panda',
+        'parrot', 'pig', 'polar_bear', 'rabbit', 'salmon', 'sheep', 'skeleton_horse', 'sniffer', 'squid', 'strider',
+        'tadpole', 'trader_llama', 'tropical_fish', 'turtle', 'wolf']])
 
 
 # ====================================================================== Conches (server-wide)

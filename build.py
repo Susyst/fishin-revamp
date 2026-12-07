@@ -14,13 +14,14 @@ import sys_fx
 import sys_fishing
 import sys_creatures
 import sys_bosses
+import sys_bosses2
 import sys_gear
 import sys_weapons
 import sys_guide
 import sys_vfx
 import sys_tidal
 
-VERSION = '0.6.0'
+from sys_base import PACK_VERSION as VERSION   # one place: sys_base.PACK_VERSION
 
 
 def build_datapack():

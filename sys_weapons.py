@@ -92,7 +92,7 @@ def build(dp):
     ray.append('scoreboard players operation #glint ip.t %= #3 ip.var')
     ray.append('execute if score #glint ip.t matches 0 run particle minecraft:end_rod ~ ~ ~ 0.02 0.02 0.02 0.01 1 force @a[distance=..48]')
     ray += [
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,tag=!ip.lashed] at @s run function ip:weapon/hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,tag=!ip.lashed] at @s run function ip:weapon/hit',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] run function ip:boss/leviathan/lash_body',
         'execute unless block ~ ~ ~ #ip:passable run return run function ip:weapon/tip',
         'execute if score #range ip.t matches ..0 run return run function ip:weapon/tip',
@@ -164,7 +164,7 @@ def build(dp):
         f'particle {V.spell(0x8A4EE0, 1.0)} ~ ~ ~ 1.0 0.5 1.0 0 14 force @a[distance=..48]',
         'particle minecraft:glow ~ ~ ~ 1 0.5 1 0.05 10 force @a[distance=..48]',
         'playsound minecraft:entity.glow_squid.squirt player @a ~ ~ ~ 1 0.6',
-        'execute as @e[type=#ip:drenchable,distance=..2.8] run function ip:weapon/ink_mob',
+        'execute as @e[type=#ip:mob,distance=..2.8] run function ip:weapon/ink_mob',
     ])
     dp.fn('weapon/ink_mob', [
         'effect give @s minecraft:slowness 4 1',
@@ -193,7 +193,7 @@ def build(dp):
         f'$particle {V.dct(0xFFFFFF, 0xE0C4FF, 1.3)} ~ ~ ~ $(r) 0.35 $(r) 0 12 force @a[distance=..48]',
         f'$particle {V.spell(0x8FF2F5, 0.6)} ~ ~ ~ $(r) 0.3 $(r) 0 6 force @a[distance=..48]',
         '$particle minecraft:end_rod ~ ~ ~ $(r) 0.2 $(r) 0.02 3 force @a[distance=..48]',
-        '$execute as @e[type=#ip:drenchable,distance=..$(r),tag=!ip.lashed] at @s run function ip:weapon/chord_hit',
+        '$execute as @e[type=#ip:mob,distance=..$(r),tag=!ip.lashed] at @s run function ip:weapon/chord_hit',
     ])
     dp.fn('weapon/chord_hit', [
         'tag @s add ip.lashed',
@@ -312,7 +312,7 @@ def endgame(dp):
         'scoreboard players set #tb ip.t 0',
     ] + [f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:tidebreaker",levels:{n}}}]] run scoreboard players set #tb ip.t {n}' for n in range(1, 6)] + [
         'scoreboard players operation #ss ip.t = @s ip.ss',
-        'execute as @e[type=#ip:drenchable,distance=..5,tag=!ip.lashed] at @s run function ip:weapon/blink_hit',
+        'execute as @e[type=#ip:mob,distance=..5,tag=!ip.lashed] at @s run function ip:weapon/blink_hit',
         'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..5] run function ip:boss/leviathan/blink_body',
         'tag @e[tag=ip.lashed] remove ip.lashed',
         'tag @s remove ip.atk',
@@ -404,7 +404,7 @@ def endgame(dp):
         # after a short throw it bends toward the nearest mob (about 25 degrees a tick)
         'execute if score @s ip.cd2 matches 1 if score @s ip.age matches 3.. positioned ^ ^ ^2.5 if entity @e[type=#ip:drenchable,distance=..12] facing entity @n[type=#ip:drenchable,distance=..12] eyes positioned ^ ^ ^0.4 run rotate @s facing ~ ~ ~',
         'execute if score @s ip.cd2 matches 2 if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:mob,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit_body',
         'execute rotated as @s unless block ^ ^ ^0.6 #ip:passable run return run function ip:weapon/squall_fizzle',
         'execute unless entity @s[tag=ip.orb] rotated as @s run tp @s ^ ^ ^1.1',
@@ -427,7 +427,7 @@ def endgame(dp):
     dp.fn('weapon/squall_hit', [
         'function ip:weapon/squall_owner',
         'scoreboard players operation #qd ip.t = @s ip.cd1',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
         'function ip:weapon/squall_pop',
     ])
     dp.fn('weapon/squall_hit_body', [
@@ -547,13 +547,13 @@ def endgame(dp):
     for k, m in MACE.items():
         c = V.PAL[m['pal']]
         out.append(f'execute if score @s ip.cd3 matches {k} run particle {V.dct(c["core"], c["main"], 1.2)} ~ ~ ~ 0.08 0.08 0.08 0 3 force @a[distance=..48]')
-    out.append('execute positioned ~-0.7 ~-0.7 ~-0.7 if entity @e[type=#ip:drenchable,dx=0.4,dy=0.4,dz=0.4] at @s run function ip:weapon/mace_hit')
+    out.append('execute positioned ~-0.7 ~-0.7 ~-0.7 if entity @e[type=#ip:mob,dx=0.4,dy=0.4,dz=0.4] at @s run function ip:weapon/mace_hit')
     dp.fn('weapon/mace_out', out)
     hit = ['function ip:weapon/squall_owner']
     for k, m in MACE.items():
         hit.append(f'execute if score @s ip.cd3 matches {k} run scoreboard players set #qd ip.t {m["dmg"]}')
     hit += [
-        'execute positioned ~-0.7 ~-0.7 ~-0.7 as @e[type=#ip:drenchable,dx=0.4,dy=0.4,dz=0.4,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
+        'execute positioned ~-0.7 ~-0.7 ~-0.7 as @e[type=#ip:mob,dx=0.4,dy=0.4,dz=0.4,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
         'playsound minecraft:item.mace.smash_ground player @a ~ ~ ~ 0.8 1.1',
         'particle minecraft:crit ~ ~ ~ 0.3 0.3 0.3 0.3 10 force @a[distance=..48]',
     ]
@@ -614,7 +614,7 @@ def endgame(dp):
     dp.fn('weapon/pbolt_tick', [
         'scoreboard players add @s ip.age 1',
         'execute if score @s ip.age matches 20.. run return run function ip:weapon/squall_fizzle',
-        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=#ip:drenchable,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=#ip:mob,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
         'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s unless block ^ ^ ^0.7 #ip:passable run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s run tp @s ^ ^ ^1.3',
@@ -624,8 +624,8 @@ def endgame(dp):
     # lightning where it lands: 14 to the mob it hit, 8 to everything within 3 (bosses take a third)
     dp.fn('weapon/pbolt_hit', [
         'function ip:weapon/squall_owner',
-        'tag @e[type=#ip:drenchable,distance=..1.6,sort=nearest,limit=1] add ip.pfirst',
-        'execute as @e[type=#ip:drenchable,distance=..3] at @s run function ip:weapon/pbolt_bank',
+        'tag @e[type=#ip:mob,distance=..1.6,sort=nearest,limit=1] add ip.pfirst',
+        'execute as @e[type=#ip:mob,distance=..3] at @s run function ip:weapon/pbolt_bank',
         'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..2] run function ip:boss/leviathan/squall_body',
         'tag @e[tag=ip.pfirst] remove ip.pfirst',
         'function ip:vfx/bolt',
@@ -684,7 +684,7 @@ def endgame(dp):
         'function ip:weapon/squall_owner',
         'scoreboard players operation #wv ip.t = @s ip.uid',
         'tag @s add ip.wcur',
-        'execute as @e[type=#ip:drenchable,distance=..2.8] unless score @s ip.wvid = #wv ip.t at @s run function ip:weapon/wave_hit',
+        'execute as @e[type=#ip:mob,distance=..2.8] unless score @s ip.wvid = #wv ip.t at @s run function ip:weapon/wave_hit',
         'tag @s remove ip.wcur',
     ])
     dp.fn('weapon/wave_hit', [

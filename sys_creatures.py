@@ -189,7 +189,7 @@ for _n in range(1, 5):
                        drops='A Tidal Cache, Booster Pearls, chest-only books',
                        tip='Back off from the small ring. When the wide ring of foam rolls out, get in close.'))
 
-KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 't3': 60, 't4': 70, 'rare': 120}
+KILL_TIERS = {'t1': 60, 't1s': 22, 't2': 75, 't3': 90, 't4': 105, 'rare': 180}   # v0.6.1: x1.5
 ABYSS = ['deep_lurker', 'siren', 'angler']
 
 # ------------------------------------------------------------------ attacks

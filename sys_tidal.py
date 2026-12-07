@@ -277,8 +277,8 @@ def wave(dp):
 
 # ---------------------------------------------------------------- booster pearls
 ATTR = {'sharp': ('minecraft:attack_damage', 2.0), 'swift': ('minecraft:attack_speed', 0.3), 'vital': ('minecraft:max_health', 2.0)}
-STAT_MAIN = {'sharp': ('ss', 4), 'swift': ('cdr', 3), 'guard': ('sw', 3), 'tide': ('scc', 2), 'lucky': ('trc', 1)}
-STAT_ARMOR = {'guard': ('sw', 3), 'tide': ('scc', 2), 'lucky': ('trc', 1)}
+STAT_MAIN = {'sharp': [('ss', 4)], 'swift': [('cdr', 3)], 'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)]}
+STAT_ARMOR = {'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)]}
 SLOTS = {'off': 'weapon.offhand', 'main': 'weapon.mainhand'}
 
 
@@ -352,16 +352,18 @@ def boosters(dp):
           'unless items entity @s weapon.mainhand *[minecraft:equippable] run function ip:boost/st_main']
     main = []
     for n in range(1, 4):
-        for k, (stat, v) in STAT_MAIN.items():
-            main.append(cd('weapon.mainhand', f'bp{n}:"{k}"') + f' run scoreboard players add @s ip.{stat} {v}')
+        for k, sv in STAT_MAIN.items():
+            for stat, v in sv:
+                main.append(cd('weapon.mainhand', f'bp{n}:"{k}"') + f' run scoreboard players add @s ip.{stat} {v}')
     dp.fn('boost/st_main', main)
     for part in ('head', 'chest', 'legs', 'feet'):
         slot = f'armor.{part}'
         st.append(cd(slot, 'bst:"1"') + f' run function ip:boost/st_{part}')
         body = []
         for n in range(1, 4):
-            for k, (stat, v) in STAT_ARMOR.items():
-                body.append(cd(slot, f'bp{n}:"{k}"') + f' run scoreboard players add @s ip.{stat} {v}')
+            for k, sv in STAT_ARMOR.items():
+                for stat, v in sv:
+                    body.append(cd(slot, f'bp{n}:"{k}"') + f' run scoreboard players add @s ip.{stat} {v}')
         dp.fn(f'boost/st_{part}', body)
     dp.fn('boost/stats', st)
 

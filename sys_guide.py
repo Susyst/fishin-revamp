@@ -92,10 +92,13 @@ def build(dp):
         (('do not build Tide or catch sea creatures.', 'dark_gray'),),
     ))])
     page(dp, 'tide', 'The Tide', [msg(txt(
-        (('Every catch', 'aqua'), (' with a custom rod raises your Tide (+25 with the', 'gray')),
-        '  Driftwood Rod, +18 Coral Rod, +14 Abyssal Rod, then +Tide Gain %).',
-        (('Killing sea creatures', 'aqua'), (' raises it more: +40 Shoreline, +50 Reef,', 'gray')),
-        '  +60 Abyss, +120 rare creatures, +15 per Brine Squid.',
+        (('Every catch', 'aqua'), (' with a custom rod raises your Tide (+40 Driftwood,', 'gray')),
+        '  +34 Coral, +30 Abyssal, +26 Stormcaller Rod, then +Tide Gain %).',
+        (('Catch Streak:', 'aqua'), (' each catch within 30s of the last adds +5 more (up to +25).', 'gray')),
+        (('Killing sea creatures', 'aqua'), (' raises it more: +60 Shoreline, +75 Reef,', 'gray')),
+        '  +90 Abyss, +105 Tempest, +180 rare creatures, +22 per Brine Squid.',
+        (('Tide Tonic:', 'aqua'), (' drink for +150 Tide (one a minute).', 'gray')),
+        (('Tide Gain:', 'aqua'), (' rods, Shell Necklace, Kelp Cloak, Tide Pearls, Deep Pull.', 'gray')),
         '',
         (('Low', 'gray'), (' 0  →  ', 'dark_gray'), ('Rising', 'aqua'), (' 250  →  ', 'dark_gray'), ('High', 'blue'),
          (' 500  →  ', 'dark_gray'), ('Surging', 'dark_aqua'), (' 750  →  ', 'dark_gray'), ('FULL', 'gold', True), (' 1000', 'dark_gray')),
@@ -103,8 +106,8 @@ def build(dp):
         'trophy fish and great chests more likely.',
         '',
         (('Full Tide:', 'gold', True), (' your next catch is your rod’s boss. It uses up the Tide.', 'gray')),
-        (('Low tide:', 'gray', True), (' after 60 seconds without catching or killing, your', 'gray')),
-        '  Tide drains 4 per second (Kelp Cloak: 2, Pearl of the Abyss: never).',
+        (('Low tide:', 'gray', True), (' after 90 seconds without catching or killing, your', 'gray')),
+        '  Tide drains 3 per second (Kelp Cloak: 1, Pearl of the Abyss: never).',
         '  Full Tide never drains.',
     ))])
     page(dp, 'struggle', 'The Struggle', [msg(txt(
@@ -236,10 +239,10 @@ def build(dp):
                 (('Right click', 'yellow', True), (' a piece to wear it. If the slot was full, the old piece', 'gray')),
                 'comes back to you. Open My Equipment from the main page to see',
                 'what you wear and take pieces off. Their stats add to your armor.')),
-        item_body('shell_necklace', 'Necklace, early: +3% Sea Creature Chance.'),
+        item_body('shell_necklace', 'Necklace, early: +3% Sea Creature Chance, +10% Tide Gain.'),
         item_body('angler_pendant', "Necklace, mid: +5% Sea Creature Chance, +25% Struggle Zone."),
         item_body('siren_pendant', "Necklace, Abyss: +6% Sea Creature Chance, +40% Struggle Zone."),
-        item_body('kelp_cloak', 'Cloak, early: Tide drains half as fast.'),
+        item_body('kelp_cloak', 'Cloak, early: +10% Tide Gain, Tide drains only 1 per second.'),
         item_body('reef_cloak', 'Cloak, mid: +10% Sea Ward, Night Vision underwater.'),
         item_body('abyssal_cloak', 'Cloak, Abyss: +12% Sea Ward, Night Vision everywhere, no Darkness.'),
         item_body('rope_belt', 'Belt, early: +3% Treasure Chance.'),
@@ -333,6 +336,7 @@ def build(dp):
     page(dp, 'other', 'Drops for Other Skills', [
         item_body('sea_salt', 'Eat for Haste I for 5 minutes: mine faster.'),
         item_body('kelp_essence', 'Use on a crop: grows every crop in a 3x3.'),
+        item_body('tide_tonic', '3 Tangled Kelp, Enchanted Raw Cod and a Glass Bottle (makes 2). Drink: +150 Tide, one a minute.'),
         item_body('prismarine_core', 'Pickaxe in main hand, core in offhand, hold right click: +15% Mining Speed.'),
         item_body('shark_tooth', 'Sword or axe in main hand, tooth in offhand, hold right click: +2 damage.'),
         item_body('heart_of_deep', '+1 permanent heart (up to 5).'),
@@ -366,7 +370,7 @@ def build(dp):
                  'poseidon': ('A Trident Offering at the Altar of Poseidon', "Poseidon's Crest, Tidal Essence, Crown of Poseidon (rare), books, chests",
                               'Kill the servants to break his tide shield. Hit him hard while he is Spent.')}
     for bid, b in BOSSES.items():
-        w, d, tip = boss_tips[bid]
+        w, d, tip = b['tip'] if 'tip' in b else boss_tips[bid]
         dp.json(f'data/{NS}/dialog/bestiary/{bid}.json', {
             'type': 'minecraft:notice', 'title': t(b['name'], 'red', bold=True),
             'body': [msg(txt((('Health: ', 'gray'), (f'{b["hp"]}❤', 'red')),
