@@ -138,10 +138,23 @@ Item('siren_scale', 'minecraft:petrified_oak_slab', 'Siren Scale', 'epic', 'BOSS
 Item('siren_voice', 'minecraft:structure_void', "Siren's Voice", 'legendary', 'BOSS DROP',
      desc=['A note that never stopped', 'ringing. Crafts the Siren\'s Chord', 'and the Siren\'s Horn.'], glint=True)
 
+# Tempest (tier 4)
+Item('storm_core', 'minecraft:barrier', 'Storm Core', 'epic', 'MATERIAL',
+     desc=['A knot of lightning that never', 'grounds. Tempest creatures drop it.', 'Crafts Tempest gear.'], glint=False)
+Item('leviathan_scale', 'minecraft:light', 'Leviathan Scale', 'legendary', 'BOSS DROP',
+     desc=['Each one is the size of a shield', 'and still smells of the storm.', 'Crafts Tempest Armor.'], glint=False)
+Item('leviathan_fang', 'minecraft:infested_cobblestone', 'Leviathan Fang', 'legendary', 'BOSS DROP',
+     desc=['Rare from the Leviathan. The', 'blade of Undertow is cut from it.'], glint=True)
+Item('trident_shard', 'minecraft:infested_stone', 'Trident Shard', 'legendary', 'BOSS DROP',
+     desc=['A piece of a god\'s trident, lost', 'in the Leviathan\'s belly. Crafts', 'the Squall Trident.'], glint=True)
+
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
-                  'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice']
+                  'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice',
+                  'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard']
 # ingredient bases that are blocks a player could place
-PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void'}
+PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void',
+                   'storm_core': 'minecraft:barrier', 'leviathan_scale': 'minecraft:light',
+                   'leviathan_fang': 'minecraft:infested_cobblestone', 'trident_shard': 'minecraft:infested_stone'}
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -224,6 +237,13 @@ Item('abyssal_rod', 'minecraft:fishing_rod', 'Abyssal Rod', 'epic', 'FISHING ROD
                  line(('Full Tide boss: ', 'gray'), ('The Siren Queen', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 3}}, **HIDE_GEAR))
 
+Item('stormcaller_rod', 'minecraft:fishing_rod', 'Stormcaller Rod', 'legendary', 'FISHING ROD', stack=1, model='rod',
+     stats={'scc': 20, 'tg': 30, 'sz': 30}, data={'rod': '4'},
+     desc=['A lightning rod with a hook.', 'During a Storm Conch it doubles', 'your Sea Creature Chance.'],
+     extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
+                 line(('Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+     comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 4}}, **HIDE_GEAR))
+
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
     comps = {
@@ -271,6 +291,41 @@ rod_weapon('siren_chord', "Siren's Chord", 'legendary', 10, 1.2, 6.0, 'Sound Wav
            ['Sends a wave of sound 8 blocks', 'ahead: 9 damage to every mob in', 'the cone, knocks them back and', 'heals you 1 heart per mob hit.', '1.6s cooldown.'],
            ['Strikes up to 6 blocks away and', 'pierces every mob in the line.'],
            {'lash': 'chord'}, ["Strung with the Queen's own voice."])
+
+rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning',
+           ['Lash out 11 blocks for 12 damage.', 'Lightning jumps from the first mob', 'hit to 4 more for 7 damage each.', '1.4s cooldown.'],
+           ['Strikes up to 6.5 blocks away and', 'pierces every mob in the line.'],
+           {'lash': 'storm'}, ['Braided from storm-core wire.'])
+
+
+# =============================================================== endgame weapons (Leviathan drops)
+def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon'):
+    comps = {
+        'minecraft:unbreakable': {},
+        'minecraft:attribute_modifiers': [
+            attr('attack_damage', float(dmg - 1), 'add_value', 'mainhand', 'endgame_damage'),
+            attr('attack_speed', float(speed - 4.0), 'add_value', 'mainhand', 'endgame_speed'),
+        ],
+        'minecraft:enchantable': {'value': 15},
+        'minecraft:enchantment_glint_override': False,
+    }
+    if reach:
+        comps['minecraft:attack_range'] = {'max_reach': reach, 'min_reach': 0.0, 'hitbox_margin': 0.3}
+    comps.update(HIDE_GEAR)
+    top = [line(('Damage: ', 'gray'), (f'+{dmg}', 'red')), line(('Attack Speed: ', 'gray'), (f'{speed}', 'yellow'))]
+    Item(id, 'minecraft:carrot_on_a_stick', name, 'mythic', 'SWORD' if 'blink' in data.values() else 'TRIDENT',
+         stack=1, model=model, data=dict({'ew': data['ew']}), desc=desc, lore_stats_extra=top,
+         ability=[abil], comps=comps)
+
+
+endgame_weapon('undertow', 'Undertow', 13, 1.6,
+               ability('Rip Current', 'RIGHT CLICK', 'Ride a current 8 blocks forward.',
+                       'Where you land, a wave bursts out:', '15 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
+                       '0.6s cooldown. Bosses only take', 'a quarter of the burst.'),
+               {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'])
+endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
+               ability('Squall Volley', 'RIGHT CLICK', 'Throws a spectral trident that', 'curves into the nearest mob ahead', 'for 7 damage. Hold right click to', 'throw 5 a second. Bosses only', 'take a third.'),
+               {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])
 
 # =============================================================== armor
 ARMOR_SLOTS = [('helmet', 'head', 'Helmet', 'HELMET'), ('chestplate', 'chest', 'Chestplate', 'CHESTPLATE'),
@@ -321,6 +376,11 @@ armor_set('abyssal', 'Abyssal', 'epic', [3, 7, 6, 3], 2,
           {'scc': [6, 6, 6, 6], 'sw': [8, 11, 10, 6], 'ss': [7, 9, 8, 6]},
           bonus('Eyes of the Deep', 'Night Vision, and Darkness and', 'Blindness wear off at once.'),
           ['Siren scales over a frame of', 'deep prismarine.'], health=[0, 2, 2, 0])
+
+armor_set('tempest', 'Tempest', 'legendary', [3, 8, 6, 3], 3,
+          {'scc': [8, 8, 8, 8], 'sw': [10, 14, 12, 9], 'ss': [9, 12, 11, 8]},
+          bonus('Eye of the Storm', 'Lightning from Tempest creatures', 'and the Leviathan cannot hurt you.', 'Sea creatures you fish up are', 'struck for 15% of their health.'),
+          ['Leviathan scales riveted with', 'storm-core wire.'], health=[0, 2, 2, 2])
 
 Item('tidewalker_boots', 'minecraft:leather_boots', 'Tidewalker Boots', 'legendary', 'BOOTS', stack=1,
      stats={'sw': 4}, data={'set': 'tidewalker'},
@@ -376,6 +436,11 @@ equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 3}, ['O
 equipment('siren_pendant', "Siren's Pendant", 'epic', 'neck', {'scc': 6, 'sz': 40}, ['It hums when a big one bites.'])
 equipment('abyssal_cloak', 'Abyssal Cloak', 'epic', 'cloak', {'sw': 12}, ['Woven in the dark, for the dark.'],
           ['Night Vision everywhere, and', 'Darkness wears off at once.'], {'abyss': 1})
+
+equipment('leviathan_pendant', 'Leviathan Pendant', 'legendary', 'neck', {'scc': 8, 'sz': 50},
+          ['A Leviathan scale on a', 'storm-core chain.'])
+equipment('storm_belt', 'Storm Belt', 'legendary', 'belt', {'trc': 5, 'sw': 8}, ['It hums before thunder.'],
+          ['+50% Knockback Resistance.'], {'kb': 1})
 
 EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
 

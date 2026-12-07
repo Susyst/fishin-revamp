@@ -34,6 +34,7 @@ def hook(dp):
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"1"}}}}] run scoreboard players set #rt ip.t 1',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"2"}}}}] run scoreboard players set #rt ip.t 2',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"3"}}}}] run scoreboard players set #rt ip.t 3',
+            f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"4"}}}}] run scoreboard players set #rt ip.t 4',
         ])
     dp.fn('fish/hook_tick', [
         'function ip:fish/bite_watch',
@@ -274,6 +275,7 @@ def tide(dp):
         'scoreboard players set #g ip.t 25',
         'execute if score #hrod ip.t matches 2 run scoreboard players set #g ip.t 18',
         'execute if score #hrod ip.t matches 3 run scoreboard players set #g ip.t 14',
+        'execute if score #hrod ip.t matches 4 run scoreboard players set #g ip.t 12',
         'function ip:tide/apply_gain',
     ])
     dp.fn('tide/apply_gain', [
@@ -400,6 +402,8 @@ def hud(dp):
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"2"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"3"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"3"}}] run return run function ip:hud/tide',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"4"}}] run return run function ip:hud/tide',
+        'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run return run function ip:hud/tide',
         'execute if score @s ip.hud matches 1.. run function ip:hud/tide',
     ])
     dp.fn('hud/tide', [

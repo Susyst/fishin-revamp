@@ -142,7 +142,7 @@ def build(outdir):
     ])
 
     # ---------------------------------------------------------------- 5. rod tier detection
-    for iid, tier in (('driftwood_rod', 1), ('coral_rod', 2), ('abyssal_rod', 3)):
+    for iid, tier in (('driftwood_rod', 1), ('coral_rod', 2), ('abyssal_rod', 3), ('stormcaller_rod', 4)):
         t.step(f'rodtier_{tier}', give_stand(iid) + [
             'scoreboard players set #rt ip.t 0',
             f'execute as {STAND} run function ip:fish/rodtier',
@@ -198,7 +198,7 @@ def build(outdir):
                                *check(f'creature {cid}: no display bodies left behind', 'unless entity @e[type=minecraft:item_display,tag=ip.part]')], wait=1)
 
     # ---------------------------------------------------------------- 8. bosses
-    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen')):
+    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen'), (4, 'ip.b_leviathan')):
         t.step(f'boss{tier}_a', [
             'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
             f'scoreboard players set #hrod ip.t {tier}',
@@ -208,6 +208,31 @@ def build(outdir):
             *check(f'boss tier {tier} starts at 80% health after a won Struggle',
                    f'if entity @e[tag={tag},scores={{ip.hp=1..}}]'),
         ], wait=80)
+        if tier == 4:
+            t.step('boss4_m', [
+                'execute store result score #n iptest if entity @e[type=minecraft:item_display,tag=ip.ls]',
+                *check_score('leviathan has 14 body segments', '#n', 'iptest', '14'),
+                'execute store result score #n iptest if entity @e[type=minecraft:interaction,tag=ip.lhit]',
+                *check_score('leviathan body has 13 hitboxes', '#n', 'iptest', '13'),
+                'scoreboard players set #n iptest 0',
+                'execute as @e[type=minecraft:interaction,tag=ip.lhit] on vehicle if entity @s[type=minecraft:item_display,tag=ip.ls] run scoreboard players add #n iptest 1',
+                *check_score('leviathan hitboxes ride their segments', '#n', 'iptest', '13'),
+                *check('leviathan has its orbit point', 'if entity @e[type=minecraft:marker,tag=ip.lgoal]'),
+                'execute as @e[tag=ip.b_leviathan,limit=1] store result score #lx iptest run data get entity @s Pos[0] 10',
+                'execute as @e[tag=ip.b_leviathan,limit=1] store result score #lz iptest run data get entity @s Pos[2] 10',
+            ], wait=7)
+            t.step('boss4_n', [
+                'execute as @e[tag=ip.b_leviathan,limit=1] store result score #lx2 iptest run data get entity @s Pos[0] 10',
+                'execute as @e[tag=ip.b_leviathan,limit=1] store result score #lz2 iptest run data get entity @s Pos[2] 10',
+                'scoreboard players operation #lx2 iptest -= #lx iptest', 'scoreboard players operation #lz2 iptest -= #lz iptest',
+                'scoreboard players operation #lx2 iptest *= #lx2 iptest', 'scoreboard players operation #lz2 iptest *= #lz2 iptest',
+                'scoreboard players operation #lx2 iptest += #lz2 iptest',
+                # 7 ticks at 0.4 blocks a tick, even on its tightest turn: over 1.5 blocks (x10, squared = 225)
+                *check_score('leviathan swims around after its intro', '#lx2', 'iptest', '225..'),
+                'scoreboard players set #n iptest 0',
+                'execute as @e[type=minecraft:item_display,tag=ip.ls] at @s if entity @e[tag=ip.b_leviathan,distance=..30] run scoreboard players add #n iptest 1',
+                *check_score('leviathan body follows the head', '#n', 'iptest', '14'),
+            ], wait=1)
         t.step(f'boss{tier}_b', [
             *check(f'boss tier {tier} finished its intro', f'if entity @e[tag={tag},tag=!ip.intro]'),
             *check(f'boss tier {tier} still alive after intro', f'if entity @e[tag={tag}]'),
@@ -215,6 +240,8 @@ def build(outdir):
             f'item replace entity @e[tag={tag}] weapon.offhand with minecraft:air',
         ], wait=80)
         t.step(f'boss{tier}_c', [
+            *([*check('leviathan body pieces all removed', 'unless entity @e[tag=ip.lpart]'),
+               *check('leviathan hitboxes all removed', 'unless entity @e[type=minecraft:interaction,tag=ip.lhit]')] if tier == 4 else []),
             *check(f'boss tier {tier} death flow removed it', f'unless entity @e[tag={tag}]'),
             *check(f'boss tier {tier} left no parts behind', 'unless entity @e[tag=ip.boss_part]'),
             *check(f'boss tier {tier} left no minions behind', 'unless entity @e[tag=ip.minion]'),
@@ -245,6 +272,27 @@ def build(outdir):
         *check('vfx: shockwave is still expanding', 'if entity @e[type=minecraft:marker,tag=ip.vfx,scores={ip.vk=1}]'),
     ], wait=60)
     t.step('vfx_c', [*check('vfx: every effect cleaned itself up', 'unless entity @e[tag=ip.vfx]')], wait=1)
+
+    # ---------------------------------------------------------------- 9c. Squall Trident bolts: homing + banked damage
+    husk = '@e[type=minecraft:husk,tag=t_q,limit=1]'
+    bolt = f'execute positioned {X - 8} {Y + 1} {Z - 8} rotated 0 0 run function ip:weapon/squall_spawn'
+    t.step('squall_a', [
+        'kill @e[type=minecraft:husk,tag=t_q]', 'scoreboard players set #o ip.t -7',
+        # two blocks off the line of fire: only a homing bolt can reach it
+        f'summon minecraft:husk {X - 6} {Y} {Z - 1} {{Tags:["t_q"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Health:100f,'
+        'attributes:[{id:"minecraft:max_health",base:100d}]}',
+        bolt, *check('squall bolt spawned', 'if entity @e[type=minecraft:item_display,tag=ip.qb]'),
+    ], wait=3)
+    t.step('squall_b', [bolt], wait=3)
+    t.step('squall_c', [bolt], wait=30)
+    t.step('squall_d', [
+        'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
+        # three 7-damage bolts inside one 10-tick hurt window still deal all 21 damage
+        *check_score('squall bolts home in and every bolt counts', '#h', 'iptest', '78..80'),
+        *check('squall bolts are gone after hitting', 'unless entity @e[type=minecraft:item_display,tag=ip.qb]'),
+        *check('squall banked damage was all dealt', 'unless entity @e[tag=ip.qpend]'),
+        'kill @e[type=minecraft:husk,tag=t_q]',
+    ], wait=1)
 
     # ---------------------------------------------------------------- 10. conch
     t.step('conch_a', ['function ip:conch/blow_calm',

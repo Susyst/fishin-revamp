@@ -361,6 +361,10 @@ class Validator:
                 return self.MACRO_OVERRIDES[(fn, k)]
             if fn.startswith('ip:vfx/charge_m/') and k in ('x', 'y', 'z'):
                 return '12.5'          # coordinates copied from an entity's Pos (a double)
+            if fn == 'ip:boss/leviathan/seg_tp':
+                return {'x': '12.5', 'y': '64.25', 'z': '-3.5', 'r': '91.5', 'p': '-12.0'}.get(k, 'X')
+            if fn.startswith('ip:boss/leviathan/') and k == 'u':
+                return '42'            # the boss uid, from a score
             if k in self.MACRO_SAMPLES:
                 return self.MACRO_SAMPLES[k]
             self.err(where, f'no sample value for macro $({k})')

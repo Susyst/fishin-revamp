@@ -706,3 +706,215 @@ def creature_bodies():
         Box((12.8, 7.4, 6.0), (13.2, 8.0, 6.6), LURE, light=10),
     ] + teeth, display=disp, seed=44)
     return M
+
+
+# ====================================================================== tier 4: the Tempest
+STORM_SQ = spots(['#1A1F5C', '#22307A', '#162060'], '#5EC8FF', every=4)
+STORM_SQ_LT = noise(['#2E4AA8', '#3A5CC8', '#2A40A0'])
+ELEC = noise(['#7FE3FF', '#BFF6FF', '#5EC8FF'])
+BOLT_Y = noise(['#FFE14D', '#FFF3A0', '#FFD21F'])
+LEV = spots(['#0E2A3A', '#12384C', '#0A2230'], '#1F5A6E', every=3)
+LEV_DK = noise(['#081A24', '#0B2230', '#06141C'])
+LEV_BELLY = noise(['#8FB8B0', '#A8CCC2', '#7AA69E'])
+LEV_FIN = noise(['#1A6670', '#2FA8A0', '#16545C'])
+KRAKEN = spots(['#123A34', '#184A42', '#0E2E2A'], '#2E7A6A', every=3)
+KRAKEN_LT = noise(['#2E7A6A', '#3A8E7C'])
+SUCKER = noise(['#D9C8B0', '#EADCC6'])
+STORM_PLATE = metal('#141F3A', '#22335A', '#5A7AC0', rivet='#0B111F')
+
+
+def eye_face(base, eyes, white='#FFE14D', pupil='#101418', glow_px=None):
+    """A face drawn over a material: eyes = [(x0, y0, w, h)] in fractions of the face."""
+    def f(w, h, face, rnd):
+        im = base.paint(w, h, face, rnd)
+        if face != 'north':
+            return im
+        px = im.load()
+        for (fx, fy, fw, fh) in eyes:
+            x0, y0 = int(fx * w), int(fy * h)
+            x1, y1 = max(x0 + 1, int((fx + fw) * w)), max(y0 + 1, int((fy + fh) * h))
+            for y in range(y0, min(h, y1)):
+                for x in range(x0, min(w, x1)):
+                    px[x, y] = C(white)
+            px[min(w - 1, (x0 + x1) // 2), min(h - 1, (y0 + y1) // 2)] = C(pupil)
+        return im
+    return Mat(f)
+
+
+def tempest_props():
+    M = {}
+    # ---- Thunder Squid: an indigo mantle striped with light, huge eyes, tentacles with sparking tips
+    eyes = eye_face(STORM_SQ, [(0.12, 0.35, 0.28, 0.3), (0.6, 0.35, 0.28, 0.3)], white='#E6FAFF', pupil='#0A0E2A')
+    tent = []
+    for i in range(8):
+        a = i * math.pi / 4 + 0.2
+        x, z = 3.4 * math.cos(a) - 0.7, 3.4 * math.sin(a) - 0.7
+        ln = 6.0 + (i % 3) * 1.5
+        tent.append(B(x, -5.0 - ln, z, x + 1.4, -5.0, z + 1.4, STORM_SQ_LT if i % 2 else STORM_SQ))
+        tent.append(B(x + 0.1, -5.6 - ln, z + 0.1, x + 1.3, -5.0 - ln, z + 1.3, BOLT_Y, light=15))
+    M['thunder_squid_head'] = head('thunder_squid_head', [
+        B(-5.0, -5.0, -5.0, 5.0, 4.0, 5.0, STORM_SQ, faces={'north': eyes}),
+        B(-4.4, 4.0, -4.4, 4.4, 9.0, 4.4, STORM_SQ),                          # mantle
+        B(-3.2, 9.0, -3.2, 3.2, 12.0, 3.2, STORM_SQ_LT),
+        B(-1.8, 12.0, -1.8, 1.8, 13.6, 1.8, STORM_SQ_LT),
+        B(-7.0, 8.0, -0.6, -4.4, 11.0, 0.6, STORM_SQ_LT, rot=('z', 22.5, (-4.4, 8, 0))),   # side fins
+        B(4.4, 8.0, -0.6, 7.0, 11.0, 0.6, STORM_SQ_LT, rot=('z', -22.5, (4.4, 8, 0))),
+        B(-4.5, 5.0, -4.55, -3.5, 11.0, -4.35, ELEC, light=13),              # glowing stripes
+        B(-0.5, 6.0, -4.55, 0.5, 12.0, -4.35, BOLT_Y, light=15),
+        B(3.5, 5.0, -4.55, 4.5, 11.0, -4.35, ELEC, light=13),
+        B(-0.5, 4.0, 4.35, 0.5, 12.0, 4.55, ELEC, light=13),
+        B(-1.6, -14.5, -0.4, -0.4, -5.0, 0.8, STORM_SQ_LT),                  # two long arms
+        B(0.4, -14.5, -0.4, 1.6, -5.0, 0.8, STORM_SQ_LT),
+        B(-1.8, -15.0, -0.6, -0.2, -14.0, 1.0, BOLT_Y, light=15),
+        B(0.2, -15.0, -0.6, 1.8, -14.0, 1.0, BOLT_Y, light=15),
+    ] + tent, seed=171)
+
+    # ---- Maelstrom Kraken: a huge sea-green dome, yellow slit eyes, a beak, a skirt of sucker-lined arms
+    keyes = eye_face(KRAKEN, [(0.1, 0.42, 0.3, 0.14), (0.6, 0.42, 0.3, 0.14)], white='#FFD21F', pupil='#0A0A0A')
+    arms = []
+    for i in range(10):
+        a = i * math.pi / 5
+        x, z = 5.0 * math.cos(a) - 1.0, 5.0 * math.sin(a) - 1.0
+        ln = 6.0 + (i % 3) * 2.0
+        arms.append(B(x, -3.0 - ln, z, x + 2.0, -3.0, z + 2.0, KRAKEN_LT if i % 2 else KRAKEN))
+        arms.append(B(x + 0.4, -2.6 - ln, z - 0.05 if z < 0 else z + 1.75, x + 1.6, -4.0, z + 0.25 if z < 0 else z + 2.05, SUCKER))
+        cx = 1 if x >= 0 else -1
+        arms.append(B(x + (1.6 if cx > 0 else -1.2), -4.4 - ln, z + 0.4, x + (3.0 if cx > 0 else 0.4), -3.0 - ln + 0.2, z + 1.6, KRAKEN_LT))
+    M['kraken_head'] = head('kraken_head', [
+        B(-6.0, -3.0, -6.0, 6.0, 7.0, 6.0, KRAKEN, faces={'north': keyes}),
+        B(-5.4, 7.0, -5.4, 5.4, 11.0, 5.4, KRAKEN),
+        B(-4.2, 11.0, -4.0, 4.2, 13.6, 4.6, KRAKEN_LT),
+        B(-2.6, 13.6, -2.0, 2.6, 15.0, 3.4, KRAKEN_LT),
+        B(-1.6, -3.0, -7.0, 1.6, 0.0, -6.0, noise(['#2A2018', '#3A2E22'])),     # beak
+        B(-0.8, -3.6, -7.6, 0.8, -1.6, -6.8, noise(['#1A140E'])),
+        B(-6.1, 2.0, -6.1, 6.1, 2.6, 6.1, noise(['#5EF2E0', '#3FD6C6']), light=9),   # glowing band
+        B(-6.6, 3.2, -2.0, -6.0, 6.4, 2.0, KRAKEN_LT), B(6.0, 3.2, -2.0, 6.6, 6.4, 2.0, KRAKEN_LT),
+        B(-1.0, -14.8, -1.0, 1.0, -3.0, 1.0, KRAKEN),                          # the long feeding arm
+    ] + arms, seed=172)
+
+    # ---- Storm Rider: a drowned face under a storm-plate helm with a lit visor and a gold bolt crest
+    face = face_mat(['#5E7E8A', '#4A6874', '#769AA6'], [
+        '........', '........', '........', '........', '...nn...', '........', '.mmmmmm.', '..mtm...'],
+        {'n': '#3A5864', 'm': '#18262C', 't': '#D9D2BC'})
+    visor = Mat(lambda w, h, face_, rnd: _visor(w, h, face_, rnd))
+    M['storm_rider_face'] = head('storm_rider_face', [
+        B(-4, -4, -4, 4, 4, 4, face),
+        B(-4.6, 0.6, -4.6, 4.6, 4.8, 4.6, STORM_PLATE, faces={'north': visor}),
+        B(-4.8, -4.2, -3.0, -4.0, 0.6, 4.6, STORM_PLATE), B(4.0, -4.2, -3.0, 4.8, 0.6, 4.6, STORM_PLATE),   # cheek guards
+        B(-4.0, -4.6, 3.6, 4.0, 0.6, 4.8, STORM_PLATE),
+        B(-3.4, 1.6, -4.8, 3.4, 2.4, -4.55, BOLT_Y, light=15),                # the lit visor slit
+        B(-0.5, 4.8, -2.0, 0.5, 7.2, 0.0, BOLT_Y, light=12),                  # zig-zag crest
+        B(-0.5, 6.4, 0.0, 0.5, 8.6, 2.0, BOLT_Y, light=12),
+        B(-0.5, 5.0, 2.0, 0.5, 7.4, 4.2, BOLT_Y, light=12),
+        B(-4.9, 3.6, -1.0, -4.5, 4.4, 1.0, GOLD), B(4.5, 3.6, -1.0, 4.9, 4.4, 1.0, GOLD),
+    ], seed=173)
+
+    # ---- Tempest Eel (rides an invisible guardian): long, banded, sparking; head toward -z
+    disp = {'gui': {'rotation': [20, 135, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]}}
+    eel = fish_side('#0F1C46', '#1E3A82', '#BFD8FF', line='#7FE3FF')
+    boxes = []
+    zs = list(range(-4, 28, 4))
+    for i, z in enumerate(zs):
+        w = 6.0 - i * 0.55
+        dx = 1.6 * math.sin(i * 0.9)
+        boxes.append(Box((8 - w / 2 + dx, 7 - w / 2, z), (8 + w / 2 + dx, 7 + w / 2, z + 4.4), eel))
+        boxes.append(Box((8 - 0.4 + dx, 7 + w / 2, z + 0.4), (8 + 0.4 + dx, 7 + w / 2 + 1.6, z + 4.0), BOLT_Y if i % 2 else ELEC, light=12))
+    head_m = fish_side('#0F1C46', '#1E3A82', '#BFD8FF')
+    boxes += [
+        Box((4.4, 3.8, -10.0), (11.6, 10.2, -4.0), head_m),
+        Box((4.8, 2.4, -11.0), (11.2, 4.4, -5.0), head_m),                    # lower jaw
+        Box((5.2, 4.2, -10.6), (10.8, 4.8, -6.0), noise(['#0A0E2A'])),        # the gape
+        Box((4.2, 7.4, -9.0), (5.0, 8.6, -7.6), BOLT_Y, light=15),            # eyes
+        Box((11.0, 7.4, -9.0), (11.8, 8.6, -7.6), BOLT_Y, light=15),
+        Box((5.6, 4.4, -10.8), (6.2, 5.4, -10.2), FANG), Box((9.8, 4.4, -10.8), (10.4, 5.4, -10.2), FANG),
+        Box((3.0, 5.0, -5.0), (4.4, 7.0, -2.0), ELEC, light=10, rot=('z', 22.5, (4.4, 6, -3.5))),   # gill fins
+        Box((11.6, 5.0, -5.0), (13.0, 7.0, -2.0), ELEC, light=10, rot=('z', -22.5, (11.6, 6, -3.5))),
+        Box((7.6, 4.0, 30.0), (8.4, 12.0, 32.0), ELEC, light=12),             # tail fin
+    ]
+    M['tempest_eel_body'] = BoxModel('tempest_eel_body', boxes, display=disp, seed=174)
+
+    # ---- The Leviathan: head, body (plain and finned) and tail; every part's front is -z
+    ldisp = {'gui': {'rotation': [20, 135, 0], 'translation': [0, 0, 0], 'scale': [0.35, 0.35, 0.35]}}
+    teeth = []
+    for i, x in enumerate((1.0, 3.6, 6.2, 8.8, 11.4, 14.0)):
+        h = 2.2 if i in (0, 5) else 1.4
+        teeth.append(Box((x, -1.0 - h + 1.0, -11.0 + i * 0.0), (x + 1.0, 0.0, -10.0), FANG))
+        teeth.append(Box((x + 0.6, -1.0, -9.6), (x + 1.4, 0.2 + h - 1.0, -8.8), FANG))
+    M['leviathan_head'] = BoxModel('leviathan_head', [
+        Box((-2.0, 0.0, -2.0), (18.0, 13.0, 22.0), LEV),                       # skull
+        Box((0.0, 0.0, -12.0), (16.0, 9.0, -2.0), LEV),                        # upper jaw
+        Box((1.0, 9.0, -10.0), (15.0, 11.0, -2.0), LEV_DK),                    # snout ridge
+        Box((0.0, -5.0, -11.0), (16.0, -1.0, 14.0), LEV_BELLY, faces={'up': noise(['#0A2230'])}),   # lower jaw
+        Box((0.5, -1.0, -10.5), (15.5, 0.0, 8.0), ELEC, light=15),             # the glow in its throat
+        Box((-2.3, 6.0, 0.0), (-2.0, 9.0, 4.0), BOLT_Y, light=15),             # eyes
+        Box((18.0, 6.0, 0.0), (18.3, 9.0, 4.0), BOLT_Y, light=15),
+        Box((-3.0, 9.0, -1.0), (4.0, 11.5, 6.0), LEV_DK),                      # brows
+        Box((12.0, 9.0, -1.0), (19.0, 11.5, 6.0), LEV_DK),
+        Box((0.0, 12.0, 10.0), (3.0, 15.0, 27.0), FANG, rot=('x', 22.5, (1.5, 13.5, 10.0))),   # swept horns
+        Box((13.0, 12.0, 10.0), (16.0, 15.0, 27.0), FANG, rot=('x', 22.5, (14.5, 13.5, 10.0))),
+        Box((7.0, 13.0, 2.0), (9.0, 19.0, 7.0), LEV_FIN),                      # crest
+        Box((7.0, 13.0, 9.0), (9.0, 21.0, 14.0), LEV_FIN),
+        Box((7.0, 13.0, 16.0), (9.0, 19.5, 21.0), LEV_FIN),
+        Box((7.4, 19.0, 9.5), (8.6, 21.5, 13.5), ELEC, light=13),
+        Box((-6.0, 0.0, 14.0), (-2.0, 11.0, 16.0), LEV_FIN, rot=('y', -22.5, (-2.0, 5, 15))),   # gill frills
+        Box((18.0, 0.0, 14.0), (22.0, 11.0, 16.0), LEV_FIN, rot=('y', 22.5, (18.0, 5, 15))),
+        Box((-2.3, 3.0, 8.0), (-2.0, 4.0, 20.0), ELEC, light=12),              # glowing lines along the skull
+        Box((18.0, 3.0, 8.0), (18.3, 4.0, 20.0), ELEC, light=12),
+        Box((-1.5, 2.0, -11.0), (-0.5, 3.0, 4.0), LEV_FIN),                    # barbels
+        Box((16.5, 2.0, -11.0), (17.5, 3.0, 4.0), LEV_FIN),
+    ] + teeth, display=ldisp, seed=181, tex_size=128)
+
+    def body(fin):
+        bx = [
+            Box((0.0, 0.0, -2.0), (16.0, 14.0, 18.0), LEV),
+            Box((1.0, -0.6, -1.0), (15.0, 0.0, 17.0), LEV_BELLY),
+            Box((-0.3, 6.0, -2.0), (0.0, 7.2, 18.0), ELEC, light=12),
+            Box((16.0, 6.0, -2.0), (16.3, 7.2, 18.0), ELEC, light=12),
+            Box((2.0, 14.0, 0.0), (14.0, 14.6, 16.0), LEV_DK),
+        ]
+        for z in (1.0, 7.0, 13.0):
+            bx.append(Box((7.2, 14.6, z), (8.8, 16.6, z + 3.0), LEV_FIN))
+        if fin:
+            bx += [
+                Box((7.3, 14.6, -1.0), (8.7, 25.0, 14.0), LEV_FIN, rot=('x', 22.5, (8, 14.6, -1.0))),   # sail fin
+                Box((7.5, 15.0, 2.0), (8.5, 24.0, 4.0), BOLT_Y, light=14, rot=('x', 22.5, (8, 14.6, -1.0))),
+                Box((-5.0, 2.0, 2.0), (0.0, 3.0, 10.0), LEV_FIN, rot=('z', -22.5, (0, 2.5, 6))),        # side fins
+                Box((16.0, 2.0, 2.0), (21.0, 3.0, 10.0), LEV_FIN, rot=('z', 22.5, (16, 2.5, 6))),
+            ]
+        return bx
+    M['leviathan_body'] = BoxModel('leviathan_body', body(False), display=ldisp, seed=182)
+    M['leviathan_fin'] = BoxModel('leviathan_fin', body(True), display=ldisp, seed=183)
+    M['leviathan_tail'] = BoxModel('leviathan_tail', [
+        Box((2.0, 2.0, -2.0), (14.0, 12.0, 12.0), LEV),
+        Box((4.0, 3.0, 12.0), (12.0, 11.0, 20.0), LEV),
+        Box((6.0, 4.5, 20.0), (10.0, 9.5, 25.0), LEV_DK),
+        Box((-8.0, 6.2, 22.0), (24.0, 7.8, 31.0), LEV_FIN),                    # the fluke
+        Box((-8.0, 6.0, 29.5), (24.0, 8.0, 31.5), ELEC, light=13),
+        Box((7.3, 12.0, 0.0), (8.7, 20.0, 14.0), LEV_FIN, rot=('x', 22.5, (8, 12, 0))),
+        Box((1.7, 6.0, -2.0), (2.0, 7.0, 12.0), ELEC, light=12),
+        Box((14.0, 6.0, -2.0), (14.3, 7.0, 12.0), ELEC, light=12),
+    ], display=ldisp, seed=184)
+
+    # ---- Squall Trident bolt: a spectral trident of light, points toward -z
+    spec = noise(['#9FF5E8', '#BFF8F2', '#7FE3E8'])
+    tip = noise(['#FFFFFF', '#E6FFFF'])
+    M['squall_bolt'] = BoxModel('squall_bolt', [
+        Box((7.5, 7.5, -2.0), (8.5, 8.5, 18.0), spec, light=15),
+        Box((7.3, 7.3, -9.0), (8.7, 8.7, -2.0), spec, light=15),
+        Box((7.6, 7.6, -11.0), (8.4, 8.4, -9.0), tip, light=15),
+        Box((4.6, 7.5, -1.0), (11.4, 8.5, 0.2), spec, light=15),
+        Box((4.6, 7.5, -7.0), (5.6, 8.5, -1.0), spec, light=15),
+        Box((10.4, 7.5, -7.0), (11.4, 8.5, -1.0), spec, light=15),
+        Box((4.8, 7.7, -8.4), (5.4, 8.3, -7.0), tip, light=15),
+        Box((10.6, 7.7, -8.4), (11.2, 8.3, -7.0), tip, light=15),
+        Box((7.2, 7.2, 1.0), (8.8, 8.8, 2.4), BOLT_Y, light=15),
+    ], display=NONE_DISP, seed=185)
+    return M
+
+
+def _visor(w, h, face, rnd):
+    im = STORM_PLATE.paint(w, h, face, rnd)
+    px = im.load()
+    for x in range(w):
+        px[x, h - 1] = C('#F2C14E')
+    return im

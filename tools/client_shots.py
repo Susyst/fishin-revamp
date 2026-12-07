@@ -99,9 +99,9 @@ class Shots:
     def stage(self):
         self.cmd('gamerule advance_time false', 'gamerule advance_weather false', 'gamerule spawn_mobs false',
                  'time set 6000', 'weather clear', 'difficulty peaceful', 'difficulty easy',
-                 'forceload add -32 -32 48 48',
-                 'fill -20 -61 -10 40 -61 40 minecraft:smooth_stone',
-                 'fill -20 -60 -10 40 -50 40 minecraft:air',
+                 'forceload add -32 -32 64 64',
+                 'fill -20 -61 -10 56 -61 40 minecraft:smooth_stone',
+                 'fill -20 -60 -10 56 -50 40 minecraft:air',
                  'fill 0 -63 20 46 -61 34 minecraft:water',
                  f'gamemode spectator {NAME}', f'effect give {NAME} minecraft:night_vision infinite 0 true')
 
@@ -109,9 +109,15 @@ class Shots:
         from sys_creatures import C
         cids = list(C)
         spots = {}
-        for i, cid in enumerate(cids):
+        nl = nw = 0
+        for cid in cids:
             water = C[cid]['mob'] in ('guardian', 'pufferfish')
-            spots[cid] = (i * 3, -61, 24) if water else (i * 3, -60, 6)
+            if water:
+                spots[cid] = (nw * 4, -61, 24)
+                nw += 1
+            else:
+                spots[cid] = (nl * 3, -60, 6)
+                nl += 1
             x, y, z = spots[cid]
             self.cmd(f'execute positioned {x}.5 {y} {z}.5 run {summon_cmd(cid)}',
                      'execute as @e[tag=ip.new] run function ip:creature/setup',
@@ -119,9 +125,11 @@ class Shots:
                      f'execute as @e[tag=ip.c_{cid}] run data merge entity @s {{NoAI:1b,Rotation:[180f,0f]}}')
         time.sleep(2)
         self.key('F1')
-        self.cam(14, -57.5, -4, 0, 18)
+        self.cam(10, -57.5, -4, 0, 18)
         self.snap('lineup_land')
-        self.cam(14, -57.5, 14, 0, 22)
+        self.cam(31, -57.5, -4, 0, 18)
+        self.snap('lineup_land_2')
+        self.cam(8, -57.5, 14, 0, 22)
         self.snap('lineup_water')
         for cid in cids:
             x, y, z = spots[cid]
@@ -151,7 +159,42 @@ class Shots:
         self.snap('boss_siren_queen_spawn', wait=0.4)
         self.snap('boss_siren_queen', wait=4)
         self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]')
+        self.leviathan()
         self.key('F1')
+
+    def leviathan(self):
+        head = '@e[tag=ip.b_leviathan,limit=1]'
+        self.cmd('scoreboard players set #hrod ip.t 4', 'execute positioned 15 -62 27 run function ip:boss/spawn_for_tier')
+        self.cam(15, -55, 12, 0, 22)
+        self.snap('boss_leviathan_rise', wait=1.2)
+        self.snap('boss_leviathan_swim', wait=3.5)
+        self.snap('boss_leviathan_swim_2', wait=1.5)
+        # freeze the world to look at the serpent up close: front, side, along the body, and from above
+        self.cmd('tick freeze')
+        time.sleep(0.5)
+        for name, rel in (('front', '^2.5 ^1.8 ^5.5'), ('side', '^6 ^1.5 ^-1'), ('behind', '^-3 ^3 ^-9'), ('other_side', '^-6 ^1 ^-3')):
+            self.cmd(f'execute at {head} rotated as {head} run tp {NAME} {rel} facing entity {head} eyes')
+            self.snap(f'boss_leviathan_{name}', wait=1.5)
+        self.cmd(f'execute at {head} run tp {NAME} ~ ~18 ~ 0 89')
+        self.snap('boss_leviathan_top', wait=1.5)
+        self.cmd('tick unfreeze')
+        time.sleep(0.5)
+        # phase two, and one of each attack
+        self.cmd(f'execute as {head} run data merge entity @s {{Health:400f}}')
+        self.cam(15, -54, 10, 0, 22)
+        self.snap('boss_leviathan_phase2', wait=2.5)
+        # its attacks need a (non-spectator) target: stand on the shore, unhurtable, and watch each one
+        self.key('F1')
+        self.cmd(f'gamemode survival {NAME}', f'effect give {NAME} minecraft:resistance infinite 4 true')
+        for k, atk in ((1, 'beam'), (2, 'roar'), (3, 'breach'), (4, 'storm')):
+            self.cmd(f'scoreboard players set {head} ip.cd3 0', f'scoreboard players set {head} ip.cd2 {k}',
+                     f'execute at {head} run tp {NAME} 15 -60 14 facing entity {head} eyes')
+            self.snap(f'boss_leviathan_{atk}', wait=1.3)
+            self.snap(f'boss_leviathan_{atk}_2', wait=1.3)
+            time.sleep(2.5)
+        self.cmd(f'gamemode spectator {NAME}', f'effect clear {NAME} minecraft:resistance')
+        self.key('F1')
+        self.cmd(f'execute as {head} run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.lpart]')
 
     def vfx(self):
         # the effects library, frozen mid-air: bursts, a shockwave, a helix, a label, a pillar, then lashes
@@ -174,6 +217,23 @@ class Shots:
             time.sleep(1.0)
         self.cmd(f'execute as {NAME} at @s run function ip:weapon/chord')
         self.snap('vfx_chord', wait=0.25)
+        time.sleep(1.0)
+        self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_stormlash')
+        self.snap('vfx_lash_stormlash', wait=0.25)
+        self.cmd('execute positioned 10 -60 12 run function ip:vfx/bolt')
+        self.snap('vfx_bolt', wait=0.2)
+        # endgame weapons: a Squall volley, then a Rip Current blink seen from behind
+        self.cmd(f'loot replace entity {NAME} weapon.mainhand loot ip:items/squall_trident',
+                 'summon minecraft:husk 12 -60 14 {Tags:["shot.dummy"],NoAI:1b,Silent:1b,Health:500f,attributes:[{id:"minecraft:max_health",base:500d}]}')
+        for _ in range(4):
+            self.cmd(f'scoreboard players set {NAME} ip.qcd 0', f'execute as {NAME} at @s run function ip:weapon/squall')
+            time.sleep(0.15)
+        self.snap('vfx_squall', wait=0.1)
+        self.snap('vfx_squall_hit', wait=0.4)
+        self.cmd('kill @e[tag=shot.dummy]', f'loot replace entity {NAME} weapon.mainhand loot ip:items/undertow',
+                 f'tp {NAME} 10 -60 4 0 0', f'scoreboard players set {NAME} ip.bcd 0',
+                 f'execute as {NAME} at @s run function ip:weapon/blink')
+        self.snap('vfx_blink', wait=0.2)
         self.cmd(f'gamemode spectator {NAME}')
         self.key('F1')
 
@@ -215,18 +275,29 @@ class Shots:
         self.snap('items_2', wait=2)
         self.key('Escape')
         self.cmd(f'clear {NAME}')
+        for iid in ids[72:108]:
+            self.cmd(f'loot give {NAME} loot ip:items/{iid}')
+        self.key('e')
+        self.snap('items_3', wait=2)
+        self.key('Escape')
+        self.cmd(f'clear {NAME}')
+        # tier 4 in hand, first person
+        for iid in ('stormcaller_rod', 'stormlash', 'undertow', 'squall_trident'):
+            self.cmd(f'loot replace entity {NAME} weapon.mainhand loot ip:items/{iid}', f'tp {NAME} 10 -60 4 0 10')
+            self.snap(f'held_{iid}', wait=1.2)
+        self.cmd(f'clear {NAME}')
 
     def armour(self):
         self.cmd('kill @e[type=minecraft:armor_stand]')
-        for i, st in enumerate(('shoreline', 'reef', 'abyssal')):
-            x = 7 + i * 2
+        for i, st in enumerate(('shoreline', 'reef', 'abyssal', 'tempest')):
+            x = 6 + i * 2
             # summon centres whole coordinates on the block, so the stand stands at x.5 z.5
             self.cmd(f'summon minecraft:armor_stand {x}.5 -60 6.5 {{Tags:["shot","shot{i}"],Rotation:[180f,0f],ShowArms:1b}}')
             for part, slot in (('helmet', 'armor.head'), ('chestplate', 'armor.chest'), ('leggings', 'armor.legs'), ('boots', 'armor.feet')):
                 self.cmd(f'loot replace entity @e[type=minecraft:armor_stand,tag=shot{i},limit=1] {slot} loot ip:items/{st}_{part}')
         self.cmd(f'gamemode spectator {NAME}')
         self.key('F1')
-        self.cam(9.5, -58.6, 2.5, 0, 15)
+        self.cam(9.5, -58.6, 1.8, 0, 15)
         self.snap('armour_sets', wait=3)
         self.key('F1')
         self.cmd('kill @e[type=minecraft:armor_stand]')

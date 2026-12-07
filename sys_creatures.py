@@ -47,12 +47,13 @@ C = {}
 
 SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute_face', 'boarding_pirate': 'boarding_pirate_face',
               'deep_lurker': 'lurker_face', 'siren': 'siren_face', 'bellringer': 'bellringer_face',
-              'siren_thrall': 'siren_thrall_face'}
+              'siren_thrall': 'siren_thrall_face', 'storm_rider': 'storm_rider_face'}
 SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate',
-           'deep_lurker', 'siren', 'bellringer', 'siren_thrall'}
-HEAD_ONLY = {'brine_squid'}     # the 3D head model is the whole creature
+           'deep_lurker', 'siren', 'bellringer', 'siren_thrall', 'storm_rider'}
+HEAD_ONLY = {'brine_squid', 'thunder_squid', 'maelstrom_kraken'}     # the 3D head model is the whole creature
 # guardian-based creatures: an invisible guardian carries a display model that turns with it
-BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body'}
+BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body',
+        'tempest_eel': 'tempest_eel_body'}
 
 
 def body_passenger(model, y=-0.42, scale=1.0):
@@ -148,7 +149,26 @@ creature('siren_thrall', 'Siren Thrall', 'zombie', 20, 'minion', dmg=3, speed=0.
          equip={'chest': dyed('chestplate', 0x2C6F7A), 'legs': dyed('leggings', 0x23585F)}, flags={'melee', 'singer'},
          bestiary=False)
 
-KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 't3': 60, 'rare': 120}
+# ---- Tempest (Stormcaller Rod)
+creature('thunder_squid', 'Thunder Squid', 'zombie', 55, 't4', dmg=6, speed=0.24, scale=1.2,
+         equip={'head': prop('thunder_squid_head')}, flags={'melee', 'fling'},
+         lore=dict(where='Tempest (Stormcaller Rod)', drops='Storm Cores, Ink, Glow Ink, books',
+                   tip='When it crackles, a ring grows around it. Step out before it fills.'))
+creature('storm_rider', 'Storm Rider', 'zombie', 70, 't4', dmg=8, speed=0.25,
+         equip={'mainhand': held('trident'), 'chest': dyed('chestplate', 0x2A3F6E),
+                'legs': dyed('leggings', 0x22335A), 'feet': dyed('boots', 0x1A2746)},
+         flags={'melee', 'fling'},
+         lore=dict(where='Tempest (Stormcaller Rod)', drops='Storm Cores, Prismarine, Nautilus Shells, books',
+                   tip='It calls lightning on you: leave the ring under your feet. Tempest Armor ignores it.'))
+creature('tempest_eel', 'Tempest Eel', 'guardian', 48, 't4', dmg=6, flags={'melee'},
+         lore=dict(where='Tempest (Stormcaller Rod), in pairs', drops='Storm Cores, Glow Ink, Glow Glands',
+                   tip='It leaves charged water behind. Stay out of the rings it drops.'))
+creature('maelstrom_kraken', 'Maelstrom Kraken', 'zombie', 280, 'rare', dmg=11, speed=0.2, scale=2.0, kb=0.85,
+         equip={'head': prop('kraken_head')}, flags={'melee', 'fling'}, rare=True,
+         lore=dict(where='Rare Tempest catch (Struggle)', drops='Storm Cores, Great Sea Chests, Stormlash, Trident Shards (rare)',
+                   tip='Sidestep the three tentacle lines; run out of the whirlpool ring.'))
+
+KILL_TIERS = {'t1': 40, 't1s': 15, 't2': 50, 't3': 60, 't4': 70, 'rare': 120}
 ABYSS = ['deep_lurker', 'siren', 'angler']
 
 # ------------------------------------------------------------------ attacks
@@ -157,6 +177,11 @@ payload(2, 'ip:creature/pay/puffer_burst')
 projectile(1, 'ip:ink_ball', 0.7, 1.0, 22, 'minecraft:squid_ink', 'ip:creature/hit/ink')
 payload(10, 'ip:creature/pay/lurker_strike')
 payload(11, 'ip:creature/pay/bell_toll')
+payload(14, 'ip:creature/pay/static')
+payload(15, 'ip:creature/pay/lightning')
+payload(16, 'ip:creature/pay/discharge')
+payload(17, 'ip:creature/pay/tentacle')
+payload(18, 'ip:creature/pay/whirlpool')
 
 
 def name_json(cid):
@@ -204,7 +229,9 @@ def build(dp):
     def spawn_fn(fid, cid, positions, msg, rare=False):
         body = [summon_cmd(cid, p) for p in positions]
         body += ['execute if score #hrod ip.t matches 3.. run tag @e[tag=ip.new] add ip.bounty',
-                 'execute as @e[tag=ip.new] run function ip:creature/setup']
+                 'execute as @e[tag=ip.new] run function ip:creature/setup',
+                 # Tempest Armor: what you fish up comes out struck by lightning
+                 'execute if entity @a[tag=ip.me,tag=ip.set_tempest] as @e[tag=ip.just] at @s run function ip:creature/storm_strike']
         if rare:
             body += [
                 f'tellraw @a[distance=..64] {js([t("★ ", "gold"), {"selector": "@a[tag=ip.me]", "color": "yellow"}, t(" dragged up a ", "gray"), t(C[cid]["name"], "gold", bold=True), t("!", "gray")])}',
@@ -238,10 +265,15 @@ def build(dp):
     spawn_fn('siren', 'siren', ['~ ~ ~'], 'A Siren rose from the water!')
     spawn_fn('angler', 'angler', ['~0.5 ~-0.5 ~', '~-0.5 ~-0.5 ~'], 'A pair of Anglers surfaced!')
     spawn_fn('bellringer', 'bellringer', ['~ ~ ~'], '', rare=True)
+    spawn_fn('thunder_squid', 'thunder_squid', ['~ ~ ~'], 'A Thunder Squid rose, crackling!')
+    spawn_fn('storm_rider', 'storm_rider', ['~ ~ ~'], 'A Storm Rider came up with the lightning!')
+    spawn_fn('tempest_eel', 'tempest_eel', ['~0.5 ~-0.5 ~', '~-0.5 ~-0.5 ~'], 'A pair of Tempest Eels surfaced!')
+    spawn_fn('maelstrom_kraken', 'maelstrom_kraken', ['~ ~ ~'], '', rare=True)
 
     # runs as the player or the struggle marker, at the hook; #hrod and #me are set, the player is tagged ip.me
     dp.fn('creature/spawn_roll', [
         'execute store result score #r ip.t run random value 0..99',
+        'execute if score #hrod ip.t matches 4.. run return run function ip:creature/pool_4',
         'execute if score #hrod ip.t matches 3.. run return run function ip:creature/pool_3',
         'execute if score #hrod ip.t matches 2.. run return run function ip:creature/pool_2',
         'execute if score #r ip.t matches 0..44 run return run function ip:creature/spawn/sea_walker',
@@ -268,14 +300,33 @@ def build(dp):
         'execute if score #r ip.t matches 65..82 run return run function ip:creature/spawn/siren',
         'function ip:creature/spawn/angler',
     ])
+    dp.fn('creature/pool_4', [
+        # the Storm Conch drags the Tempest up
+        'execute if score #conch ip.var matches 3 if score #r ip.t matches ..39 run scoreboard players add #r ip.t 40',
+        'execute if score #r ip.t matches 0..9 run return run function ip:creature/spawn/deep_lurker',
+        'execute if score #r ip.t matches 10..19 run return run function ip:creature/spawn/siren',
+        'execute if score #r ip.t matches 20..29 run return run function ip:creature/spawn/angler',
+        'execute if score #r ip.t matches 30..39 run return run function ip:creature/spawn/drowned_diver',
+        'execute if score #r ip.t matches 40..61 run return run function ip:creature/spawn/thunder_squid',
+        'execute if score #r ip.t matches 62..81 run return run function ip:creature/spawn/storm_rider',
+        'function ip:creature/spawn/tempest_eel',
+    ])
+    dp.fn('creature/storm_strike', [
+        'execute store result storage ip:tmp dmg.amt float 0.15 run attribute @s minecraft:max_health get 1',
+        'function ip:util/dmg_generic with storage ip:tmp dmg',
+        'function ip:vfx/bolt',
+    ])
     dp.fn('creature/spawn_rare', [
         'execute if score #hrod ip.t matches ..1 run function ip:creature/spawn/barnacle_brute',
         'execute store result score #r ip.t run random value 0..99',
         'execute if score #hrod ip.t matches 2 if score #r ip.t matches 0..64 run function ip:creature/spawn/reef_knight',
         'execute if score #hrod ip.t matches 2 if score #r ip.t matches 65.. run function ip:creature/spawn/barnacle_brute',
-        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 0..54 run function ip:creature/spawn/bellringer',
-        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 55..84 run function ip:creature/spawn/reef_knight',
-        'execute if score #hrod ip.t matches 3.. if score #r ip.t matches 85.. run function ip:creature/spawn/barnacle_brute',
+        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 0..54 run function ip:creature/spawn/bellringer',
+        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 55..84 run function ip:creature/spawn/reef_knight',
+        'execute if score #hrod ip.t matches 3 if score #r ip.t matches 85.. run function ip:creature/spawn/barnacle_brute',
+        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 0..54 run function ip:creature/spawn/maelstrom_kraken',
+        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 55..84 run function ip:creature/spawn/bellringer',
+        'execute if score #hrod ip.t matches 4.. if score #r ip.t matches 85.. run function ip:creature/spawn/reef_knight',
         # won the Struggle: it comes up weakened
         'execute as @e[tag=ip.just] run function ip:creature/weaken',
         'tag @e[tag=ip.just] remove ip.just',
@@ -330,6 +381,10 @@ def build(dp):
         'execute if entity @s[tag=ip.c_siren_thrall] run return run function ip:creature/ab/siren',
         'execute if entity @s[tag=ip.c_angler] run return run function ip:creature/ab/angler',
         'execute if entity @s[tag=ip.c_bellringer] run return run function ip:creature/ab/bell',
+        'execute if entity @s[tag=ip.c_thunder_squid] run return run function ip:creature/ab/tsquid',
+        'execute if entity @s[tag=ip.c_storm_rider] run return run function ip:creature/ab/rider',
+        'execute if entity @s[tag=ip.c_tempest_eel] run return run function ip:creature/ab/eel',
+        'execute if entity @s[tag=ip.c_maelstrom_kraken] run return run function ip:creature/ab/kraken',
     ]
     dp.fn('creature/tick', tick)
     # Sea Ward: the creature hits its current target for less
@@ -707,6 +762,183 @@ def abyss_abilities(dp):
         'playsound minecraft:entity.warden.sonic_boom hostile @a ~ ~ ~ 0.6 1.6',
     ])
 
+    tempest_abilities(dp)
+
+
+def tempest_abilities(dp):
+    """Tier 4 creatures. Every attack draws its ring or line first; creature ticks run every 5 ticks."""
+    # ---------------------------------------------------------------- Thunder Squid: Static Field
+    dp.fn('creature/ab/tsquid', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if score #t10 ip.var matches 0 run particle minecraft:electric_spark ~ ~2 ~ 0.4 0.4 0.4 0.05 2 force @a[distance=..32]',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/tsquid_wind',
+        'execute if score @s ip.cd1 matches ..21 run return 0',
+        'execute unless entity @a[distance=..5.5,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:fx/circle {s:9.0,s100:900,d:26,p:14}',
+        'playsound minecraft:block.beacon.activate hostile @a ~ ~ ~ 1 2',
+        'playsound minecraft:entity.guardian.attack hostile @a ~ ~ ~ 0.8 1.8',
+        'function ip:vfx/charge/tempest',
+    ])
+    dp.fn('creature/ab/tsquid_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:electric_spark ~ ~1.8 ~ 0.7 0.6 0.7 0.15 14 force @a[distance=..32]',
+        f'particle {V.dct(0xFFFFFF, 0x7FB2FF, 1.2)} ~ ~1.8 ~ 0.6 0.5 0.6 0 6 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..5 run return 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dp.fn('creature/pay/static', [
+        'scoreboard players set #base ip.t 80',
+        'function ip:util/hit_radius {r:4.6}',
+        'execute as @a[distance=..4.6,gamemode=!spectator,gamemode=!creative] run effect give @s minecraft:slowness 2 1',
+        'particle minecraft:electric_spark ~ ~0.6 ~ 2.4 0.4 2.4 0.3 90 force @a[distance=..48]',
+        'function ip:vfx/shock/tempest',
+        'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 1.2 1.6',
+    ])
+
+    # ---------------------------------------------------------------- Storm Rider: Call Lightning
+    dp.fn('creature/ab/rider', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/rider_wind',
+        'execute if score @s ip.cd1 matches ..27 run return 0',
+        'execute on target if entity @s[type=minecraft:player,distance=2..18,gamemode=!spectator,gamemode=!creative] run tag @s add ip.tgt',
+        'execute unless entity @a[tag=ip.tgt] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'execute at @a[tag=ip.tgt] run function ip:fx/circle {s:4.8,s100:480,d:28,p:15}',
+        f'title @a[tag=ip.tgt] actionbar {js([t("⚡ ", "yellow"), t("A Storm Rider calls lightning on you! ", "aqua", bold=True), t("Move!", "yellow")])}',
+        'tag @a[tag=ip.tgt] remove ip.tgt',
+        'playsound minecraft:item.trident.thunder hostile @a ~ ~ ~ 0.5 1.8',
+    ])
+    dp.fn('creature/ab/rider_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'particle minecraft:electric_spark ~ ~2.7 ~ 0.2 0.5 0.2 0.1 8 force @a[distance=..32]',
+        f'particle {V.dust(0xFFE14D, 1.2)} ~ ~2.9 ~ 0.15 0.3 0.15 0 3 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..5 run return 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    # a lightning strike in a small ring; Tempest Armor drinks it
+    dp.fn('creature/pay/lightning', [
+        'function ip:vfx/bolt',
+        'scoreboard players set #base ip.t 100',
+        'execute as @a[distance=..2.5,gamemode=!spectator,gamemode=!creative,tag=!ip.set_tempest] run function ip:util/sea_hit',
+        'execute as @a[distance=..2.5,gamemode=!spectator,gamemode=!creative,tag=ip.set_tempest] run function ip:creature/hit/storm_drink',
+    ])
+    dp.fn('creature/hit/storm_drink', [
+        f'title @s actionbar {js([t("⚡ ", "yellow"), t("Your Tempest Armor drinks the lightning.", "aqua")])}',
+        'effect give @s minecraft:speed 2 1 true',
+        'particle minecraft:electric_spark ~ ~1 ~ 0.3 0.6 0.3 0.1 12 force @a[distance=..32]',
+    ])
+
+    # ---------------------------------------------------------------- Tempest Eel: Discharge
+    dp.fn('creature/ab/eel', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if score #t10 ip.var matches 0 run particle minecraft:electric_spark ~ ~0.5 ~ 0.4 0.3 0.4 0.05 2 force @a[distance=..32]',
+        'execute if score @s ip.cd1 matches ..23 run return 0',
+        'execute unless entity @a[distance=..6,gamemode=!spectator,gamemode=!creative] run return 0',
+        'scoreboard players set @s ip.cd1 0',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'function ip:fx/circle {s:7.0,s100:700,d:24,p:16}',
+        'playsound minecraft:entity.guardian.attack hostile @a ~ ~ ~ 1 2',
+        'particle minecraft:electric_spark ~ ~0.5 ~ 0.6 0.4 0.6 0.2 20 force @a[distance=..32]',
+    ])
+    dp.fn('creature/pay/discharge', [
+        'scoreboard players set #base ip.t 60',
+        'function ip:util/hit_radius {r:3.6}',
+        'execute as @a[distance=..3.6,gamemode=!spectator,gamemode=!creative] run effect give @s minecraft:slowness 2 2',
+        'particle minecraft:electric_spark ~ ~0.4 ~ 1.8 0.3 1.8 0.3 60 force @a[distance=..48]',
+        'function ip:vfx/burst/tempest',
+        'playsound minecraft:block.respawn_anchor.deplete hostile @a ~ ~ ~ 1 1.6',
+    ])
+
+    # ---------------------------------------------------------------- Maelstrom Kraken: Tentacle Slam / Whirlpool
+    dp.fn('creature/ab/kraken', [
+        'scoreboard players add @s ip.cd1 1',
+        'execute if entity @s[tag=ip.wind] run return run function ip:creature/ab/kraken_wind',
+        'execute if score @s ip.cd1 matches ..23 run return 0',
+        'execute unless entity @a[distance=..12,gamemode=!spectator,gamemode=!creative] run return 0',
+        'tag @s add ip.wind',
+        'scoreboard players set @s ip.cd2 0',
+        'data modify entity @s NoAI set value 1b',
+        'scoreboard players add @s ip.cd4 1',
+        'scoreboard players operation #u ip.t = @s ip.uid',
+        'scoreboard players operation #alt ip.t = @s ip.cd4',
+        'scoreboard players operation #alt ip.t %= #2 ip.var',
+        'execute if score #alt ip.t matches 1 run function ip:creature/ab/kraken_slam',
+        'execute if score #alt ip.t matches 0 run function ip:creature/ab/kraken_whirl',
+    ])
+    dp.fn('creature/ab/kraken_slam', [
+        'tag @p[distance=..12,gamemode=!spectator,gamemode=!creative] add ip.tgt',
+        'rotate @s facing entity @p[tag=ip.tgt] feet',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~ 0 run function ip:fx/line {w:2.0,l:13.0,h:6.5,l100:1300,d:26,p:17}',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~-32 0 run function ip:fx/line {w:2.0,l:13.0,h:6.5,l100:1300,d:26,p:17}',
+        'execute facing entity @p[tag=ip.tgt] feet rotated ~32 0 run function ip:fx/line {w:2.0,l:13.0,h:6.5,l100:1300,d:26,p:17}',
+        'tag @a[tag=ip.tgt] remove ip.tgt',
+        f'title @a[distance=..16] actionbar {js([t("✦ ", "gold"), t("The Kraken raises three tentacles!", "gold", bold=True)])}',
+        'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1 1.4',
+        'playsound minecraft:entity.ravager.roar hostile @a ~ ~ ~ 0.8 0.7',
+    ])
+    dp.fn('creature/ab/kraken_whirl', [
+        'tag @s add ip.whirl',
+        'function ip:fx/circle {s:13.0,s100:1300,d:34,p:18}',
+        f'title @a[distance=..16] actionbar {js([t("✦ ", "gold"), t("Whirlpool! ", "aqua", bold=True), t("Get out of the ring!", "yellow")])}',
+        'playsound minecraft:block.bubble_column.whirlpool_ambient hostile @a ~ ~ ~ 2 0.6',
+        'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1 1.2',
+    ])
+    dp.fn('creature/ab/kraken_wind', [
+        'scoreboard players add @s ip.cd2 1',
+        'execute if entity @s[tag=ip.whirl] run function ip:creature/ab/kraken_swirl',
+        'particle minecraft:bubble_pop ~ ~1 ~ 1 0.5 1 0.05 10 force @a[distance=..32]',
+        'execute if score @s ip.cd2 matches ..8 run return 0',
+        'data modify entity @s NoAI set value 0b',
+        'tag @s remove ip.wind',
+        'tag @s remove ip.whirl',
+        'scoreboard players set @s ip.cd1 0',
+    ])
+    dp.fn('creature/ab/kraken_swirl', V.vel_ring('minecraft:bubble', 12, 0.35, r=5.5, y=0.3) +
+          V.ring(V.dct(0xE8FBFF, 0x5FD6C9, 1.4), 18, 6.0, 0.3) + V.ring(V.dust(0x2A3F9E, 2.0), 12, 4.0, 0.3, 0.4) + [
+        'particle minecraft:splash ~ ~0.4 ~ 3 0.2 3 0.2 30 force @a[distance=..48]'])
+    # as the line's fill, facing along it: a tentacle comes down the whole line
+    dp.fn('creature/pay/tentacle', [
+        'scoreboard players set #steps ip.t 26',
+        'scoreboard players set #base ip.t 140',
+        'function ip:creature/pay/tentacle_ray',
+        'tag @a[tag=ip.tent] remove ip.tent',
+        'playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 0.8 0.6',
+        'playsound minecraft:entity.player.splash.high_speed hostile @a ~ ~ ~ 1 0.6',
+    ])
+    dp.fn('creature/pay/tentacle_ray', [
+        'scoreboard players remove #steps ip.t 1',
+        f'particle {V.dct(0xFFFFFF, 0x5FD6C9, 1.6)} ~ ~0.4 ~ 0.3 0.2 0.3 0 3 force @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.3 ~ 0.4 0.1 0.4 0.1 6 force @a[distance=..48]',
+        'execute as @a[distance=..1.4,gamemode=!spectator,gamemode=!creative,tag=!ip.tent] run function ip:creature/hit/tentacle',
+        'execute if score #steps ip.t matches 1.. positioned ^ ^ ^0.5 run function ip:creature/pay/tentacle_ray',
+    ])
+    dp.fn('creature/hit/tentacle', [
+        'tag @s add ip.tent',
+        'function ip:util/sea_hit',
+        'function ip:util/knock_up',
+    ])
+    dp.fn('creature/pay/whirlpool', [
+        'scoreboard players set #base ip.t 120',
+        'function ip:util/hit_radius {r:6.5}',
+        'execute as @a[distance=..6.5,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'particle minecraft:splash ~ ~0.5 ~ 3 0.4 3 0.3 120 force @a[distance=..48]',
+        'particle minecraft:bubble_column_up ~ ~0.3 ~ 3 0.3 3 0.2 80 force @a[distance=..48]',
+        'function ip:vfx/shock/brine',
+        'function ip:vfx/big/brine',
+        'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 2 0.5',
+    ])
+
 
 # ====================================================================== loot
 KBP = {'type': 'minecraft:killed_by_player'}
@@ -820,6 +1052,25 @@ def loot_tables(dp):
                              book('sunken_riches', 3), book('current', 3)]),
                        pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.06)]
     L['siren_thrall'] = [pool([vitem('prismarine_crystals')], 0.4)]
+    # ---- Tempest
+    L['thunder_squid'] = [pool([vitem('ink_sac', (2, 4))]), pool([vitem('glow_ink_sac', (1, 2))], 0.5),
+                          pool([item('storm_core')], 0.14),
+                          pool([empty(150), book('anglers_call', 4, 5), book('deep_pull', 3, 4), book('current', 3, 3),
+                                item('riptide_feather', weight=4), item('dolphin_fin', weight=2), item('heart_of_deep', weight=1)])]
+    L['storm_rider'] = [pool([vitem('prismarine_shard', (2, 4))]), pool([item('storm_core')], 0.18),
+                        pool([vitem('nautilus_shell')], 0.2),
+                        pool([empty(150), book('tidebreaker', 4, 5), book('brine_skin', 4, 4), book('sunken_riches', 3, 3),
+                              item('shark_tooth', weight=5), vitem('trident', weight=1), item('heart_of_deep', weight=1)])]
+    L['tempest_eel'] = [pool([vitem('glow_ink_sac', (1, 2))]), pool([item('storm_core')], 0.12),
+                        pool([vitem('prismarine_crystals', (1, 2))], 0.5),
+                        pool([empty(150), item('glow_gland', weight=6), item('prismarine_core', weight=5),
+                              book('anglers_call', 4, 4), book('sunken_riches', 3, 3)])]
+    L['maelstrom_kraken'] = [pool([item('storm_core', (2, 3))]), pool([item('ench_ink', (1, 2))]),
+                             pool([item('great_sea_chest')], 0.3), pool([item('stormlash')], 0.1),
+                             pool([item('trident_shard')], 0.06), pool([item('heart_of_deep')], 0.12),
+                             pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
+                                   book('sunken_riches', 3), book('current', 3)]),
+                             pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.08)]
     # caught with the Abyssal Rod (tag ip.bounty): the first drop rolls once more
     bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
               'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}

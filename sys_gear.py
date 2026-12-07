@@ -50,6 +50,10 @@ def stats(dp):
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"2"}}] run function ip:stats/add/coral_rod',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"3"}}] run function ip:stats/add/abyssal_rod',
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"3"}}] run function ip:stats/add/abyssal_rod',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"4"}}] run function ip:stats/add/stormcaller_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run function ip:stats/add/stormcaller_rod',
+        # the Stormcaller doubles its Sea Creature Chance while a Storm Conch rules the sea
+        'execute if score @s ip.rodt matches 4 if score #conch ip.var matches 3 run scoreboard players add @s ip.scc 20',
         # rod enchantments (on any fishing rod in the main hand)
         'execute if items entity @s weapon.mainhand minecraft:fishing_rod run function ip:stats/rod_enchants',
     ]
@@ -94,7 +98,7 @@ def stats(dp):
 
     # set bonuses
     sets = []
-    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None)]:
+    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None), ('tempest', None)]:
         cond = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel(setid + "_" + p)}' for p in ARMOR_SLOT)
         sets += [f'scoreboard players set #full ip.t 0',
                  f'execute {cond} run scoreboard players set #full ip.t 1',
@@ -123,6 +127,8 @@ def stats(dp):
         'tag @s add ip.set_abyssal',
     ])
     dp.fn('stats/set_abyssal_off', ['tag @s remove ip.set_abyssal'])
+    dp.fn('stats/set_tempest_on', ['tag @s add ip.set_tempest'])
+    dp.fn('stats/set_tempest_off', ['tag @s remove ip.set_tempest'])
 
     # Sea Slayer: more melee damage while a sea creature or fishing boss is close
     dp.fn('stats/slayer', [
@@ -650,6 +656,7 @@ def deaths(dp):
         'execute if entity @s[tag=ip.set_shoreline] run function ip:stats/set_shoreline_off',
         'execute if entity @s[tag=ip.set_reef] run function ip:stats/set_reef_off',
         'execute if entity @s[tag=ip.set_abyssal] run function ip:stats/set_abyssal_off',
+        'execute if entity @s[tag=ip.set_tempest] run function ip:stats/set_tempest_off',
         # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',

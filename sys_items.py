@@ -92,6 +92,19 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'siren_horn', [' V ', 'PNP'], {'V': 'siren_voice', 'P': 'ench_prismarine', 'N': 'minecraft:nautilus_shell'}, 'siren_horn')
     shaped(dp, 'siren_pendant', [' T ', 'TST', ' P '], {'T': 'minecraft:string', 'S': 'siren_scale', 'P': 'ench_prismarine'}, 'siren_pendant')
     shaped(dp, 'abyssal_cloak', ['P P', 'SIS', 'PSP'], {'P': 'ench_prismarine', 'S': 'siren_scale', 'I': 'ench_ink'}, 'abyssal_cloak')
+    # ---- Tempest (the rod is gated by the Siren Queen, the rest by Tempest creatures and the Leviathan)
+    shaped(dp, 'stormcaller_rod', ['  P', ' VS', 'P T'], {'P': 'ench_prismarine', 'V': 'siren_voice', 'S': 'siren_scale',
+                                                         'T': 'minecraft:string'}, 'stormcaller_rod')
+    T = {'L': 'leviathan_scale', 'C': 'storm_core'}
+    shaped(dp, 'tempest_helmet', ['LCL', 'L L'], T, 'tempest_helmet')
+    shaped(dp, 'tempest_chestplate', ['L L', 'LCL', 'LLL'], T, 'tempest_chestplate')
+    shaped(dp, 'tempest_leggings', ['LCL', 'L L', 'L L'], T, 'tempest_leggings')
+    shaped(dp, 'tempest_boots', ['L L', 'C C'], T, 'tempest_boots')
+    shaped(dp, 'stormlash', ['  C', ' PC', 'P S'], {'C': 'storm_core', 'P': 'ench_prismarine', 'S': 'siren_scale'}, 'stormlash')
+    shaped(dp, 'leviathan_pendant', [' C ', 'CLC', ' V '], {'C': 'storm_core', 'L': 'leviathan_scale', 'V': 'siren_voice'}, 'leviathan_pendant')
+    shaped(dp, 'storm_belt', ['CCC', 'LIL'], {'C': 'storm_core', 'L': 'leviathan_scale', 'I': 'minecraft:iron_ingot'}, 'storm_belt')
+    shaped(dp, 'undertow', [' F ', ' C ', ' V '], {'F': 'leviathan_fang', 'C': 'storm_core', 'V': 'siren_voice'}, 'undertow')
+    shaped(dp, 'squall_trident', ['SCS', ' L ', ' L '], {'S': 'trident_shard', 'C': 'storm_core', 'L': 'leviathan_scale'}, 'squall_trident')
     # almanac
     dp.recipe('almanac', {'type': 'minecraft:crafting_shapeless', 'category': 'misc',
                           'ingredients': ['minecraft:book', 'minecraft:cod'], 'result': almanac_stack})
@@ -245,7 +258,7 @@ def instruments(dp):
 
 def admin(dp):
     """Operator test helpers: /function ip:admin/..."""
-    gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
+    gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'SWORD', 'TRIDENT', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
                   'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE')
     mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE')
     for name, kinds in (('give_gear', gear_kinds), ('give_materials', mat_kinds)):

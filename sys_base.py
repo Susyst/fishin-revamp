@@ -61,7 +61,7 @@ def build(dp):
         # leftovers from v0.2 (enchanting-table version)
         *[f'scoreboard objectives remove {o}' for o in
           ('ip', 'ip.pick', 'ip.bow', 'ip.life', 'ip.cd_melon', 'ip.cd_reaper', 'ip.cd_void', 'ip.cd_hit')],
-        f'tellraw @a {js([t("[Item Progression] ", "dark_aqua"), t("v0.3.2 Fishing loaded. Read your Fisher’s Almanac to start.", "aqua")])}',
+        f'tellraw @a {js([t("[Item Progression] ", "dark_aqua"), t("v0.4 Fishing loaded. Read your Fisher’s Almanac to start.", "aqua")])}',
     ])
     dp.json('data/minecraft/tags/function/load.json', {'values': [f'{NS}:load']})
     dp.json('data/minecraft/tags/function/tick.json', {'values': [f'{NS}:tick']})
@@ -81,6 +81,11 @@ def build(dp):
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
         'execute as @e[tag=ip.fx] at @s run function ip:fx/tick',
         'execute as @e[tag=ip.vfx] at @s run function ip:vfx/tick',
+        # Squall Trident bolts, and trident damage banked on mobs
+        'execute as @e[type=minecraft:item_display,tag=ip.qb] at @s run function ip:weapon/squall_tick',
+        'execute as @e[tag=ip.qpend] run function ip:weapon/squall_flush',
+        # the Leviathan's body
+        'execute as @e[type=minecraft:interaction,tag=ip.lhit] if data entity @s attack run function ip:boss/leviathan/body_hit',
         'execute as @e[type=minecraft:area_effect_cloud,tag=!ip.aecseen] run function ip:gear/kraken_check',
         'execute if score #t5 ip.var matches 0 as @e[type=minecraft:area_effect_cloud,tag=ip.kraken] at @s run function ip:gear/kraken_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.drenched] at @s run function ip:gear/drench_tick',
@@ -113,6 +118,7 @@ def build(dp):
         'function ip:boss/bars_cleanup',
         'execute as @e[tag=ip.sc,tag=!ip.boss] at @s run function ip:creature/tick_slow',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick_slow',
+        'execute as @e[tag=ip.lpart] run function ip:boss/leviathan/orphan',
     ])
 
     # ------------------------------------------------------------ player
@@ -144,6 +150,10 @@ def build(dp):
         'execute if score @s ip.combcd matches 1.. run scoreboard players remove @s ip.combcd 1',
         'execute if score @s ip.fincd matches 1.. run scoreboard players remove @s ip.fincd 1',
         'execute if score @s ip.ripcd matches 1.. run scoreboard players remove @s ip.ripcd 1',
+        'execute if score @s ip.bcd matches 1.. run scoreboard players remove @s ip.bcd 1',
+        'execute if score @s ip.hcd matches 1.. run scoreboard players remove @s ip.hcd 1',
+        'execute if score @s ip.qcd matches 1.. run scoreboard players remove @s ip.qcd 1',
+        'execute if score @s ip.lbc matches 1.. run scoreboard players remove @s ip.lbc 1',
         # one-tick impulse tags from last tick
         'tag @s remove ip.imp_dash',
         'tag @s remove ip.imp_jump',

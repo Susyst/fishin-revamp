@@ -18,6 +18,7 @@ BASE_PROPS = {
     'generate-structures': 'false',
     'spawn-protection': '0',
     'max-tick-time': '-1',
+    'pause-when-empty-seconds': '0',
     'view-distance': '4',
     'simulation-distance': '4',
     'sync-chunk-writes': 'false',

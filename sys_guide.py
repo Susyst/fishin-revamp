@@ -44,7 +44,8 @@ MAIN_BUTTONS = [
     ('Getting Started', 'start', 'aqua'), ('The Tide', 'tide', 'aqua'),
     ('The Struggle', 'struggle', 'aqua'), ('Conches', 'conches', 'aqua'),
     ('Shoreline Gear', 'gear1', 'green'), ('Reef Gear', 'gear2', 'blue'),
-    ('Abyss Gear', 'gear3', 'dark_purple'), ('Rod Weapons & Movement', 'weapons', 'red'),
+    ('Abyss Gear', 'gear3', 'dark_purple'), ('Tempest Gear', 'gear4', 'gold'),
+    ('Endgame Weapons', 'endgame', 'light_purple'), ('Rod Weapons & Movement', 'weapons', 'red'),
     ('Equipment Slots', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
     ('Callings of the Sea', 'callings', 'light_purple'), ('Bosses', 'bosses', 'red'),
@@ -166,6 +167,24 @@ def build(dp):
         item_body('abyssal_cloak', '4 Enchanted Prismarine Shards, 3 Siren Scales and 1 Enchanted Ink Sac.'),
         item_body('glow_gland', 'Not crafted: Abyss creatures drop it. Offhand: Night Vision.'),
     ])
+    page(dp, 'gear4', 'Tempest Gear (Tier 4)', [
+        msg(txt("The Stormcaller Rod is made from the Siren Queen's drops. The rest",
+                'needs Storm Cores (Tempest creatures) and the Leviathan\'s drops.')),
+        item_body('stormcaller_rod', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 1 Siren Scale + 1 String. Catches Tempest creatures. During a Storm Conch: +20% more Sea Creature Chance. Boss: The Leviathan."),
+        item_body('tempest_chestplate', 'Tempest Armor: Leviathan Scales and Storm Cores (21 scales, 6 cores for the set). +3 hearts. Full set: lightning from Tempest creatures and the Leviathan cannot hurt you, and what you fish up is struck for 15% of its health.'),
+        item_body('stormlash', '2 Storm Cores + 2 Enchanted Prismarine Shards + 1 Siren Scale, like a rod. Chain Lightning: 11 blocks, 12 damage, jumps to 4 more mobs.'),
+        item_body('leviathan_pendant', '3 Storm Cores around 1 Leviathan Scale, 1 Siren\'s Voice below. +8% Sea Creature Chance, +50% Struggle Zone.'),
+        item_body('storm_belt', '3 Storm Cores over 2 Leviathan Scales and 1 Iron Ingot. +5% Treasure, +8% Sea Ward, +50% Knockback Resistance.'),
+        item_body('storm_core', 'Dropped by Thunder Squids, Storm Riders, Tempest Eels and the Maelstrom Kraken.'),
+    ])
+    page(dp, 'endgame', 'Endgame Weapons', [
+        msg(txt('Two weapons cut from the Leviathan. Both hit everything, but their',
+                'abilities only do part of their damage to bosses, so no boss melts.')),
+        item_body('undertow', "Leviathan Fang over 1 Storm Core over 1 Siren's Voice (a sword shape). Rip Current (RIGHT CLICK): ride 8 blocks forward, stopping at walls; a wave hits every mob within 5 blocks for 15 (bosses take a quarter), heals 2 hearts and gives 2 hearts of Absorption (heal once per 2s). 0.6s cooldown."),
+        item_body('squall_trident', '3 across the top: Trident Shard, Storm Core, Trident Shard; then 2 Leviathan Scales down the middle. Squall Volley (HOLD RIGHT CLICK): 5 homing tridents a second, 7 damage each (bosses take a third). They bend toward the nearest mob.'),
+        item_body('leviathan_fang', 'The Leviathan drops one about 1 time in 4.'),
+        item_body('trident_shard', 'The Leviathan drops one about 1 time in 3; the Maelstrom Kraken rarely.'),
+    ])
     page(dp, 'weapons', 'Rod Weapons & Movement', [
         msg(txt((('RIGHT CLICK', 'yellow', True), (' fires a lash that hits every mob in a line.', 'gray')),
                 (('LEFT CLICK', 'yellow', True), (' is a long reach strike that pierces the line.', 'gray')),
@@ -250,6 +269,11 @@ def build(dp):
         "  Siren's Song (HOLD SNEAK or be dragged in; she is Breathless after),",
         '  Crystal Volley, Tidal Shriek, and below half health her Chorus of',
         "  Siren Thralls. Drops Siren Scales and the Siren's Voice.",
+        (('The Leviathan', 'red', True), (' (Stormcaller Rod, 1000 HP), a sea serpent. Hit its body', 'gray')),
+        '  anywhere. Tidal Beam (leave the long line), Abyssal Roar (leave the ring',
+        '  under it), Breach (it comes up under you; it is stunned after) and below',
+        '  half health, Storm Call (lightning rings under everyone). Touching the',
+        '  body hurts. Drops Leviathan Scales, and rarely a Fang or Trident Shard.',
         '',
         (('If everyone leaves for a minute, the boss swims away and the angler', 'dark_gray'),),
         (('gets their Full Tide back.', 'dark_gray'),),
@@ -284,7 +308,9 @@ def build(dp):
                  'matriarch': ('Full Tide with a Coral Rod', 'Living Coral Heart, Reef Scales, books, Callings (rare)',
                                'Stay out of the spike circles. After the Coral Wall falls she is exhausted.'),
                  'siren_queen': ('Full Tide with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
-                                 'Hold sneak while she sings, then hit her hard while she is Breathless.')}
+                                 'Hold sneak while she sings, then hit her hard while she is Breathless.'),
+                 'leviathan': ('Full Tide with a Stormcaller Rod', 'Leviathan Scales, Storm Cores, Leviathan Fang and Trident Shard (rare), books',
+                               'Its whole body can be hit. After a Breach it lies stunned: double damage.')}
     for bid, b in BOSSES.items():
         w, d, tip = boss_tips[bid]
         dp.json(f'data/{NS}/dialog/bestiary/{bid}.json', {

@@ -652,12 +652,53 @@ def siren_queen():
     return s.im
 
 
+def storm_rider():
+    """A drowned lancer of the storm: blue-black plate with gold edging, a glowing yellow bolt on the
+    chest, a sea-cloak torn into strips down the back, and steel greaves crusted with barnacles."""
+    s = Skin(171)
+    plate = m_plates('#22335A', '#141F3A', '#3A5590', rows=3)
+    cloth = m_fabric('#1A2746', '#111A30', '#2A3F6E', fold=2)
+    gold, gold_d, bolt, bolt_d = '#F2C14E', '#9A6A12', '#FFE14D', '#FFB21F'
+    s.fill('body', plate)
+    s.fill('arm', plate)
+    s.fill('arm', plate, faces=('top',))
+    s.fill('leg', m_metal('#2A3550', '#18203A', '#5A6E9A'))
+    # gold collar and belt
+    s.around('body', 0, lambda k, f, u: gold if k % 2 else gold_d)
+    s.around('body', 8, lambda k, f, u: gold_d if k % 3 else gold)
+    # the lightning bolt sigil down the chest (it glows)
+    for u, v in ((5, 1), (4, 2), (3, 3), (4, 4), (5, 4), (4, 5), (3, 6), (2, 7)):
+        s.set('body', 'front', u, v, bolt)
+    for u, v in ((5, 2), (4, 3), (3, 5), (2, 6)):
+        s.set('body', 'front', u, v, bolt_d)
+    # a torn sea-cloak down the back, ragged at the hem
+    s.fill('body', cloth, faces=('back',), v0=1)
+    for u in range(8):
+        if u % 2:
+            s.set('body', 'back', u, 11, '#0B111F')
+    s.fill('leg', cloth, faces=('back',), v0=0, v1=4)
+    # pauldrons with gold rims, gauntlets with sparks
+    s.around('arm', 0, lambda k, f, u: gold)
+    s.around('arm', 3, lambda k, f, u: gold_d)
+    s.fill('arm', m_metal('#3A4A70', '#1E2A48', '#7A92C8'), v0=8)
+    for v in (9, 10):
+        s.set('arm', 'front', 1, v, '#BFE6FF')
+    # greaves: gold knee caps, barnacles, dark boots
+    s.around('leg', 5, lambda k, f, u: gold if f == 'front' else gold_d)
+    s.fill('leg', m_noise('#0E1424', '#161E33'), v0=10)
+    s.barnacles('leg', 4, faces=('front', 'left', 'right'), v0=6, v1=9, shell='#9CA7B8', dark='#2A3040', hi='#D6DCE6')
+    s.barnacles('body', 3, faces=('right', 'top'), v0=0, v1=6, shell='#9CA7B8', dark='#2A3040', hi='#D6DCE6')
+    s.drips('arm', 2, '#3A5590', '#7FE3E8', faces=('front',), max_len=4)
+    s.light(rim=0.76)
+    return s.im
+
+
 SKINS = {
     'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
     'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
     'brinebeard': brinebeard,
     'deep_lurker': deep_lurker, 'siren': siren, 'siren_thrall': siren_thrall, 'bellringer': bellringer,
-    'siren_queen': siren_queen,
+    'siren_queen': siren_queen, 'storm_rider': storm_rider,
 }
 
 

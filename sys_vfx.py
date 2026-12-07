@@ -232,6 +232,41 @@ def build(dp):
                        f'~{_f(x)} ~{_f(y)} ~{_f(z)} 0 0 0 0 1{F}')
         dp.fn(f'vfx/charge_m/{pal}', pts)
 
+    # ---- fake lightning: a jagged bolt from the sky, a flash and a ring of sparks (no fire, no real bolt)
+    import random as _r
+    for v in range(3):
+        rnd = _r.Random(900 + v)
+        x = z = 0.0
+        pts = []
+        y = 14.0
+        while y > 0:
+            pts.append((x, y, z))
+            x += rnd.uniform(-0.45, 0.45)
+            z += rnd.uniform(-0.45, 0.45)
+            x *= 0.85
+            z *= 0.85
+            y -= 0.5
+        pts.append((0.0, 0.1, 0.0))
+        lines = []
+        for i, (x, y, z) in enumerate(pts):
+            at = f'~{_f(x)} ~{_f(y)} ~{_f(z)}'
+            lines.append(f'particle {dct(0xFFFFFF, 0xA8C8FF, 1.5)} {at} 0.02 0.02 0.02 0 2{F}')
+            if i % 3 == 0:
+                lines.append(f'particle minecraft:electric_spark {at} 0.1 0.1 0.1 0.05 2{F}')
+            if i % 4 == 1:
+                lines.append(f'particle {dust(0x7FB2FF, 2.4)} {at} 0.05 0.05 0.05 0 1{F}')
+        dp.fn(f'vfx/bolt_{v}', lines)
+    dp.fn('vfx/bolt', [
+        'execute store result score #bv ip.t run random value 0..2',
+    ] + [f'execute if score #bv ip.t matches {v} run function ip:vfx/bolt_{v}' for v in range(3)] + [
+        p(flash(0xCFE0FF), 0, 0.5, 0, 0, 1),
+        p('minecraft:electric_spark', 1.2, 0.3, 1.2, 0.5, 40, '~ ~0.4 ~'),
+        p(dust(0xFFFFFF, 2.0), 0.6, 0.2, 0.6, 0, 10, '~ ~0.2 ~'),
+        'function ip:vfx/shock/tempest',
+        'playsound minecraft:entity.lightning_bolt.thunder weather @a[distance=..64] ~ ~ ~ 0.7 1.3',
+        'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 1 1.1',
+    ])
+
     # ---- animated effects: ip.vk 1 = shockwave, 2 = helix, 3 = label
     dp.fn('vfx/tick', [
         'scoreboard players add @s ip.va 1',

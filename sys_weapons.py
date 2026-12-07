@@ -1,6 +1,11 @@
 """Rod weapons: right click fires a particle lash that hits every mob along its line."""
 import sys_vfx as V
 from core import js, t, sel
+from sys_base import OBJECTIVES
+
+# blink / heal / squall cooldowns, squall alternation, damage a mob has banked from tridents and whose it is
+OBJECTIVES.update({'ip.bcd': 'dummy', 'ip.hcd': 'dummy', 'ip.qcd': 'dummy', 'ip.qn': 'dummy',
+                   'ip.qpend': 'dummy', 'ip.qown': 'dummy'})
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
 LASHES = {
@@ -8,10 +13,12 @@ LASHES = {
     'brine_flail': (2, 70, 20, 30, '[0.85,0.95,1.0]', 'minecraft:splash'),
     'coral_lash': (3, 90, 20, 24, '[1.0,0.45,0.60]', 'minecraft:wax_on'),
     'ink_flay': (4, 100, 20, 26, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
+    'stormlash': (6, 120, 22, 28, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
 }
-LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink'}
+LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink', 6: 'tempest'}
 SOUNDS = {1: ('minecraft:entity.fishing_bobber.throw', '0.6'), 2: ('minecraft:entity.player.splash.high_speed', '1.4'),
-          3: ('minecraft:block.amethyst_block.hit', '0.8'), 4: ('minecraft:entity.glow_squid.squirt', '0.7')}
+          3: ('minecraft:block.amethyst_block.hit', '0.8'), 4: ('minecraft:entity.glow_squid.squirt', '0.7'),
+          6: ('minecraft:entity.lightning_bolt.impact', '1.7')}
 
 
 def build(dp):
@@ -19,6 +26,9 @@ def build(dp):
         'scoreboard players set @s ip.rodu 0',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{book:"1"}}] run return run function ip:guide/open',
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{book:"1"}}] unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return run function ip:guide/open',
+        # the endgame weapons
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run return run function ip:weapon/blink',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"squall"}}] run return run function ip:weapon/squall',
         'execute unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return 0',
         'execute if score @s ip.lcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.5 0.5',
         'tag @s add ip.atk',
@@ -71,6 +81,7 @@ def build(dp):
     ray.append('execute if score #glint ip.t matches 0 run particle minecraft:end_rod ~ ~ ~ 0.02 0.02 0.02 0.01 1 force @a[distance=..48]')
     ray += [
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,tag=!ip.lashed] at @s run function ip:weapon/hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] run function ip:boss/leviathan/lash_body',
         'execute unless block ~ ~ ~ #ip:passable run return run function ip:weapon/tip',
         'execute if score #range ip.t matches ..0 run return run function ip:weapon/tip',
         'execute positioned ^ ^ ^0.5 run function ip:weapon/ray',
@@ -94,6 +105,7 @@ def build(dp):
         'execute if score #lt ip.t matches 1 run effect give @s minecraft:slowness 3 1',
         'execute if score #lt ip.t matches 2 run function ip:weapon/brine_hit',
         'execute if score #lt ip.t matches 3 if score #hits ip.t matches 1 run function ip:weapon/coral_chain',
+        'execute if score #lt ip.t matches 6 if score #hits ip.t matches 1 run function ip:weapon/storm_chain',
         'particle minecraft:damage_indicator ~ ~1 ~ 0.2 0.3 0.2 0.1 3 force @a[distance=..32]',
     ] + [f'execute if score #lt ip.t matches {lt} positioned ~ ~1 ~ run function ip:vfx/burst/{pal}' for lt, pal in LASH_PAL.items()])
     # #d = damage x10 before bonuses; deals it from the player tagged ip.atk
@@ -215,4 +227,172 @@ def build(dp):
         'execute if score #steps ip.t matches ..0 run return 0',
         'execute if entity @s[distance=..1.4] run return 0',
         'execute positioned ^ ^ ^0.4 run function ip:weapon/chain_line',
+    ])
+
+    # ---------------------------------------------------------------- Stormlash: Chain Lightning
+    dp.fn('weapon/storm_chain', [
+        'execute as @e[type=#ip:drenchable,distance=..6,tag=!ip.lashed,sort=nearest,limit=4] run function ip:weapon/storm_hop',
+        'playsound minecraft:entity.lightning_bolt.impact player @a ~ ~ ~ 0.6 1.9',
+    ])
+    dp.fn('weapon/storm_hop', [
+        'scoreboard players set #steps ip.t 16',
+        'execute positioned ~ ~1 ~ facing entity @s eyes run function ip:weapon/storm_line',
+        'tag @s add ip.lashed',
+        'scoreboard players set #d ip.t 70',
+        'execute at @s run function ip:weapon/apply',
+        'execute at @s positioned ~ ~1 ~ run function ip:vfx/burst/tempest',
+    ])
+    dp.fn('weapon/storm_line', [
+        'scoreboard players remove #steps ip.t 1',
+        f'particle {V.dct(0xFFFFFF, 0x7FB2FF, 1.0)} ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]',
+        'particle minecraft:electric_spark ~ ~ ~ 0.08 0.08 0.08 0 1 force @a[distance=..48]',
+        'execute if score #steps ip.t matches ..0 run return 0',
+        'execute if entity @s[distance=..1.4] run return 0',
+        'execute positioned ^0.06 ^0.04 ^0.4 run function ip:weapon/storm_line',
+    ])
+
+    endgame(dp)
+
+
+def endgame(dp):
+    """Undertow (blink sword) and the Squall Trident (homing rapid fire). Both are capped on bosses."""
+    brine = V.PAL['brine']
+    # ---------------------------------------------------------------- Undertow: Rip Current
+    dp.fn('weapon/blink', [
+        'execute if score @s ip.bcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.4 0.6',
+        'scoreboard players set @s ip.bcd 12',
+        'particle minecraft:bubble_pop ~ ~1 ~ 0.3 0.6 0.3 0.05 20 force @a[distance=..48]',
+        'execute positioned ~ ~1 ~ run function ip:vfx/burst/brine',
+        'playsound minecraft:item.trident.riptide_2 player @a ~ ~ ~ 0.8 1.5',
+        # walk the look direction from the eyes in half blocks; stop before anything the body won't fit through
+        'scoreboard players set #steps ip.t 16',
+        'execute anchored eyes positioned ^ ^ ^ run function ip:weapon/blink_ray',
+        'execute at @s run function ip:weapon/blink_land',
+    ])
+    dp.fn('weapon/blink_ray', [
+        f'particle {V.dct(brine["core"], brine["main"], 1.2)} ~ ~-0.6 ~ 0.15 0.3 0.15 0 3 force @a[distance=..48]',
+        'particle minecraft:bubble ~ ~-0.6 ~ 0.2 0.3 0.2 0.02 2 force @a[distance=..48]',
+        'scoreboard players remove #steps ip.t 1',
+        'execute if score #steps ip.t matches ..0 run return run tp @s ~ ~-1.6 ~',
+        'execute positioned ^ ^ ^0.5 unless block ~ ~ ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
+        'execute positioned ^ ^ ^0.5 unless block ~ ~-0.8 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
+        'execute positioned ^ ^ ^0.5 unless block ~ ~-1.55 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
+        'execute positioned ^ ^ ^0.5 run function ip:weapon/blink_ray',
+    ])
+    # the wave where you land; runs as the player
+    dp.fn('weapon/blink_land', [
+        'tag @s add ip.atk',
+        'scoreboard players set #hits ip.t 0',
+        'scoreboard players set #tb ip.t 0',
+    ] + [f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:tidebreaker",levels:{n}}}]] run scoreboard players set #tb ip.t {n}' for n in range(1, 6)] + [
+        'scoreboard players operation #ss ip.t = @s ip.ss',
+        'execute as @e[type=#ip:drenchable,distance=..5,tag=!ip.lashed] at @s run function ip:weapon/blink_hit',
+        'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..5] run function ip:boss/leviathan/blink_body',
+        'tag @e[tag=ip.lashed] remove ip.lashed',
+        'tag @s remove ip.atk',
+        'execute unless score @s ip.hcd matches 1.. run function ip:weapon/blink_heal',
+        'function ip:vfx/shock/brine',
+        'execute positioned ~ ~0.8 ~ run function ip:vfx/big/brine',
+        'particle minecraft:splash ~ ~0.5 ~ 2.2 0.3 2.2 0.3 60 force @a[distance=..48]',
+        'playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1 0.8',
+        'playsound minecraft:entity.generic.splash player @a ~ ~ ~ 0.8 1.2',
+    ])
+    dp.fn('weapon/blink_hit', [
+        'tag @s add ip.lashed',
+        'scoreboard players add #hits ip.t 1',
+        'scoreboard players set #d ip.t 150',
+        # bosses only take a quarter of the burst
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 37',
+        'function ip:weapon/apply',
+        'execute positioned ~ ~1 ~ run function ip:vfx/burst/brine',
+    ])
+    dp.fn('weapon/blink_heal', [
+        'scoreboard players set @s ip.hcd 40',
+        'effect give @s minecraft:instant_health 1 0 true',
+        'effect give @s minecraft:absorption 5 0 true',
+        'function ip:vfx/helix/heal',
+    ])
+
+    # ---------------------------------------------------------------- Squall Trident: Squall Volley
+    dp.fn('weapon/squall', [
+        'execute if score @s ip.qcd matches 1.. run return 0',
+        'scoreboard players set @s ip.qcd 3',
+        'scoreboard players add @s ip.qn 1',
+        'scoreboard players operation #side ip.t = @s ip.qn',
+        'scoreboard players operation #side ip.t %= #2 ip.var',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'execute if score #side ip.t matches 0 anchored eyes positioned ^-0.45 ^-0.25 ^0.9 rotated ~-9 ~-5 run function ip:weapon/squall_spawn',
+        'execute if score #side ip.t matches 1 anchored eyes positioned ^0.45 ^-0.25 ^0.9 rotated ~9 ~-5 run function ip:weapon/squall_spawn',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.7 1.5',
+        'playsound minecraft:entity.player.splash player @a ~ ~ ~ 0.25 1.8',
+    ])
+    dp.fn('weapon/squall_spawn', [
+        'summon minecraft:item_display ~ ~ ~ {Tags:["ip.qb","ip.new"],item_display:"none",teleport_duration:1,'
+        'brightness:{sky:15,block:15},item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:squall_bolt"}},'
+        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]}}',
+        'execute as @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] run tp @s ~ ~ ~ ~ ~',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.owner = #o ip.t',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.age 0',
+        'tag @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] remove ip.new',
+    ])
+    dp.fn('weapon/squall_tick', [
+        'scoreboard players add @s ip.age 1',
+        'execute if score @s ip.age matches 24.. run return run function ip:weapon/squall_fizzle',
+        # after a short throw it bends toward the nearest mob (about 25 degrees a tick)
+        'execute if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0] run return run function ip:weapon/squall_hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] run return run function ip:weapon/squall_hit_body',
+        'execute rotated as @s unless block ^ ^ ^0.6 #ip:passable run return run function ip:weapon/squall_fizzle',
+        'execute rotated as @s run tp @s ^ ^ ^1.1',
+        f'particle {V.dct(0xFFFFFF, brine["main"], 0.9)} ~ ~ ~ 0.03 0.03 0.03 0 2 force @a[distance=..48]',
+        'execute if score @s ip.age matches 2.. run particle minecraft:bubble ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]',
+    ])
+    dp.fn('weapon/squall_fizzle', [
+        'particle minecraft:splash ~ ~ ~ 0.2 0.2 0.2 0.1 8 force @a[distance=..48]',
+        'kill @s',
+    ])
+    dp.fn('weapon/squall_hit', [
+        'function ip:weapon/squall_owner',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:drenchable,dx=0,dy=0,dz=0,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
+        'function ip:weapon/squall_pop',
+    ])
+    dp.fn('weapon/squall_hit_body', [
+        'function ip:weapon/squall_owner',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0,limit=1] run function ip:boss/leviathan/squall_body',
+        'function ip:weapon/squall_pop',
+    ])
+    dp.fn('weapon/squall_owner', [
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'scoreboard players set #ss ip.t 0',
+        'scoreboard players set #tb ip.t 0',
+        'execute as @a if score @s ip.pid = #o ip.t run scoreboard players operation #ss ip.t = @s ip.ss',
+    ])
+    dp.fn('weapon/squall_pop', [
+        'execute positioned ~ ~ ~ run function ip:vfx/burst/brine',
+        'playsound minecraft:item.trident.hit player @a ~ ~ ~ 0.6 1.4',
+        'kill @s',
+    ])
+    # A mob can only take a full hit every 10 ticks, so trident damage is banked on the mob and lands
+    # in one hit as soon as it can be hurt again: rapid fire keeps its full damage. Runs as the mob.
+    dp.fn('weapon/squall_bank', [
+        'scoreboard players set #d ip.t 70',
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 23',
+        'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
+        'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
+        'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
+        'scoreboard players operation @s ip.qpend += #d ip.t',
+        'scoreboard players operation @s ip.qown = #o ip.t',
+        'tag @s add ip.qpend',
+        'particle minecraft:damage_indicator ~ ~1 ~ 0.2 0.3 0.2 0.1 1 force @a[distance=..32]',
+    ])
+    dp.fn('weapon/squall_flush', [
+        'execute unless data entity @s {HurtTime:0s} run return 0',
+        'scoreboard players operation #o ip.t = @s ip.qown',
+        'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.atk',
+        'execute store result storage ip:tmp dmg.amt float 0.1 run scoreboard players get @s ip.qpend',
+        'scoreboard players set @s ip.qpend 0',
+        'tag @s remove ip.qpend',
+        'execute if entity @a[tag=ip.atk] run function ip:util/dmg_by_player with storage ip:tmp dmg',
+        'execute unless entity @a[tag=ip.atk] run function ip:util/dmg_generic with storage ip:tmp dmg',
+        'tag @a[tag=ip.atk] remove ip.atk',
     ])

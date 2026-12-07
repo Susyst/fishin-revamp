@@ -19,14 +19,14 @@ import sys_weapons
 import sys_guide
 import sys_vfx
 
-VERSION = '0.3.2'
+VERSION = '0.4.0'
 
 
 def build_datapack():
     dp = DataPack()
     dp.json('pack.mcmeta', {'pack': {
         'description': [{'text': 'Item Progression ', 'color': 'gold'},
-                        {'text': f'v{VERSION} - Fishing: Shoreline & Reef', 'color': 'aqua'}],
+                        {'text': f'v{VERSION} - Fishing: Shore to Storm', 'color': 'aqua'}],
         'min_format': 121, 'max_format': 121}})
     sys_items.build(dp, sys_items.stack('almanac'))
     sys_fishing.build(dp)

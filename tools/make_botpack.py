@@ -85,7 +85,9 @@ def main(out):
     ]) + '\n')
     write(base, 'data/ipbot/function/chase.mcfunction', '\n'.join([
         'execute facing entity @e[tag=ip.sea,sort=nearest,limit=1] eyes run tp @s ~ ~ ~ ~ ~',
-        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sea,distance=..2.6] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run tp @s ~ ~ ~',
+        # walk level (gravity takes it down into water or off a ledge); step up one block when something is in the way
+        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sea,distance=..2.6] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run return run tp @s ~ ~ ~',
+        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sea,distance=..2.6] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~1 ~ #ipbot:open if block ~ ~2 ~ #ipbot:open run tp @s ~ ~1 ~',
         # dry mode: walk toward it but never into water (stay at whip range on the shore)
         'execute if entity @s[tag=pt.dry] unless entity @e[tag=ip.sea,distance=..7] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~ ~ minecraft:air if block ~ ~-1 ~ #ipbot:ground run tp @s ~ ~ ~',
     ]) + '\n')

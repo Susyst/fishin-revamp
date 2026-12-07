@@ -13,10 +13,11 @@ import items_art  # noqa: E402
 import props  # noqa: E402
 from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
-FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord'}
-RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod'}
+FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'}
+HANDHELD = {'undertow', 'squall_trident'}
+RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod'}
 CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
-ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal']
+ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest']
 
 
 class RP:
@@ -243,6 +244,26 @@ def boss_bars(rp):
     rp.png(base + 'purple_background.png', bar(abyss_bg))
     rp.png(base + 'purple_progress.png', bar(abyss_fg))
 
+    # yellow: the Leviathan (storm gold over a night-blue sky; the Calm Conch shares it)
+    def storm_bg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#05081A'
+        return '#0C1634' if (x * 5 + y * 7) % 17 else '#16244A'
+
+    def storm_fg(x, y):
+        if y in (0, 4) or x in (0, 181):
+            return '#05081A'
+        # a zigzag bolt of white running through the gold
+        if y == 1 + (x // 3) % 3 and (x // 9) % 4 == 0:
+            return '#FFFFFF'
+        if y == 1:
+            return '#FFF3A8'
+        if y == 2:
+            return '#FFD43B'
+        return '#E09A12'
+    rp.png(base + 'yellow_background.png', bar(storm_bg))
+    rp.png(base + 'yellow_progress.png', bar(storm_fg))
+
 
 # ====================================================================== warning quads
 def warn_models(rp):
@@ -295,6 +316,9 @@ def items(rp):
         if name in FLAT_HANDHELD_ROD:
             rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/handheld_rod', 'textures': {'layer0': tex}})
             rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}'))
+        elif name in HANDHELD:
+            rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': tex}})
+            rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}'))
         elif name in RODS:
             rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/handheld_rod', 'textures': {'layer0': tex}})
             rp.json(f'assets/ip/models/item/{name}_cast.json', {'parent': 'minecraft:item/handheld_rod',
@@ -333,6 +357,7 @@ def box_models(rp):
     allm.update(props.fx_models())
     allm.update(props.creature_bodies())
     allm.update(props.siren_props())
+    allm.update(props.tempest_props())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean') else 'chest'
         tex = f'ip:item/{sub}/{name}'

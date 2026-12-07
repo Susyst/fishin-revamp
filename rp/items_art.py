@@ -618,6 +618,105 @@ def abyss():
     put(T['abyssal_helmet'], [(5, 7), (10, 7)], '#E6FFFF')
 
 
+TEMPR = ramp('#060A1C', '#0F1C46', '#1E3A82', '#2E56B0', '#6E9BE0', '#FFE14D')
+
+
+def tempest():
+    T['storm_core'] = sparkle(gmap(vanilla('item/heart_of_the_sea'),
+                                   ramp('#0A0F2A', '#16307A', '#2E6BE0', '#8FC0FF', '#FFF3A0', '#FFFFFF')),
+                              [(2, 2), (13, 3), (12, 13)], '#FFE14D')
+    put(T['storm_core'], [(7, 6), (8, 7), (7, 8), (8, 9)], '#FFE14D')
+    T['leviathan_scale'] = sparkle(gmap(vanilla('item/turtle_scute'),
+                                        ramp('#06141C', '#0E3440', '#1A6670', '#2FA8A0', '#8FF0D6', '#F0FFFA')),
+                                   [(11, 4), (5, 10)], '#FFE14D')
+    T['leviathan_fang'] = ascii_sprite([
+        '................',
+        '..........ab....',
+        '.........abWb...',
+        '........abWWb...',
+        '.......abWWb....',
+        '......abWWWb....',
+        '.....abWWWb.....',
+        '....aabWWb......',
+        '...aabWWWb......',
+        '...abWWWb.......',
+        '..abWWWb........',
+        '..abWWb.........',
+        '..aWWb..........',
+        '..aWb...........',
+        '...ty...........',
+        '................'], {'a': '#6A7080', 'b': '#B8C2CC', 'W': '#F0F4F6', 't': '#2FA8A0', 'y': '#8FF0D6'},
+        outline='#1A1A24')
+    put(T['leviathan_fang'], [(11, 2), (10, 3)], '#FFFFFF')
+    T['trident_shard'] = sparkle(gmap(vanilla('item/prismarine_shard'),
+                                      ramp('#2A1A04', '#6E4A0C', '#B8861C', '#2FA8A0', '#9FF5E8', '#FFFFFF')),
+                                 [(3, 3), (12, 12)], '#FFF3A0')
+    # Stormcaller Rod: a dark storm-blue rod with a gold ferrule and a lightning tip
+    stick = hue_mask(10, 50, 0.2)
+    for cast in (False, True):
+        im = gmap(vanilla('item/fishing_rod_cast' if cast else 'item/fishing_rod'),
+                  ramp('#0A0F24', '#1A2E66', '#2E56B0', '#6E9BE0', '#C8E0FF'), mask=stick)
+        put(im, [(13, 1), (14, 0), (12, 2)], '#FFE14D')
+        put(im, [(15, 0)], '#FFFFFF')
+        put(im, [(4, 11)], '#F2C14E')
+        T['stormcaller_rod' + ('_cast' if cast else '')] = im
+
+    def storm_tip(im):
+        put(im, [(13, 1), (14, 0), (15, 1), (14, 2), (13, 3)], '#FFE14D')
+        put(im, [(14, 1)], '#FFFFFF')
+        put(im, [(9, 2), (7, 4), (11, 2)], '#BFE6FF')
+    T['stormlash'] = whip(('#1A2E66', '#3A6FD0', '#BFE0FF'), storm_tip, segs=9,
+                          grip=('#141018', '#3A2A10', '#9A6A12'), wrap='#FFE14D')
+    scale = ['................'] * 8 + [
+        '.......ooo......',
+        '......oTtTo.....',
+        '......oWTto.....',
+        '......otTto.....',
+        '.......oTo......',
+        '........y.......',
+        '................',
+        '................']
+    T['leviathan_pendant'] = necklace(('#FFE14D', '#9A6A12'), scale,
+                                      {'o': '#06141C', 'T': '#1A6670', 't': '#2FA8A0', 'W': '#8FF0D6', 'y': '#FFE14D'})
+    bolt = ['................'] * 8 + [
+        '........yy......',
+        '.......yY.......',
+        '......yYYyy.....',
+        '.........Yy.....',
+        '........Yy......',
+        '........y.......',
+        '................',
+        '................']
+    T['storm_belt'] = belt(('#0F1C46', '#1E3A82', '#3A6FD0'), bolt, {'y': '#FFB21F', 'Y': '#FFE14D'})
+    # armour: iron shapes in storm blue with gold-lit seams; the helmet gets two yellow eyes
+    for p in ('helmet', 'chestplate', 'leggings', 'boots'):
+        T[f'tempest_{p}'] = gmap(vanilla(f'item/iron_{p}'), TEMPR)
+    put(T['tempest_helmet'], [(5, 7), (10, 7)], '#FFE14D')
+    # Undertow: a long curved blade of deep water with a foam edge and a gold hilt
+    sw = gmap(vanilla('item/iron_sword'), ramp('#030A1A', '#0A2A4A', '#13557A', '#2FA8C0', '#8FF0F0', '#FFFFFF'))
+    px = sw.load()
+    for x in range(16):
+        for y in range(16):
+            if px[x, y][3] and x + y >= 21 and x <= 6:
+                px[x, y] = C('#F2C14E') if (x + y) % 2 else C('#9A6A12')
+    put(sw, [(13, 1), (11, 3), (9, 5)], '#FFFFFF')
+    T['undertow'] = sw
+    # Squall Trident: aqua prongs, gold binding, a pale-blue shaft
+    tr = gmap(vanilla('item/trident'), ramp('#06141C', '#0E3A4A', '#1F7A8C', '#4FD0D6', '#BFF8F2', '#FFFFFF'))
+    put(tr, [(7, 8), (8, 7)], '#FFE14D')
+    put(tr, [(13, 1), (14, 2), (11, 1)], '#FFFFFF')
+    T['squall_trident'] = tr
+
+
+def tempest_layers():
+    from PIL import Image as _I
+
+    def eq(path):
+        return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
+    LAYERS[('humanoid', 'tempest')] = gmap(eq('humanoid/iron'), TEMPR)
+    LAYERS[('humanoid_leggings', 'tempest')] = gmap(eq('humanoid_leggings/iron'), TEMPR)
+
+
 def build():
     recolours()
     rods()
@@ -629,6 +728,8 @@ def build():
     armor()
     abyss()
     abyss_layers()
+    tempest()
+    tempest_layers()
     return T
 
 

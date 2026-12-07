@@ -156,7 +156,7 @@ class Tests:
         self.check('bite alert setting cycles back to loud', (self.score('Angler', 'ip.alert') or 0) == 0)
 
     def t_lashes(self):
-        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord'):
+        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'):
             self.reset(x=196.5)
             self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
                      f'summon minecraft:husk {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
@@ -175,10 +175,63 @@ class Tests:
             hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
             self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
         # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
-        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord'):
+        for wid in ('kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'):
             self.reset()
             self.give(wid)
             self.check(f'{wid}: has a long attack reach', self.q('if items entity Angler weapon.mainhand *[minecraft:attack_range]'))
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
+
+    def t_endgame(self):
+        """Undertow blinks forward, hits what is near the landing and heals; the Squall Trident fires homing bolts."""
+        x0 = 188.5
+        dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
+                               f'Health:{hp}f,attributes:[{{id:"minecraft:max_health",base:{hp}d}}]}}')
+        # ---- Undertow
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 6, 60),
+                 'scoreboard players set Angler ip.bcd 0', 'scoreboard players set Angler ip.hcd 0')
+        self.give('undertow')
+        self.wait(10)
+        self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
+        self.wait(4)
+        self.cmd('player Angler use once')
+        self.wait(6)
+        px = self.s.count('data get entity Angler Pos[0] 10')
+        self.check('undertow: right click blinks you forward', px is not None and px >= (x0 + 5) * 10, f'x x10 {x0 * 10} -> {px}')
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('undertow: the landing wave hurts nearby mobs', hp is not None and hp <= 460, f'health x10 = {hp}')
+        ab = self.s.count('data get entity Angler AbsorptionAmount 10')
+        self.check('undertow: the blink gives Absorption', ab is not None and ab > 0, f'absorption x10 = {ab}')
+        self.check('undertow: heal goes on cooldown', (self.score('Angler', 'ip.hcd') or 0) > 0)
+        self.cmd('player Angler use once')
+        self.wait(3)
+        px2 = self.s.count('data get entity Angler Pos[0] 10')
+        self.check('undertow: no second blink during cooldown', px2 == px, f'{px} -> {px2}')
+        # walls stop the blink: it never puts you inside a block
+        self.reset(x=x0)
+        self.cmd(f'fill {x0 + 3} {Y} {Z - 1} {x0 + 3} {Y + 2} {Z + 1} minecraft:stone', 'scoreboard players set Angler ip.bcd 0')
+        self.give('undertow')
+        self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
+        self.wait(4)
+        self.cmd('player Angler use once')
+        self.wait(4)
+        px = self.s.count('data get entity Angler Pos[0] 10')
+        self.check('undertow: stops in front of a wall', px is not None and (x0 + 1) * 10 <= px < (x0 + 3) * 10, f'x x10 = {px}')
+        self.cmd(f'fill {x0 + 3} {Y} {Z - 1} {x0 + 3} {Y + 2} {Z + 1} minecraft:air')
+        # ---- Squall Trident: hold right click
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300))
+        self.give('squall_trident')
+        self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z}')
+        self.wait(4)
+        self.cmd('player Angler use continuous')
+        self.wait(30)
+        self.cmd('player Angler stop')
+        self.wait(30)
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('squall trident: holding right click fires a stream of bolts that hit', hp is not None and hp <= 3000 - 280,
+                   f'health x10 3000 -> {hp}')
+        self.check('squall trident: no bolts left flying', not self.q('if entity @e[type=minecraft:item_display,tag=ip.qb]'))
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
 
     def t_riptide(self):
@@ -409,7 +462,7 @@ class Tests:
         self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
         # each fight uses the rod weapon of its tier, like a player at that point would
-        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_lash', 3: 'ink_flay'}[tier]
+        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_lash', 3: 'ink_flay', 4: 'stormlash'}[tier]
         self.cmd(weapon,
                  'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
                  'item replace entity Angler armor.legs with minecraft:diamond_leggings',
@@ -422,8 +475,8 @@ class Tests:
             # a guardian in deep water: lash it from the shore, like a player would
             self.cmd('tag Angler add pt.chase', 'tag Angler add pt.dry', 'player Angler use interval 26',
                      'player Angler attack interval 14')
-        elif tier == 3:
-            # she hovers over the water out of sword reach: lash her from the dock
+        elif tier >= 3:
+            # she hovers (and the Leviathan circles) over the water out of sword reach over the water out of sword reach: lash her from the dock
             self.cmd('tag Angler add pt.chase', 'tag Angler add pt.dry', 'player Angler use interval 22',
                      'player Angler attack interval 14')
         else:
@@ -505,11 +558,12 @@ class Tests:
             self.cmd(f'player {b} kill')
 
     def run(self):
-        steps = [self.t_setup, self.t_almanac, self.t_lashes, self.t_riptide, self.t_bubble, self.t_conches,
+        steps = [self.t_setup, self.t_almanac, self.t_lashes, self.t_endgame, self.t_riptide, self.t_bubble, self.t_conches,
                  self.t_equipment, self.t_callings, self.t_chests, self.t_upgrades, self.t_fishing, self.t_death_cleanup,
                  lambda: self.t_boss('driftwood_rod', 'brinebeard', 1),
                  lambda: self.t_boss('coral_rod', 'matriarch', 2),
                  lambda: self.t_boss('abyssal_rod', 'siren_queen', 3),
+                 lambda: self.t_boss('stormcaller_rod', 'leviathan', 4),
                  self.t_crowd]
         for st in steps:
             name = getattr(st, '__name__', 'boss')

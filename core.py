@@ -68,11 +68,11 @@ def js(v):
 
 
 COL = {'common': 'white', 'uncommon': 'green', 'rare': 'blue', 'epic': 'dark_purple',
-       'legendary': 'gold', 'special': 'light_purple'}
+       'legendary': 'gold', 'mythic': '#FF5FD2', 'special': 'light_purple'}
 RARITY_LABEL = {'common': 'COMMON', 'uncommon': 'UNCOMMON', 'rare': 'RARE', 'epic': 'EPIC',
-                'legendary': 'LEGENDARY', 'special': 'SPECIAL'}
+                'legendary': 'LEGENDARY', 'mythic': 'MYTHIC', 'special': 'SPECIAL'}
 VANILLA_RARITY = {'common': 'common', 'uncommon': 'uncommon', 'rare': 'rare', 'epic': 'epic',
-                  'legendary': 'epic', 'special': 'epic'}
+                  'legendary': 'epic', 'mythic': 'epic', 'special': 'epic'}
 
 
 def t(text, color=None, bold=None, italic=False, **kw):

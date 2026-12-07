@@ -9,6 +9,7 @@ from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT
 from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
+import sys_leviathan
 
 OBJECTIVES.update({'ip.bslot': 'dummy', 'ip.phase': 'dummy', 'ip.maxhp': 'dummy', 'ip.spin': 'dummy'})
 SLOTS = 8
@@ -34,6 +35,8 @@ BOSSES = {
                       phases=['Bloom', 'Reef Wall'], phase2=60),
     'siren_queen': dict(name='The Siren Queen', title='Voice of the Abyss', hp=600, color='purple',
                         phases=['Song of the Deep', 'Chorus of the Abyss'], phase2=50),
+    'leviathan': dict(name='The Leviathan', title='Serpent of the Endless Storm', hp=1000, color='yellow',
+                      phases=['The Deep Coil', 'Eye of the Storm'], phase2=50),
 }
 
 
@@ -67,6 +70,7 @@ def build(dp):
     brinebeard(dp)
     matriarch(dp)
     siren_queen(dp)
+    sys_leviathan.build(dp)
     loot(dp)
 
 
@@ -82,7 +86,8 @@ def common(dp):
     dp.fn('boss/spawn_for_tier', [
         'execute if score #hrod ip.t matches ..1 run function ip:boss/brinebeard/spawn',
         'execute if score #hrod ip.t matches 2 run function ip:boss/matriarch/spawn',
-        'execute if score #hrod ip.t matches 3.. run function ip:boss/siren_queen/spawn',
+        'execute if score #hrod ip.t matches 3 run function ip:boss/siren_queen/spawn',
+        'execute if score #hrod ip.t matches 4.. run function ip:boss/leviathan/spawn',
     ])
     dp.fn('boss/setup', [
         'tag @s remove ip.new',
@@ -175,9 +180,11 @@ def common(dp):
         'execute if entity @s[tag=ip.b_brinebeard] run return run function ip:boss/brinebeard/tick',
         'execute if entity @s[tag=ip.b_matriarch] run return run function ip:boss/matriarch/tick',
         'execute if entity @s[tag=ip.b_siren_queen] run return run function ip:boss/siren_queen/tick',
+        'execute if entity @s[tag=ip.b_leviathan] run return run function ip:boss/leviathan/tick',
     ])
     dp.fn('boss/intro', [
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
+        'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/intro_tick',
         'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
         'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
         'execute if score @s ip.age matches 32 run function ip:vfx/boss_charge',
@@ -200,6 +207,7 @@ def common(dp):
         'execute if entity @s[tag=ip.b_brinebeard] if entity @a[tag=ip.me] run function ip:util/fling',
         # the Siren Queen floats: she moves by her own tick, never by mob AI
         'execute if entity @s[tag=ip.b_siren_queen] run data modify entity @s NoAI set value 1b',
+        'execute if entity @s[tag=ip.b_leviathan] run data modify entity @s NoAI set value 1b',
         'tag @a[tag=ip.me] remove ip.me',
     ])
     # Opening: damage taken while tagged ip.open is doubled
@@ -261,6 +269,7 @@ def common(dp):
         'execute if entity @s[tag=ip.b_brinebeard] run particle minecraft:large_smoke ~ ~1.5 ~ 0.4 0.6 0.4 0.02 4 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_matriarch] run particle minecraft:dust{color:[1.0,0.45,0.55],scale:2.0} ~ ~1.5 ~ 1 1 1 0 8 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_siren_queen] run particle minecraft:note ~ ~2.5 ~ 0.8 0.5 0.8 1 2 force @a[distance=..48]',
+        'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/dying_tick',
         'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run function ip:vfx/boss_burst',
@@ -276,7 +285,8 @@ def common(dp):
               'function ip:vfx/boss_spawn', 'function ip:vfx/helix/gold']
     for bid in BOSSES:
         finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
-    finish += ['execute on passengers run kill @s', 'function ip:creature/silent_kill']
+    finish += ['execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
+               'execute on passengers run kill @s', 'function ip:creature/silent_kill']
     dp.fn('boss/finish', finish)
     for bid, b in BOSSES.items():
         dp.fn(f'boss/{bid}/reward', [
@@ -309,6 +319,7 @@ def common(dp):
         'function ip:boss/cleanup',
         # give the angler their Full Tide back
         'execute as @a if score @s ip.pid = #o ip.t run function ip:boss/refund',
+        'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
         'execute on passengers run kill @s',
         'function ip:creature/silent_kill',
     ])
@@ -319,6 +330,9 @@ def common(dp):
     # zombies sink in water: keep bosses and sea creatures swimming up toward the surface
     dp.fn('boss/swim', [
         'execute if block ~ ~1.6 ~ minecraft:water run data modify entity @s Motion[1] set value 0.08',
+        # wading against a dock or a bank: heave himself up onto it instead of pacing in the water
+        'execute if block ~ ~ ~ minecraft:water unless entity @s[nbt={NoAI:1b}] rotated ~ 0 positioned ^ ^ ^0.9 unless block ~ ~ ~ #ip:passable if block ~ ~2 ~ #ip:passable run return run data modify entity @s Motion[1] set value 0.5',
+        'execute if block ~ ~ ~ minecraft:water unless entity @s[nbt={NoAI:1b}] rotated ~ 0 positioned ^ ^ ^0.9 unless block ~ ~1 ~ #ip:passable if block ~ ~2 ~ #ip:passable run data modify entity @s Motion[1] set value 0.5',
     ])
 
 
@@ -974,6 +988,7 @@ def loot(dp):
             p['condition'] = {'type': 'minecraft:random_chance', 'chance': chance}
         return p
     calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
+    sys_leviathan.loot(dp, chest_pool, item, book, calling)
     dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': [
         chest_pool([item('brine_hook', (2, 4))]),
         chest_pool([item('ench_cod', (2, 4))]),
