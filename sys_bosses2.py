@@ -165,7 +165,9 @@ def spawn_fns(dp, bid, summon):
 def common_tick(bid, bob=0.0):
     """Turn the body with the hitbox, a hurt sound, and a slow bob for swimmers and fliers."""
     snd, pitch = HURT[bid]
-    out = ['execute rotated as @s on passengers run rotate @s ~ 0',
+    # copy the yaw: in 26.3 a relative "rotate @s ~" is relative to the passenger itself, so it never turned
+    out = ['data modify storage ip:tmp yaw set from entity @s Rotation[0]',
+           'execute on passengers run data modify entity @s Rotation[0] set from storage ip:tmp yaw',
            f'execute if entity @s[nbt={{HurtTime:10s}}] run playsound {snd} hostile @a[distance=..40] ~ ~ ~ 1.4 {pitch}']
     if bob:
         ty = BODY[bid][2]

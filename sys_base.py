@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t
 
-PACK_VERSION = '0.6.1'
+PACK_VERSION = '0.7.0'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {

@@ -256,7 +256,17 @@ def build(outdir):
                 *check_score('leviathan body follows the head', '#n', 'iptest', '14'),
             ], wait=1)
         if tier in V07:
-            # v0.7 bosses: the body model rides the hitbox, then every attack runs (phase 2 versions)
+            # v0.7 bosses: the body model turns with the hitbox (turn the hitbox around, the body must follow)
+            t.step(f'boss{tier}_y', [f'execute as @e[tag={tag}] at @s run rotate @s ~180 0'], wait=2)
+            t.step(f'boss{tier}_y2', [
+                f'execute store result score #a iptest run data get entity @e[tag={tag},limit=1] Rotation[0]',
+                f'execute as @e[tag={tag}] on passengers if entity @s[type=minecraft:item_display,tag=ip.boss_part] store result score #b iptest run data get entity @s Rotation[0]',
+                'scoreboard players operation #a iptest -= #b iptest',
+                'execute if score #a iptest matches 181.. run scoreboard players remove #a iptest 360',
+                'execute if score #a iptest matches ..-181 run scoreboard players add #a iptest 360',
+                *check_score(f'boss {tag[5:]}: its body model turns with it', '#a', 'iptest', '-45..45'),
+            ], wait=1)
+            # then every attack runs (phase 2 versions)
             t.step(f'boss{tier}_r', [
                 'scoreboard players set #n iptest 0',
                 f'execute as @e[tag={tag}] on passengers if entity @s[type=minecraft:item_display,tag=ip.boss_part] run scoreboard players add #n iptest 1',

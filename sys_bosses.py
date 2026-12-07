@@ -792,6 +792,8 @@ def matriarch(dp):
         'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
     ])
     dp.fn('boss/matriarch/tick', [
+        # v0.7: she no longer drifts off across the water; past 12 blocks she swims back toward the angler
+        'execute unless entity @a[distance=..12,gamemode=!spectator,gamemode=!creative] if entity @a[distance=..48,gamemode=!spectator,gamemode=!creative] facing entity @p[gamemode=!spectator,gamemode=!creative] feet positioned ^ ^ ^0.3 if block ~ ~ ~ minecraft:water if block ~ ~1 ~ #ip:passable run tp @s ~ ~ ~',
         'execute if score @s ip.cd2 matches 1.. run return run function ip:boss/matriarch/attack',
         'scoreboard players remove @s ip.cd1 1',
         'execute if score @s ip.cd1 matches 1.. run return 0',
