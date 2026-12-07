@@ -1,0 +1,20 @@
+name: Probe mod availability
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fabric loader and Carpet for 26.3
+        run: |
+          echo "== fabric game versions (top) =="; curl -s https://meta.fabricmc.net/v2/versions/game | head -c 600; echo
+          echo "== fabric loader for 26.3 =="; curl -s https://meta.fabricmc.net/v2/versions/loader/26.3 | head -c 600; echo
+          echo "== fabric installer =="; curl -s https://meta.fabricmc.net/v2/versions/installer | head -c 300; echo
+          for p in carpet fabric-api; do
+            echo "== modrinth $p 26.3 =="
+            curl -s "https://api.modrinth.com/v2/project/$p/version?game_versions=%5B%2226.3%22%5D" | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d)); [print(v['version_number'], v['game_versions'], v['loaders'], [f['url'] for f in v['files']]) for v in d[:4]]"
+          done
+          echo "== modrinth carpet latest =="
+          curl -s "https://api.modrinth.com/v2/project/carpet/version" | python3 -c "import json,sys; d=json.load(sys.stdin); [print(v['version_number'], v['game_versions'][-4:]) for v in d[:6]]"
