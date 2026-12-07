@@ -103,6 +103,7 @@ class Shots:
                  'fill -20 -61 -10 56 -61 40 minecraft:smooth_stone',
                  'fill -20 -60 -10 56 -50 40 minecraft:air',
                  'fill 0 -63 20 46 -61 34 minecraft:water',
+                 'kill @e[type=minecraft:slime]',
                  f'gamemode spectator {NAME}', f'effect give {NAME} minecraft:night_vision infinite 0 true')
 
     def creatures(self):
@@ -158,7 +159,8 @@ class Shots:
         self.cam(15, -58.5, 19.5, 0, 8)
         self.snap('boss_siren_queen_spawn', wait=0.4)
         self.snap('boss_siren_queen', wait=4)
-        self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]')
+        self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]',
+                 'kill @e[tag=ip.boss_part]', 'kill @e[type=minecraft:slime]')
         self.leviathan()
         self.key('F1')
 
@@ -185,13 +187,15 @@ class Shots:
         self.snap('boss_leviathan_phase2', wait=2.5)
         # its attacks need a (non-spectator) target: stand on the shore, unhurtable, and watch each one
         self.key('F1')
-        self.cmd(f'gamemode survival {NAME}', f'effect give {NAME} minecraft:resistance infinite 4 true')
+        self.cmd(f'gamemode survival {NAME}', f'effect give {NAME} minecraft:resistance infinite 4 true',
+                 f'attribute {NAME} minecraft:knockback_resistance base set 1')
         for k, atk in ((1, 'beam'), (2, 'roar'), (3, 'breach'), (4, 'storm')):
-            self.cmd(f'scoreboard players set {head} ip.cd3 0', f'scoreboard players set {head} ip.cd2 {k}',
-                     f'execute at {head} run tp {NAME} 15 -60 14 facing entity {head} eyes')
+            self.cmd(f'tp {NAME} 15 -60 12 0 12', f'scoreboard players set {head} ip.cd3 0', f'scoreboard players set {head} ip.cd2 {k}')
             self.snap(f'boss_leviathan_{atk}', wait=1.3)
+            self.cmd(f'tp {NAME} 15 -60 12 0 12')
             self.snap(f'boss_leviathan_{atk}_2', wait=1.3)
             time.sleep(2.5)
+        self.cmd(f'attribute {NAME} minecraft:knockback_resistance base set 0')
         self.cmd(f'gamemode spectator {NAME}', f'effect clear {NAME} minecraft:resistance')
         self.key('F1')
         self.cmd(f'execute as {head} run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.lpart]')

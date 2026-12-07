@@ -69,7 +69,8 @@ def seg_summon(k):
     return ('summon minecraft:item_display ~ ~ ~ {Tags:[%s],item_display:"fixed",teleport_duration:2,'
             'brightness:{sky:15,block:11},view_range:3.0f,'
             'item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:%s"}},'
-            'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],'
+            # the models face -z; a fixed item display shows that side backward, so turn them around
+            'transformation:{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],'
             'translation:[0f,%sf,0f],scale:[%sf,%sf,%sf]}%s}' % (tags, model, round(0.62 * s, 3), s, s, s, rider))
 
 

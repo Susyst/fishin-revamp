@@ -329,7 +329,8 @@ def endgame(dp):
     dp.fn('weapon/squall_spawn', [
         'summon minecraft:item_display ~ ~ ~ {Tags:["ip.qb","ip.new"],item_display:"none",teleport_duration:1,'
         'brightness:{sky:15,block:15},item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:squall_bolt"}},'
-        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]}}',
+        # the model points to -z, which a display shows backward: turn it to point where it flies
+        'transformation:{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]}}',
         'execute as @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] run tp @s ~ ~ ~ ~ ~',
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.owner = #o ip.t',
         'scoreboard players set @e[type=minecraft:item_display,tag=ip.new,tag=ip.qb] ip.age 0',
