@@ -1,0 +1,533 @@
+"""Custom mob skins.
+
+Humanoid sea creatures and Brinebeard are invisible zombies that wear a full custom skin as
+"armor": the chest piece paints the torso and both arms, the boots paint the whole legs, and the
+head slot holds a 3D head model. All skins are original pixel art painted here at build time,
+on the vanilla 64x32 humanoid armour layout.
+
+Every skin is built the same way: a base material per body part, then details (belts, straps,
+plates, barnacles, drips), then a light pass (top-lit faces, darker undersides, a soft dark rim on
+every face edge) so the silhouette reads clearly from a distance.
+"""
+import math
+import random
+from PIL import Image
+
+from art import C
+
+# UV boxes on the 64x32 armour layer: (x, y, w, h, d)
+BOXES = {'head': (0, 0, 8, 8, 8), 'body': (16, 16, 8, 12, 4), 'arm': (40, 16, 4, 12, 4), 'leg': (0, 16, 4, 12, 4)}
+SIDES = ('front', 'right', 'back', 'left')
+
+
+def face_rect(part, face):
+    x, y, w, h, d = BOXES[part]
+    return {'top': (x + d, y, w, d), 'bottom': (x + d + w, y, w, d),
+            'right': (x, y + d, d, h), 'front': (x + d, y + d, w, h),
+            'left': (x + d + w, y + d, d, h), 'back': (x + d + w + d, y + d, w, h)}[face]
+
+
+def hexc(c):
+    return C(c) if isinstance(c, str) else c
+
+
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3)) + (255,)
+
+
+def shade(c, f):
+    return tuple(max(0, min(255, int(round(c[i] * f)))) for i in range(3)) + (c[3] if len(c) > 3 else 255,)
+
+
+class Skin:
+    def __init__(self, seed):
+        self.im = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
+        self.px = self.im.load()
+        self.rnd = random.Random(seed)
+
+    # ---------------------------------------------------------- addressing
+    def each(self, part, faces=SIDES + ('top', 'bottom'), v0=0, v1=99):
+        """Yield (x, y, u, v, face, fw, fh) for pixels of a part. v counts down the side faces
+        (0 = top of the limb); top/bottom faces report v = -1 / 99."""
+        for face in faces:
+            fx, fy, fw, fh = face_rect(part, face)
+            for j in range(fh):
+                v = j if face in SIDES else (-1 if face == 'top' else 99)
+                if face in SIDES and not (v0 <= v <= v1):
+                    continue
+                for i in range(fw):
+                    yield fx + i, fy + j, i, v, face, fw, fh
+
+    def fill(self, part, mat, faces=SIDES + ('top', 'bottom'), v0=0, v1=99):
+        for x, y, u, v, face, fw, fh in self.each(part, faces, v0, v1):
+            c = mat(u, v, face, fw, fh, self.rnd)
+            if c is not None:
+                self.px[x, y] = hexc(c)
+
+    def set(self, part, face, u, v, col):
+        fx, fy, fw, fh = face_rect(part, face)
+        if 0 <= u < fw and 0 <= v < fh:
+            self.px[fx + u, fy + v] = hexc(col)
+
+    def get(self, part, face, u, v):
+        fx, fy, fw, fh = face_rect(part, face)
+        return self.px[fx + u, fy + v]
+
+    def around(self, part, v, col_fn):
+        """A horizontal ring at row v on all four side faces; col_fn(k, face, u) with k = position round the limb."""
+        k = 0
+        for face in ('front', 'left', 'back', 'right'):
+            fx, fy, fw, fh = face_rect(part, face)
+            for u in range(fw):
+                c = col_fn(k, face, u)
+                if c is not None:
+                    self.px[fx + u, fy + v] = hexc(c)
+                k += 1
+
+    # ---------------------------------------------------------- details
+    def barnacles(self, part, n, faces=SIDES + ('top',), v0=0, v1=99, shell='#BDB59C', dark='#4A4538', hi='#E2DCC6'):
+        """Small barnacles: a dark opening with a pale rim pixel or two."""
+        spots = [(x, y, u, v, f, fw, fh) for x, y, u, v, f, fw, fh in self.each(part, faces, v0, v1)]
+        for _ in range(n):
+            x, y, u, v, f, fw, fh = self.rnd.choice(spots)
+            fy = face_rect(part, f)[1]
+            self.px[x, y] = hexc(dark)
+            if y - fy - 1 >= 0:
+                self.px[x, y - 1] = hexc(hi)
+            side = 1 if u + 1 < fw else -1
+            if self.rnd.random() < 0.6 and 0 <= u + side < fw:
+                self.px[x + side, y] = hexc(shell)
+
+    def drips(self, part, n, col, glint, faces=SIDES, max_len=6):
+        for _ in range(n):
+            face = self.rnd.choice(faces)
+            fx, fy, fw, fh = face_rect(part, face)
+            u = self.rnd.randrange(fw)
+            ln = self.rnd.randint(2, max_len)
+            for j in range(ln):
+                self.px[fx + u, fy + j] = hexc(glint if j == ln - 1 else col)
+
+    def light(self, rim=0.80, top=1.12, bottom=0.72, grad=0.22):
+        """Top-lit shading, darker undersides, dark rims on face edges."""
+        for part in BOXES:
+            for face in SIDES + ('top', 'bottom'):
+                fx, fy, fw, fh = face_rect(part, face)
+                for j in range(fh):
+                    for i in range(fw):
+                        c = self.px[fx + i, fy + j]
+                        if c[3] == 0:
+                            continue
+                        f = 1.0
+                        if face == 'top':
+                            f *= top
+                        elif face == 'bottom':
+                            f *= bottom
+                        else:
+                            f *= 1.0 + grad / 2 - grad * (j / max(1, fh - 1))
+                            if i in (0, fw - 1):
+                                f *= rim
+                        self.px[fx + i, fy + j] = shade(c, f)
+
+
+# ---------------------------------------------------------------- materials: mat(u, v, face, fw, fh, rnd) -> colour
+def m_noise(*cols, w=None):
+    cs = [hexc(c) for c in cols]
+    return lambda u, v, f, fw, fh, r: r.choices(cs, w)[0]
+
+
+def m_fabric(base, dark, light, fold=3):
+    b, d, l = hexc(base), hexc(dark), hexc(light)
+
+    def f(u, v, face, fw, fh, r):
+        if face in SIDES and (u + (v // 4)) % fold == 0 and r.random() < 0.7:
+            return d
+        return l if r.random() < 0.12 else (mix(b, d, 0.25) if r.random() < 0.25 else b)
+    return f
+
+
+def m_skin(base, dark, light, spot):
+    b, d, l, s = hexc(base), hexc(dark), hexc(light), hexc(spot)
+
+    def f(u, v, face, fw, fh, r):
+        x = r.random()
+        return s if x < 0.06 else d if x < 0.25 else l if x < 0.35 else b
+    return f
+
+
+def m_scales(base, dark, light):
+    b, d, l = hexc(base), hexc(dark), hexc(light)
+
+    def f(u, v, face, fw, fh, r):
+        row = v if face in SIDES else u
+        off = (row // 2) % 2
+        k = (u + off) % 2
+        if row % 2 == 1:
+            return d if k == 0 else b
+        return l if k == 1 else b
+    return f
+
+
+def m_plates(base, dark, light, rows=4):
+    b, d, l = hexc(base), hexc(dark), hexc(light)
+
+    def f(u, v, face, fw, fh, r):
+        if face not in SIDES:
+            return mix(b, l, 0.3)
+        k = v % rows
+        if k == rows - 1:
+            return d
+        if k == 0:
+            return l
+        return b if r.random() > 0.15 else mix(b, l, 0.4)
+    return f
+
+
+def m_metal(base, dark, light):
+    b, d, l = hexc(base), hexc(dark), hexc(light)
+
+    def f(u, v, face, fw, fh, r):
+        if face == 'top':
+            return l
+        if face in SIDES and u == 1:
+            return mix(b, l, 0.6)
+        return b if r.random() > 0.2 else mix(b, d, 0.5)
+    return f
+
+
+def m_coral(base, dark, light, knob):
+    b, d, l, k = hexc(base), hexc(dark), hexc(light), hexc(knob)
+
+    def f(u, v, face, fw, fh, r):
+        x = r.random()
+        return k if x < 0.10 else l if x < 0.28 else d if x < 0.42 else b
+    return f
+
+
+# ---------------------------------------------------------------- the skins
+def sea_walker():
+    s = Skin(11)
+    skin = m_skin('#4F8A78', '#3B6E60', '#69A590', '#2A5247')
+    shirt = m_fabric('#2F5560', '#203C45', '#467380')
+    pants = m_fabric('#4E4A3E', '#38352C', '#665F4E')
+    s.fill('body', shirt)
+    s.fill('arm', shirt, v0=0, v1=4)
+    s.fill('arm', skin, v0=5)
+    s.fill('arm', skin, faces=('bottom',))
+    s.fill('arm', shirt, faces=('top',))
+    s.fill('leg', pants, v0=0, v1=7)
+    s.fill('leg', skin, v0=8)
+    s.fill('leg', skin, faces=('bottom',))
+    s.fill('leg', pants, faces=('top',))
+    # torn hems
+    s.around('arm', 5, lambda k, f, u: '#203C45' if k % 3 == 0 else None)
+    s.around('leg', 8, lambda k, f, u: '#38352C' if k % 2 == 0 else None)
+    s.around('body', 11, lambda k, f, u: None if k % 3 else '#4F8A78')
+    # rope belt
+    s.around('body', 9, lambda k, f, u: '#C9A66B' if k % 2 else '#9C7A45')
+    s.around('body', 10, lambda k, f, u: '#9C7A45' if k % 2 else '#C9A66B')
+    # kelp sash: left shoulder to right hip, wavy
+    for v in range(12):
+        u = 1 + int(v * 0.55) + (1 if math.sin(v * 1.3) > 0.5 else 0)
+        for du, col in ((0, '#2A6420'), (1, '#4C9A33')):
+            if 0 <= u + du < 8:
+                s.set('body', 'front', u + du, v, col)
+    for v in range(0, 10):
+        s.set('body', 'back', 6 - v // 3, v, '#357A28')
+    # hands and toes
+    s.around('arm', 11, lambda k, f, u: '#2A5247')
+    s.around('leg', 11, lambda k, f, u: '#2A5247' if k % 2 else '#3B6E60')
+    s.barnacles('body', 5, faces=('front', 'back', 'top'), v0=0, v1=4)
+    s.barnacles('arm', 3, faces=('top', 'right', 'front'), v0=0, v1=3)
+    s.barnacles('leg', 2, faces=('front', 'right'), v0=2, v1=6)
+    s.light()
+    return s.im
+
+
+def ink_spitter():
+    s = Skin(23)
+    robe = m_fabric('#2B1B52', '#1C1038', '#40297A', fold=2)
+    trim, glow = '#7E4BD6', '#C9A7FF'
+    s.fill('body', robe)
+    s.fill('arm', robe)
+    s.fill('leg', robe)
+    # robe opening with violet trim, a darker inner robe and glowing runes on it
+    for v in range(12):
+        s.set('body', 'front', 2, v, trim)
+        s.set('body', 'front', 5, v, trim)
+        s.set('body', 'front', 3, v, '#140A28')
+        s.set('body', 'front', 4, v, '#140A28')
+    for v in (1, 4, 7, 10):
+        s.set('body', 'front', 3 + (v % 2), v, glow)
+    for v, u in ((2, 2), (5, 5), (8, 2)):
+        s.set('body', 'back', u, v, '#9C6BEF')
+        s.set('body', 'back', 7 - u, v + 1, '#6A3FB8')
+    # hood rim on the shoulders
+    s.fill('body', lambda u, v, f, fw, fh, r: '#6A3FB8' if v in (-1,) and (u + 1) % 3 else '#4A2E8C', faces=('top',))
+    s.around('body', 0, lambda k, f, u: '#4A2E8C' if f != 'front' else None)
+    # tentacle sleeves: lighter purple with pale suckers
+    s.fill('arm', m_noise('#5A3290', '#4A2878', '#6A3FA8'), v0=7)
+    for v in (8, 10):
+        s.around('arm', v, lambda k, f, u: glow if k % 3 == 1 else None)
+    s.around('arm', 6, lambda k, f, u: trim)
+    s.fill('arm', m_noise('#4A2878'), faces=('bottom',))
+    # robe hem and dark feet
+    s.around('leg', 8, lambda k, f, u: trim if k % 2 else '#4A2E8C')
+    s.fill('leg', m_noise('#0E0818', '#170D2A'), v0=9)
+    s.fill('leg', m_noise('#0E0818'), faces=('bottom',))
+    # ink drips: glossy black with a violet glint at the tip
+    s.drips('body', 5, '#07040D', '#8E5BE8', faces=('back', 'left', 'right'), max_len=7)
+    s.drips('arm', 3, '#07040D', '#8E5BE8', max_len=4)
+    s.light(rim=0.78)
+    return s.im
+
+
+def drowned_diver():
+    s = Skin(37)
+    canvas = m_fabric('#9C8460', '#7A6544', '#B49C74', fold=4)
+    brass = m_metal('#B8802A', '#7A4F14', '#F0C46A')
+    lead = m_metal('#4A4E57', '#2E3036', '#6F7584')
+    s.fill('body', canvas)
+    s.fill('arm', canvas)
+    s.fill('leg', canvas)
+    # brass corselet over the shoulders, rivets on its lower edge
+    s.fill('body', brass, v0=0, v1=2)
+    s.fill('body', brass, faces=('top',))
+    s.around('body', 3, lambda k, f, u: '#5A3A0E' if k % 2 == 0 else '#B8802A')
+    s.fill('arm', brass, v0=0, v1=1)
+    s.fill('arm', brass, faces=('top',))
+    # crossed leather straps
+    for v in range(3, 10):
+        a = 1 + (v - 3) // 1
+        for u in (a, 7 - a):
+            if 0 <= u < 8:
+                s.set('body', 'front', u, v, '#5A3A22')
+    # weight belt: lead blocks
+    s.around('body', 9, lambda k, f, u: '#6F7584' if k % 3 else '#2E3036')
+    s.around('body', 10, lambda k, f, u: '#4A4E57' if k % 3 else '#2E3036')
+    # brass cuffs and rubber gloves
+    s.around('arm', 8, lambda k, f, u: '#F0C46A' if k % 2 else '#B8802A')
+    s.fill('arm', m_noise('#2A2A2E', '#33333A'), v0=9)
+    s.fill('arm', m_noise('#2A2A2E'), faces=('bottom',))
+    # lead boots with brass toe caps and a strap
+    s.fill('leg', lead, v0=7)
+    s.fill('leg', lead, faces=('bottom',))
+    s.around('leg', 8, lambda k, f, u: '#5A3A22')
+    for u in range(4):
+        s.set('leg', 'front', u, 10, '#C08A2E')
+        s.set('leg', 'front', u, 11, '#8A5C1A')
+    s.barnacles('leg', 2, faces=('front', 'back'), v0=1, v1=6, shell='#C9C2A8')
+    s.light()
+    return s.im
+
+
+def barnacle_brute():
+    s = Skin(41)
+    rock = m_skin('#3E4A52', '#2C353C', '#56636B', '#1E252A')
+    shell = m_plates('#B5502E', '#6E2A14', '#E8835A', rows=3)
+    s.fill('body', rock)
+    s.fill('arm', rock)
+    s.fill('leg', rock)
+    # crab-shell pauldrons and a chest plate
+    s.fill('arm', shell, v0=0, v1=3)
+    s.fill('arm', shell, faces=('top',))
+    for v in range(1, 6):
+        for u in range(1, 7):
+            if abs(u - 3.5) + v * 0.5 < 4:
+                c = '#E8835A' if v == 1 else ('#6E2A14' if v == 5 or u in (1, 6) else '#B5502E')
+                s.set('body', 'front', u, v, c)
+    # rope-wrapped forearms
+    for v in range(6, 10):
+        s.around('arm', v, lambda k, f, u, v=v: '#C9A66B' if (k + v) % 3 == 0 else ('#8A6A3E' if (k + v) % 3 == 1 else None))
+    # loincloth of kelp
+    s.around('body', 10, lambda k, f, u: '#2A6420' if k % 2 else '#357A28')
+    s.around('body', 11, lambda k, f, u: '#1D4A17' if k % 3 else None)
+    s.around('leg', 0, lambda k, f, u: '#2A6420' if k % 2 == 0 else None)
+    s.around('leg', 11, lambda k, f, u: '#1E252A')
+    s.barnacles('body', 14, faces=SIDES + ('top',))
+    s.barnacles('arm', 6, faces=SIDES, v0=3)
+    s.barnacles('leg', 6, faces=SIDES)
+    s.light(rim=0.78)
+    return s.im
+
+
+def reef_knight():
+    s = Skin(53)
+    coral = m_coral('#C9506B', '#A8405A', '#E0687F', '#F59AAD')
+    under = m_fabric('#1F4E57', '#163A41', '#2A6670', fold=2)
+    foam, foam_d = '#6FE0C8', '#2E9C86'
+    s.fill('body', coral)
+    s.fill('arm', under)
+    s.fill('leg', under)
+    # breastplate: a bright ridge down the middle, darker flanks, dark lower edge
+    for face in ('front', 'back'):
+        for v in range(0, 7):
+            s.set('body', face, 3, v, '#F08FA4')
+            s.set('body', face, 4, v, '#E0687F')
+            s.set('body', face, 0, v, '#8E2E47')
+            s.set('body', face, 7, v, '#8E2E47')
+        for u in range(8):
+            s.set('body', face, u, 7, '#6E2238')
+    # segmented belly plates
+    s.around('body', 8, lambda k, f, u: '#E0687F')
+    s.around('body', 9, lambda k, f, u: '#8E2E47')
+    s.around('body', 10, lambda k, f, u: foam if k % 2 else foam_d)
+    s.around('body', 11, lambda k, f, u: '#1F4E57')
+    # chest emblem: a gold scallop shell
+    shell = ['.gg.', 'gGGg', 'gGgG', '.gg.']
+    for j, row in enumerate(shell):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                s.set('body', 'front', 2 + i, 2 + j, '#FFE29A' if ch == 'G' else '#C08A2E')
+    # knobby pauldrons with a foam rim, coral vambraces, dark gauntlets
+    s.fill('arm', m_coral('#E25D77', '#A8405A', '#FF9DB0', '#FFE3EA'), v0=0, v1=3)
+    s.fill('arm', m_coral('#E25D77', '#A8405A', '#FF9DB0', '#FFE3EA'), faces=('top',))
+    s.around('arm', 3, lambda k, f, u: foam)
+    s.fill('arm', coral, v0=6, v1=9)
+    s.around('arm', 6, lambda k, f, u: '#F08FA4')
+    s.around('arm', 9, lambda k, f, u: foam_d)
+    s.fill('arm', m_noise('#5E1E32', '#7A2840'), v0=10)
+    s.fill('arm', m_noise('#5E1E32'), faces=('bottom',))
+    # greaves with a bright knee cop and dark sabatons
+    s.fill('leg', coral, v0=3, v1=9)
+    s.around('leg', 3, lambda k, f, u: '#F08FA4')
+    s.around('leg', 5, lambda k, f, u: '#FFC2CF' if f == 'front' else '#E0687F')
+    s.around('leg', 6, lambda k, f, u: '#8E2E47')
+    s.fill('leg', m_noise('#5E1E32', '#7A2840'), v0=10)
+    s.fill('leg', m_noise('#5E1E32'), faces=('bottom',))
+    s.around('leg', 10, lambda k, f, u: foam_d if f == 'front' else None)
+    s.light()
+    return s.im
+
+
+def boarding_pirate():
+    s = Skin(67)
+    stripes = lambda u, v, f, fw, fh, r: ('#B3242B' if (v // 2) % 2 == 0 else '#EFE6D6') if f in SIDES else '#B3242B'
+    s.fill('body', stripes)
+    s.fill('arm', stripes, v0=0, v1=8)
+    s.fill('arm', stripes, faces=('top',))
+    s.fill('arm', m_skin('#5E8F6A', '#4A7556', '#76A884', '#3A5E46'), v0=9)
+    s.fill('arm', m_noise('#3A5E46'), faces=('bottom',))
+    # open black vest
+    vest = m_fabric('#1C1C1C', '#111111', '#2A2A2A')
+    for face in ('back', 'left', 'right'):
+        s.fill('body', vest, faces=(face,), v0=0, v1=9)
+    for v in range(0, 10):
+        for u in (0, 1, 6, 7):
+            s.set('body', 'front', u, v, '#1C1C1C' if u in (0, 7) else '#2A2A2A')
+    s.fill('body', vest, faces=('top',))
+    # belt with a brass buckle
+    s.around('body', 10, lambda k, f, u: '#3B2A1E')
+    s.set('body', 'front', 3, 10, '#E0A93A')
+    s.set('body', 'front', 4, 10, '#E0A93A')
+    s.around('body', 11, lambda k, f, u: '#5A4030')
+    # breeches and boots
+    s.fill('leg', m_fabric('#5A4030', '#3B2A1E', '#6E5240'), v0=0, v1=6)
+    s.fill('leg', m_noise('#141414', '#1C1C1C'), v0=7)
+    s.fill('leg', m_noise('#141414'), faces=('bottom',))
+    s.around('leg', 7, lambda k, f, u: '#3A3A3A')
+    s.light()
+    return s.im
+
+
+def brinebeard():
+    s = Skin(79)
+    coat = m_fabric('#1F2A44', '#141C30', '#2C3A5C')
+    gold, gold_d = '#E0A93A', '#9A6A12'
+    s.fill('body', coat)
+    s.fill('arm', coat)
+    s.fill('arm', coat, faces=('top',))
+    # white shirt and cravat showing at the collar, gold trim down the opening, two button rows
+    for v in range(0, 4):
+        for u in (3, 4):
+            s.set('body', 'front', u, v, '#EFE9D6' if v < 3 else '#D8D0B8')
+    for v in range(4, 12):
+        s.set('body', 'front', 3, v, gold_d)
+        s.set('body', 'front', 4, v, gold)
+    for v in (4, 6, 8):
+        s.set('body', 'front', 1, v, gold)
+        s.set('body', 'front', 6, v, gold)
+    # wide red sash with a gold buckle
+    s.around('body', 9, lambda k, f, u: '#8E1F24')
+    s.around('body', 10, lambda k, f, u: '#B3242B')
+    for u in (3, 4):
+        s.set('body', 'front', u, 9, gold)
+        s.set('body', 'front', u, 10, gold_d)
+    # epaulettes: gold tops with fringe
+    s.fill('arm', lambda u, v, f, fw, fh, r: gold if (u + 1) % 2 else '#FFE29A', faces=('top',))
+    s.around('arm', 0, lambda k, f, u: gold)
+    s.around('arm', 1, lambda k, f, u: gold_d if k % 2 else None)
+    # gold cuffs and drowned green hands
+    s.around('arm', 8, lambda k, f, u: gold)
+    s.around('arm', 9, lambda k, f, u: '#EFE9D6' if k % 2 else '#D8D0B8')
+    s.fill('arm', m_skin('#4F7F6A', '#3B6252', '#669A82', '#2A4A3C'), v0=10)
+    s.fill('arm', m_noise('#2A4A3C'), faces=('bottom',))
+    # coat tails over the thighs, dark trousers, tall boots with gold buckles
+    s.fill('leg', m_fabric('#262626', '#1A1A1A', '#333333'))
+    s.fill('leg', coat, faces=('front', 'right', 'back'), v0=0, v1=4)
+    s.around('leg', 4, lambda k, f, u: gold_d if f in ('front', 'right', 'back') else None)
+    s.fill('leg', m_noise('#101010', '#181818', '#141414'), v0=6)
+    s.fill('leg', m_noise('#101010'), faces=('bottom',))
+    s.around('leg', 6, lambda k, f, u: '#2A2A2A')
+    s.set('leg', 'front', 1, 8, gold)
+    s.set('leg', 'front', 2, 8, gold)
+    s.barnacles('body', 3, faces=('back', 'left'), v0=1, v1=8, shell='#C9C2A8')
+    s.barnacles('leg', 2, faces=('back',), v0=6)
+    s.light()
+    return s.im
+
+
+SKINS = {
+    'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
+    'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
+    'brinebeard': brinebeard,
+}
+
+
+def build_skins():
+    return {name: fn() for name, fn in SKINS.items()}
+
+
+# ---------------------------------------------------------------- preview (for checking the art, not shipped)
+def preview(skin, head_quads=(), size=360, yaw=210, pitch=12, arms_forward=True, scale=None):
+    """Render the skin on a humanoid (zombie pose) to an image."""
+    import preview as P
+    W, H = skin.size
+    px = skin.load()
+    quads = []
+
+    def cuboid(fr, to, part, rot=None):
+        # map our faces onto model directions (the model faces -z = front, like a mob facing north)
+        mp = {'north': 'front', 'south': 'back', 'east': 'left', 'west': 'right', 'up': 'top', 'down': 'bottom'}
+        for mface, sface in mp.items():
+            fx, fy, fw, fh = face_rect(part, sface)
+            cs = [P.rot_point(c, rot) for c in P.face_corners(fr, to, mface)]
+            for j in range(fh):
+                for i in range(fw):
+                    ii = i
+                    jj = j if sface != 'bottom' else fh - 1 - j
+                    col = px[fx + ii, fy + jj]
+                    if col[3] == 0:
+                        continue
+                    a, b = i / fw, (i + 1) / fw
+                    c, d = j / fh, (j + 1) / fh
+                    top = lambda t: P.lerp(cs[0], cs[1], t)
+                    bot = lambda t: P.lerp(cs[3], cs[2], t)
+                    pts = [P.lerp(top(a), bot(a), c), P.lerp(top(b), bot(b), c),
+                           P.lerp(top(b), bot(b), d), P.lerp(top(a), bot(a), d)]
+                    quads.append((pts, col, P.SHADE[mface]))
+
+    k = 1.0  # armour inflation
+    cuboid((4 - k, 12 - k, 6 - k), (12 + k, 24 + k, 10 + k), 'body')
+    arm_rot = {'origin': [0, 22, 8], 'x': 90} if arms_forward else None
+    if arm_rot:
+        cuboid((0 - k, 12 - k, 6 - k), (4 + k, 24 + k, 10 + k), 'arm', dict(arm_rot, origin=[2, 22, 8]))
+        cuboid((12 - k, 12 - k, 6 - k), (16 + k, 24 + k, 10 + k), 'arm', dict(arm_rot, origin=[14, 22, 8]))
+    else:
+        cuboid((0 - k, 12 - k, 6 - k), (4 + k, 24 + k, 10 + k), 'arm')
+        cuboid((12 - k, 12 - k, 6 - k), (16 + k, 24 + k, 10 + k), 'arm')
+    cuboid((4 - k, 0 - k, 6 - k), (8 + k, 12 + k, 10 + k), 'leg')
+    cuboid((8 - k, 0 - k, 6 - k), (12 + k, 12 + k, 10 + k), 'leg')
+    for q in head_quads:
+        quads.append(q)
+    return P.render({'elements': []}, Image.new('RGBA', (16, 16)), extra_quads=quads, yaw=yaw, pitch=pitch,
+                    size=size, scale=scale or size / 44, center=(8, 16, 8))

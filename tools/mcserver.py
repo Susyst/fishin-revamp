@@ -52,17 +52,21 @@ def zip_dir(src, dst):
 
 
 def prepare(run, out, extra_packs=(), props=None):
-    """Fresh run folder with the datapack zipped in, plus extra pack folders from <out>."""
+    """Fresh run folder with the datapack zipped in, plus extra pack folders from <out>
+    (a name, or a (folder in out, name in the world) pair)."""
     if os.path.exists(run):
         shutil.rmtree(run)
     os.makedirs(os.path.join(run, 'world', 'datapacks'))
     zip_dir(os.path.join(out, 'datapack'), os.path.join(run, 'world', 'datapacks', 'ItemProgression.zip'))
-    for name in extra_packs:
-        shutil.copytree(os.path.join(out, name), os.path.join(run, 'world', 'datapacks', name))
+    names = []
+    for pk in extra_packs:
+        src, name = pk if isinstance(pk, tuple) else (pk, pk)
+        shutil.copytree(os.path.join(out, src), os.path.join(run, 'world', 'datapacks', name))
+        names.append(name)
     with open(os.path.join(run, 'eula.txt'), 'w') as f:
         f.write('eula=true\n')
     pr = dict(BASE_PROPS)
-    pr['initial-enabled-packs'] = ','.join(['vanilla', 'file/ItemProgression.zip'] + [f'file/{n}' for n in extra_packs])
+    pr['initial-enabled-packs'] = ','.join(['vanilla', 'file/ItemProgression.zip'] + [f'file/{n}' for n in names])
     pr.update(props or {})
     with open(os.path.join(run, 'server.properties'), 'w') as f:
         f.write(''.join(f'{k}={v}\n' for k, v in pr.items()))

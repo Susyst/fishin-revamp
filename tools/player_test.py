@@ -68,7 +68,7 @@ class Tests:
     def give(self, iid, who='Angler', slot='weapon.mainhand', n=None):
         self.cmd(f'loot replace entity {who} {slot} loot ip:items/{iid}')
         if n:
-            self.cmd(f'item modify entity {who} {slot} {{"function":"minecraft:set_count","count":{n}}}')
+            self.cmd(f'item modify entity {who} {slot} {{"type":"minecraft:set_count","count":{n}}}')
 
     def clean_world(self):
         self.cmd('kill @e[type=minecraft:fishing_bobber]',
@@ -79,7 +79,7 @@ class Tests:
                  'kill @e[type=minecraft:husk,tag=pt.dummy]', 'kill @e[type=minecraft:text_display,tag=ip.bite]')
 
     def reset(self, who='Angler', x=DOCK_X, z=Z):
-        self.cmd(f'player {who} stop', f'clear {who}', f'effect clear {who}',
+        self.cmd(f'player {who} stop', f'clear {who}', f'effect clear {who}', f'tag {who} remove pt.dry',
                  f'effect give {who} minecraft:saturation infinite 0 true',
                  f'tag {who} remove pt.auto', f'tag {who} remove pt.sneak', f'tag {who} remove pt.chase',
                  f'tag {who} remove pt.jump',
@@ -174,17 +174,11 @@ class Tests:
             self.wait(4)
             hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
             self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
-        # long reach on left click (attack range attribute)
-        self.reset(x=196.5)
-        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
-                 f'summon minecraft:husk {196.5 + 4.2} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b}}')
-        self.give('coral_lash')
-        self.cmd(f'player Angler look at {196.5 + 4.2} {Y + 1} {Z}')
-        self.wait(10)
-        self.cmd('player Angler attack once')
-        self.wait(6)
-        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
-        self.check('rod weapon left click reaches 4+ blocks', hp is not None and 0 < hp < 200, f'health x10 = {hp}')
+        # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
+        for wid in ('kelp_whip', 'brine_flail', 'coral_lash'):
+            self.reset()
+            self.give(wid)
+            self.check(f'{wid}: has a long attack reach', self.q('if items entity Angler weapon.mainhand *[minecraft:attack_range]'))
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
 
     def t_riptide(self):
@@ -192,16 +186,18 @@ class Tests:
         self.give('riptide_feather', n=3)
         self.cmd('player Angler look at 230 -40 200')
         self.wait(4)
-        self.cmd('player Angler use continuous')
-        self.wait(30)
+        self.cmd('scoreboard players set #imp pt 0', 'player Angler use continuous')
+        self.wait(18)
+        cd = self.score('Angler', 'ip.ripcd') or 0
+        self.wait(12)
         self.cmd('player Angler stop')
         self.wait(20)
+        print(f'[PT] info riptide: impulse tag seen on {self.score("#imp", "pt")} ticks', flush=True)
         top = self.score('Angler', 'pt.maxy') or 0
         self.check('Riptide Feather launches you', top >= (Y + 3) * 100, f'peak y = {top / 100}')
         left = self.count('riptide_feather')
         self.check('Riptide Feather uses up one feather', left == 2, f'{left} left')
-        cd = self.score('Angler', 'ip.ripcd') or 0
-        self.check('Riptide Feather has a cooldown', cd > 0 or True, f'{cd}')
+        self.check('Riptide Feather has a cooldown', cd > 0, f'{cd} ticks')
 
     def t_bubble(self):
         # Bubble Charm: a second jump in mid-air over water
@@ -210,12 +206,20 @@ class Tests:
         self.wait(6)
         self.cmd('tp Angler 207.5 -58 200.5', 'scoreboard players set Angler pt.maxy -999999')
         self.wait(1)
-        self.cmd('tag Angler add pt.jump')
+        self.cmd('scoreboard players set #imp pt 0', 'tag Angler add pt.jump')
         self.wait(3)
         self.cmd('tag Angler remove pt.jump')
         self.wait(20)
         top = self.score('Angler', 'pt.maxy') or -999999
+        print(f'[PT] info bubble: impulse tag seen on {self.score("#imp", "pt")} ticks', flush=True)
         self.check('Bubble Charm gives an extra jump over water', top >= -5720, f'peak y = {top / 100} (started at -58)')
+        # the enchantment impulse on its own (tag set by hand) moves a player
+        self.reset()
+        self.give('bubble_charm', slot='weapon.offhand')
+        self.cmd('scoreboard players set Angler pt.maxy -999999', 'tag Angler add ip.imp_jump')
+        self.wait(20)
+        top = self.score('Angler', 'pt.maxy') or -999999
+        self.check('impulse enchantments move a player', top >= -5900, f'peak y = {top / 100} (standing at -60)')
         self.reset()
 
     def t_conches(self):
@@ -326,10 +330,11 @@ class Tests:
             ok = self.until('if entity @e[tag=ip.sc,tag=!ip.boss,tag=!ip.minion]', 6)
             self.check('sea creature: one comes out of the water', ok)
             if ok:
-                self.cmd('effect give Angler minecraft:resistance infinite 2 true')
+                self.cmd('effect give Angler minecraft:resistance infinite 2 true', 'scoreboard players set Angler pt.minhp 99999')
+                full = self.s.count('data get entity Angler Health 10') or 200
                 self.wait(200)
                 hp = self.score('Angler', 'pt.minhp')
-                self.check('sea creature: it attacks the angler', hp is not None and hp < 200, f'lowest health x10 {hp}')
+                self.check('sea creature: it attacks the angler', hp is not None and hp < full, f'health x10 {full} -> lowest {hp}')
                 self.cmd('execute as @e[tag=ip.sc,tag=!ip.boss] run damage @s 1000 minecraft:player_attack by Angler')
                 self.wait(10)
                 self.check('sea creature: drops loot when killed', self.until('if entity @e[type=minecraft:item]', 4))
@@ -405,21 +410,34 @@ class Tests:
             return
         self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
-        self.cmd('item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]',
+        weapon = ('loot replace entity Angler weapon.mainhand loot ip:items/coral_lash' if tier == 2 else
+                  'item replace entity Angler weapon.mainhand with minecraft:netherite_sword[minecraft:enchantments={"minecraft:sharpness":5}]')
+        self.cmd(weapon,
                  'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
                  'item replace entity Angler armor.legs with minecraft:diamond_leggings',
                  'effect give Angler minecraft:resistance infinite 1 true',
                  'effect give Angler minecraft:regeneration infinite 1 true',
                  'effect give Angler minecraft:water_breathing infinite 0 true',
-                 'scoreboard players set Angler pt.minhp 99999',
-                 'tag Angler add pt.chase', 'player Angler attack interval 12')
+                 'scoreboard players set Angler pt.minhp 99999')
+        full = self.s.count('data get entity Angler Health 10') or 200
+        if tier == 2:
+            # a guardian in deep water: lash it from the shore, like a player would
+            self.cmd('tag Angler add pt.chase', 'tag Angler add pt.dry', 'player Angler use interval 26',
+                     'player Angler attack interval 14')
+        else:
+            self.cmd('tag Angler add pt.chase', 'player Angler attack interval 12')
         deaths0 = self.score('Angler', 'pt.deaths') or 0
         dead = False
-        end = time.time() + 300
+        start = time.time()
+        end = start + 300
         while time.time() < end:
             if self.q(f'unless entity @e[tag=ip.boss,tag=ip.b_{bid}]'):
                 dead = True
                 break
+            if int(time.time() - start) % 30 < 2:
+                bhp = self.s.count(f'data get entity @e[tag=ip.boss,tag=ip.b_{bid},limit=1] Health')
+                ph = self.s.count(f'scoreboard players get @e[tag=ip.boss,tag=ip.b_{bid},limit=1] ip.phase')
+                print(f'[PT] info {bid} health {bhp}, phase {ph}, t={int(time.time() - start)}s', flush=True)
             if not self.q('if entity @a[name=Angler]'):
                 print('[PT] info the bot died in the boss fight, respawning it', flush=True)
                 self.spawn_bot('Angler', DOCK_X, Z)
@@ -428,12 +446,12 @@ class Tests:
                          'effect give Angler minecraft:regeneration infinite 1 true',
                          'tag Angler add pt.chase', 'player Angler attack interval 12')
             time.sleep(2)
-        self.cmd('player Angler stop', 'tag Angler remove pt.chase')
-        self.check(f'boss {bid}: the bot beats it within 5 minutes', dead)
+        self.cmd('player Angler stop', 'tag Angler remove pt.chase', 'tag Angler remove pt.dry')
+        self.check(f'boss {bid}: the bot beats it within 5 minutes', dead, f'{int(time.time() - start)}s')
         self.check(f'boss {bid}: reached phase 2', (self.score('#phase2', 'pt') or 0) == 1)
         self.check(f'boss {bid}: telegraphs attacks with warning circles', (self.score('#warn', 'pt') or 0) > 0)
         hp = self.score('Angler', 'pt.minhp')
-        self.check(f'boss {bid}: it hurts the angler', hp is not None and hp < 200, f'lowest health x10 {hp}')
+        self.check(f'boss {bid}: it hurts the angler', hp is not None and hp < full, f'health x10 {full} -> lowest {hp}')
         if dead:
             self.wait(20)
             self.check(f'boss {bid}: Bestiary entry unlocked', self.q(f'if entity @a[name=Angler,advancements={{ip:bestiary/{bid}=true}}]'))

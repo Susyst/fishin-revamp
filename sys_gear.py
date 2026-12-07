@@ -453,7 +453,7 @@ def movement(dp):
         'scoreboard players add @s ip.riph 1',
         'execute if score @s ip.riph matches 1 run playsound minecraft:item.trident.riptide_1 player @s ~ ~ ~ 0.4 1.5',
         'particle minecraft:bubble ~ ~1 ~ 0.3 0.4 0.3 0.05 3 force @a[distance=..32]',
-        'execute if score @s ip.riph matches 10.. if score @s ip.ripcd matches 0 run function ip:gear/riptide_go',
+        'execute if score @s ip.riph matches 10.. unless score @s ip.ripcd matches 1.. run function ip:gear/riptide_go',
     ])
     # Runs from an advancement reward, i.e. during the player's own tick, AFTER this tick's enchantment
     # tick effects. The impulse tag is set on the next function tick (riptide_tick) so the enchantment

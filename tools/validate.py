@@ -342,10 +342,11 @@ class Validator:
         'zs': '10', 'zw': '26', 'mk': '50', 'pp': '30', 'tide': '500', 'scc': '10', 'tg': '25', 'trc': '5',
         'sw': '20', 'ss': '12', 'sz': '15', 'cdr': '0', 'c_vit': '1', 'c_hunt': '0', 'c_shell': '0', 'c_cur': '0',
         'c_fort': '0', 'hotd': '2', 'g': '', 'a': '', 'z': '', 'b': '', 'm': '',
-        'yaw': '90.0',
+        'yaw': '90.0', 'x': '{"text":""}',
     }
     MACRO_OVERRIDES = {
         ('ip:hud/tide_show', 's'): '{text:"High Tide",color:"blue"}',
+        ('ip:hud/tide_show', 'x'): '[{"text":"  +","color":"green","bold":true},{"score":{"name":"@s","objective":"ip.tgl"},"color":"green","bold":true}]',
         ('ip:boss/bar_name_m', 'name'): '[{text:"Brinebeard",color:"red",bold:1b},{text:" - ",color:"gray"}]',
         ('ip:menu/show', 'dlg'): '{type:"minecraft:notice",title:"x"}',
         ('ip:hud/struggle_show', 'c'): 'green',

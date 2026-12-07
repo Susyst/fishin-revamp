@@ -62,6 +62,9 @@ def main(out):
         'execute if entity @e[tag=ip.boss,scores={ip.phase=1..}] run scoreboard players set #phase2 pt 1',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s if block ~ ~ ~ minecraft:water run function ipbot:bobber',
         'execute as @a[tag=pt.bot] at @s run function ipbot:bot',
+        'execute if entity @a[tag=ip.imp_jump] run scoreboard players add #imp pt 1',
+        'execute if entity @a[tag=ip.imp_launch] run scoreboard players add #imp pt 1',
+        'execute if entity @a[tag=ip.imp_dash] run scoreboard players add #imp pt 1',
     ]) + '\n')
     write(base, 'data/ipbot/function/bobber.mcfunction', '\n'.join([
         'execute store result score @s pt.my run data get entity @s Motion[1] 1000',
@@ -82,8 +85,11 @@ def main(out):
     ]) + '\n')
     write(base, 'data/ipbot/function/chase.mcfunction', '\n'.join([
         'execute facing entity @e[tag=ip.sc,sort=nearest,limit=1] eyes run tp @s ~ ~ ~ ~ ~',
-        'execute unless entity @e[tag=ip.sc,distance=..2.6] facing entity @e[tag=ip.sc,sort=nearest,limit=1] feet positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run tp @s ~ ~ ~',
+        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sc,distance=..2.6] facing entity @e[tag=ip.sc,sort=nearest,limit=1] feet positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run tp @s ~ ~ ~',
+        # dry mode: walk toward it but never into water (stay at whip range on the shore)
+        'execute if entity @s[tag=pt.dry] unless entity @e[tag=ip.sc,distance=..7] facing entity @e[tag=ip.sc,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~ ~ minecraft:air if block ~ ~-1 ~ #ipbot:ground run tp @s ~ ~ ~',
     ]) + '\n')
+    write(base, 'data/ipbot/tags/block/ground.json', {'values': ['minecraft:stone', 'minecraft:grass_block', 'minecraft:dirt']})
     write(base, 'data/ipbot/tags/block/open.json', {'values': ['minecraft:air', 'minecraft:water', 'minecraft:short_grass',
                                                                'minecraft:cave_air', 'minecraft:bubble_column']})
     print('botpack ->', base)

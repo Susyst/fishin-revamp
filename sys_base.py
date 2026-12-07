@@ -14,7 +14,7 @@ OBJECTIVES = {
     'ip.e_scc': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
     'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy',
     # tide
-    'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.hud': 'dummy',
+    'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
     # callings
     'ip.c_vit': 'dummy', 'ip.c_hunt': 'dummy', 'ip.c_shell': 'dummy', 'ip.c_cur': 'dummy',
     'ip.c_fort': 'dummy', 'ip.hotd': 'dummy', 'ip.vitap': 'dummy', 'ip.curap': 'dummy',
@@ -102,6 +102,9 @@ def build(dp):
         'scoreboard players operation @s ip.pid = #pid ip.var',
         'scoreboard players set @s ip.tide 0',
         'scoreboard players set @s ip.idle 0',
+        # cooldowns start at zero (an unset score fails "matches 0" checks)
+        *[f'scoreboard players set @s {o} 0' for o in ('ip.lcd', 'ip.combcd', 'ip.fincd', 'ip.ripcd', 'ip.riph', 'ip.bubble',
+                                                       'ip.cc_calm', 'ip.cc_moon', 'ip.cc_storm', 'ip.sg', 'ip.alert')],
         'function ip:eq/init_storage',
         'function ip:eq/recalc',
         'loot give @s loot ip:items/almanac',

@@ -273,6 +273,10 @@ def tide(dp):
         'scoreboard players operation @s ip.tide += #g ip.t',
         'execute if score @s ip.tide matches 1001.. run scoreboard players set @s ip.tide 1000',
         'scoreboard players set @s ip.hud 8',
+        # "+N" pops up next to the meter for a moment
+        'scoreboard players operation @s ip.tgl = #g ip.t',
+        'scoreboard players set @s ip.tgs 3',
+        'execute unless score @s ip.sg matches 1.. run function ip:hud/tide',
         'execute if score #wasfull ip.t matches 0 if score @s ip.tide matches 1000.. run function ip:tide/full',
     ])
     dp.fn('tide/full', [
@@ -386,6 +390,13 @@ def hud(dp):
         'execute if score @s ip.tide matches 1000.. run scoreboard players set #st ip.t 4',
         'execute store result storage ip:tmp hud.n int 1 run scoreboard players get #lvl ip.t',
         'execute store result storage ip:tmp hud.s int 1 run scoreboard players get #st ip.t',
+        'scoreboard players operation #pct ip.t = @s ip.tide',
+        'scoreboard players operation #pct ip.t /= #10 ip.var',
+        'execute store result storage ip:tmp hudo.p int 1 run scoreboard players get #pct ip.t',
+        'data modify storage ip:tmp hudo.x set value \'{"text":""}\'',
+        'execute if score @s ip.tgs matches 1.. run data modify storage ip:tmp hudo.x set value '
+        '\'[{"text":"  +","color":"green","bold":true},{"score":{"name":"@s","objective":"ip.tgl"},"color":"green","bold":true}]\'',
+        'execute if score @s ip.tgs matches 1.. run scoreboard players remove @s ip.tgs 1',
         'function ip:hud/tide_pick with storage ip:tmp hud',
     ])
     dp.fn('hud/tide_pick', [
@@ -394,7 +405,8 @@ def hud(dp):
         'function ip:hud/tide_show with storage ip:tmp hudo',
     ])
     dp.fn('hud/tide_show', [
-        '$title @s actionbar [{"text":"$(g)","font":"ip:hud","color":"white","shadow_color":0},{"text":" "},$(s)]',
+        '$title @s actionbar [{"text":"$(g)","font":"ip:hud","color":"white","shadow_color":0},{"text":" "},$(s),'
+        '{"text":"  $(p)%","color":"gray"},$(x)]',
     ])
     # ---- struggle bar
     dp.fn('hud/struggle', [

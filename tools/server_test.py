@@ -21,7 +21,7 @@ JAR = os.path.join(ROOT, 'vendor', 'server', 'server.jar')
 
 
 def main(out):
-    prepare(RUN, out, extra_packs=['iptest'], props={'view-distance': '3', 'simulation-distance': '3'})
+    prepare(RUN, out, extra_packs=[('testpack', 'iptest')], props={'view-distance': '3', 'simulation-distance': '3'})
     srv = Server(RUN, JAR)
     problems = []
     if not srv.start():

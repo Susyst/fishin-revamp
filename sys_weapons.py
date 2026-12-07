@@ -29,7 +29,7 @@ def build(dp):
         use.append(f'execute if items entity @s weapon.mainhand {sel(wid)} run function ip:weapon/lash_{wid}')
     use += [
         # Mermaid's Comb: heal 2 hearts when a lash hits (3s cooldown)
-        'execute if score #hits ip.t matches 1.. if score @s ip.e_comb matches 1.. if score @s ip.combcd matches ..0 run function ip:weapon/comb_heal',
+        'execute if score #hits ip.t matches 1.. if score @s ip.e_comb matches 1.. unless score @s ip.combcd matches 1.. run function ip:weapon/comb_heal',
         'tag @s remove ip.atk',
         'tag @e[tag=ip.lashed] remove ip.lashed',
     ]
