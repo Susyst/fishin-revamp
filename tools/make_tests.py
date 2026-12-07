@@ -55,7 +55,12 @@ def check(name, cond):
 
 
 def check_score(name, holder, obj, rng):
-    return check(name, f'if score {holder} {obj} matches {rng}')
+    # on a failure, also print the value it had
+    safe = name.replace('\\', '/').replace('"', "'")
+    return check(name, f'if score {holder} {obj} matches {rng}') + [
+        f'execute unless score {holder} {obj} matches {rng} store result storage iptest:r v int 1 run scoreboard players get {holder} {obj}',
+        f'execute unless score {holder} {obj} matches {rng} run data modify storage iptest:r n set value "{safe}"',
+        f'execute unless score {holder} {obj} matches {rng} run function {TNS}:info with storage iptest:r']
 
 
 def give_stand(item_id):
@@ -72,6 +77,7 @@ def build(outdir):
     # ---------------------------------------------------------------- harness
     t.fn('pass', ['scoreboard players add #pass iptest 1', '$say [TEST] PASS $(n)'])
     t.fn('fail', ['scoreboard players add #fail iptest 1', '$say [TEST] FAIL $(n)'])
+    t.fn('info', ['$say [TEST] INFO $(n) was $(v)'])
     t.fn('start', [
         'scoreboard objectives add iptest dummy',
         'scoreboard players set #pass iptest 0',

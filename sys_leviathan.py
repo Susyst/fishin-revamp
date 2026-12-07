@@ -95,6 +95,8 @@ def build(dp):
     body += [
         # the orbit point it circles the angler around
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.lpart","ip.lgoal","ip.lnew"]}',
+        # where it rose: with nobody near, it circles here instead of losing its way
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.lpart","ip.lhome","ip.lnew"]}',
         'scoreboard players operation @e[tag=ip.lnew] ip.owner = #u ip.t',
         'tag @e[tag=ip.lnew] remove ip.lnew',
         # the whole body starts coiled at the head, under the water, and unfolds as it rises
@@ -151,10 +153,14 @@ def build(dp):
     dp.fn('boss/leviathan/swim', [
         'scoreboard players operation #u ip.t = @s ip.uid',
         'execute as @e[type=minecraft:marker,tag=ip.lgoal] if score @s ip.owner = #u ip.t run tag @s add ip.lcur',
+        'execute as @e[type=minecraft:marker,tag=ip.lhome] if score @s ip.owner = #u ip.t run tag @s add ip.lcurh',
         'execute if score @s ip.phase matches 0 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^9 run tp @s ~ ~3.5 ~ ~5 0',
         'execute if score @s ip.phase matches 1 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^7 run tp @s ~ ~3 ~ ~7 0',
-        'execute positioned ~ ~1.2 ~ rotated as @s positioned ^ ^ ^1 facing entity @e[type=minecraft:marker,tag=ip.lcur,limit=1] feet positioned ^ ^ ^0.17 positioned ~ ~-1.2 ~ run rotate @s facing ~ ~ ~',
+        'execute unless entity @p[distance=..48,gamemode=!spectator,gamemode=!creative] at @e[type=minecraft:marker,tag=ip.lcurh,limit=1] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^10 run tp @s ~ ~1.5 ~ ~4 0',
+        # the small sideways offset keeps it turning even when the point is straight behind it
+        'execute positioned ~ ~1.2 ~ rotated as @s positioned ^0.04 ^ ^1 facing entity @e[type=minecraft:marker,tag=ip.lcur,limit=1] feet positioned ^ ^ ^0.17 positioned ~ ~-1.2 ~ run rotate @s facing ~ ~ ~',
         'tag @e[tag=ip.lcur] remove ip.lcur',
+        'tag @e[tag=ip.lcurh] remove ip.lcurh',
         f'function {B}/step',
     ])
 
