@@ -289,15 +289,20 @@ def endgame(dp):
         'execute at @s run function ip:weapon/blink_land',
     ])
     dp.fn('weapon/blink_clear', ['execute unless block ~-0.31 ~0.05 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.05 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.05 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.05 ~0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.9 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.9 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.9 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.9 ~0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~1.75 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~1.75 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~1.75 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~1.75 ~0.31 #ip:passable run return fail', 'return 1'])
+    dp.fn('weapon/blink_next', [
+        'execute positioned ^ ^ ^0.5 unless block ~ ~ ~ #ip:passable run return fail',
+        'execute positioned ^ ^ ^0.5 unless block ~ ~-0.8 ~ #ip:passable run return fail',
+        'execute positioned ^ ^ ^0.5 unless block ~ ~-1.55 ~ #ip:passable run return fail',
+        'execute positioned ^ ^ ^0.5 positioned ~ ~-1.6 ~ unless function ip:weapon/blink_clear run return fail',
+        'return 1',
+    ])
     dp.fn('weapon/blink_ray', [
         f'particle {V.dct(brine["core"], brine["main"], 1.2)} ~ ~-0.6 ~ 0.15 0.3 0.15 0 3 force @a[distance=..48]',
         'particle minecraft:bubble ~ ~-0.6 ~ 0.2 0.3 0.2 0.02 2 force @a[distance=..48]',
         'scoreboard players remove #steps ip.t 1',
         'execute if score #steps ip.t matches ..0 run return run tp @s ~ ~-1.6 ~',
-        'execute positioned ^ ^ ^0.5 unless block ~ ~ ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
-        'execute positioned ^ ^ ^0.5 unless block ~ ~-0.8 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
-        'execute positioned ^ ^ ^0.5 unless block ~ ~-1.55 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
-        'execute positioned ^ ^ ^0.5 positioned ~ ~-1.6 ~ unless function ip:weapon/blink_clear run return run tp @s ~ ~-1.6 ~',
+        # stop HERE (not at the blocked step) when the next half block won't fit the body
+        'execute unless function ip:weapon/blink_next run return run tp @s ~ ~-1.6 ~',
         'execute positioned ^ ^ ^0.5 run function ip:weapon/blink_ray',
     ])
     # the wave where you land; runs as the player
@@ -542,7 +547,7 @@ def endgame(dp):
     for k, m in MACE.items():
         c = V.PAL[m['pal']]
         out.append(f'execute if score @s ip.cd3 matches {k} run particle {V.dct(c["core"], c["main"], 1.2)} ~ ~ ~ 0.08 0.08 0.08 0 3 force @a[distance=..48]')
-    out.append('execute positioned ~-0.7 ~-0.7 ~-0.7 if entity @e[type=#ip:drenchable,dx=0.4,dy=0.4,dz=0.4] run function ip:weapon/mace_hit')
+    out.append('execute positioned ~-0.7 ~-0.7 ~-0.7 if entity @e[type=#ip:drenchable,dx=0.4,dy=0.4,dz=0.4] at @s run function ip:weapon/mace_hit')
     dp.fn('weapon/mace_out', out)
     hit = ['function ip:weapon/squall_owner']
     for k, m in MACE.items():

@@ -127,7 +127,7 @@ def pressure(dp):
         dp.fn(f'{F[3:]}_fan3', [f'execute facing entity @s eyes rotated ~{a} ~ run function ip:fx/proj_spawn_{k}' for a in (-14, 0, 14)])
         dp.fn(f'{F[3:]}_fan5', [f'execute facing entity @s eyes rotated ~{a} ~ run function ip:fx/proj_spawn_{k}' for a in (-22, -11, 0, 11, 22)])
         dp.fn(f'{F[3:]}_ring', [f'execute rotated {a} 0 run function ip:fx/proj_spawn_{k}' for a in range(0, 360, 30)])
-        dp.fn(f'boss/press/hit_{b}', [f'execute as @a[distance=..1.4,gamemode=!spectator,gamemode=!creative] run function {F}_player'])
+        dp.fn(f'boss/press/hit_{b}', [f'execute as @a[distance=..2,gamemode=!spectator,gamemode=!creative] run function {F}_player'])
         dp.fn(f'boss/press/{b}_player', [f'scoreboard players set #base ip.t {dmg}', 'function ip:util/sea_hit'])
         adds = ['scoreboard players set @s ip.spw 0']
         if b == 'poseidon':
@@ -308,6 +308,8 @@ def common(dp):
     dp.fn('boss/spawn_for_tier', [
         # v0.5: any boss can bite; the one that matches your rod is twice as likely as each other one
         'execute store result score #r ip.t run random value 0..4',
+        # tests and operators can force the rod's own boss
+        'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
         'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 0..1 run return run function ip:boss/cine/bite_brinebeard',
         'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 2 run return run function ip:boss/cine/bite_matriarch',
         'execute if score #hrod ip.t matches ..1 if score #r ip.t matches 3 run return run function ip:boss/cine/bite_siren_queen',

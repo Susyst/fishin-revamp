@@ -405,6 +405,8 @@ def build(outdir):
         f'execute store result score #hp0 iptest run scoreboard players get {pos} ip.hp',
         *info('poseidon health before the shield test', '#h0', 'iptest'),
         *info('poseidon tracked hp x10 before', '#hp0', 'iptest'),
+        # the phase change makes him untouchable for 3s: skip that for the test
+        f'effect clear {pos} minecraft:resistance',
         f'damage {pos} 40 minecraft:magic',
         f'execute store result score #h1 iptest run data get entity {pos} Health',
         *info('poseidon health right after 40 damage', '#h1', 'iptest'),

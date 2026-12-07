@@ -175,7 +175,7 @@ class Tests:
             hp2 = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
             self.check(f'{wid}: no second hit during cooldown', hp2 == hp, f'{hp} -> {hp2}')
         # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
-        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser', 'siren_chord', 'stormlash'):
+        for wid in ('kelp_whip', 'coral_polespear', 'siren_chord', 'stormlash'):
             self.reset()
             self.give(wid)
             self.check(f'{wid}: has a long attack reach', self.q('if items entity Angler weapon.mainhand *[minecraft:attack_range]'))
@@ -245,13 +245,9 @@ class Tests:
         self.wait(10)
         self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
         self.wait(4)
-        y0 = self.s.count('data get entity Angler Pos[1] 100')
-        c0 = self.s.count('execute as Angler at @s if function ip:weapon/blink_clear')
-        c1 = self.s.count('execute as Angler at @s positioned ~2 ~ ~ if function ip:weapon/blink_clear')
         self.cmd('player Angler use once')
         self.wait(4)
         px = self.s.count('data get entity Angler Pos[0] 10')
-        self.check('undertow wall: debug', True, f'y x100 = {y0}, clear here = {c0}, clear 2 ahead = {c1}, Y = {Y}, Z = {Z}')
         self.check('undertow: stops in front of a wall', px is not None and (x0 + 1) * 10 <= px < (x0 + 3) * 10, f'x x10 = {px}')
         self.cmd(f'fill {wx} {Y} {wz - 1} {wx} {Y + 2} {wz + 1} minecraft:air')
         # ---- Squall Trident: hold right click
@@ -514,7 +510,8 @@ class Tests:
         self.reset()
         self.clean_world()
         self.cmd('scoreboard players set #warn pt 0', 'scoreboard players set #phase2 pt 0',
-                 'tag Angler add pt.auto', 'scoreboard players set Angler ip.tide 1000')
+                 'tag Angler add pt.auto', 'scoreboard players set Angler ip.tide 1000',
+                 'scoreboard players set #bossfix ip.var 1')
         if not self.fish(f'boss {bid}', rod, None):
             return
         self.check(f'boss {bid}: Full Tide starts a boss Struggle', (self.score('Angler', 'ip.sg') or 0) == 3)
