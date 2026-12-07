@@ -186,6 +186,35 @@ class Tests:
         x0 = 188.5
         dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
                                f'Health:{hp}f,attributes:[{{id:"minecraft:max_health",base:{hp}d}}]}}')
+        # ---- Anchor Mace: an anchor orbits you while held and springs at a nearby mob
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 4, 60))
+        self.give('anchor_mace')
+        self.wait(50)
+        n = self.s.count('execute if entity @e[type=minecraft:item_display,tag=ip.mace]')
+        self.check('anchor mace: an anchor orbits you while held', bool(n), f'maces = {n}')
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('anchor mace: the anchor springs at a nearby mob', hp is not None and hp < 600, f'health x10 = {hp}')
+        self.give('kelp_whip')
+        self.wait(6)
+        n = self.s.count('execute if entity @e[type=minecraft:item_display,tag=ip.mace]')
+        self.check('anchor mace: the anchor goes away when you switch weapons', not n, f'maces = {n}')
+        # ---- Bubble Wand: a homing bubble
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 60), 'scoreboard players set Angler ip.qcd 0')
+        self.give('bubble_wand')
+        self.wait(6)
+        self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z + 2}')
+        self.wait(3)
+        self.cmd('player Angler use once')
+        self.wait(30)
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('bubble wand: the bubble homes in and hurts the mob', hp is not None and hp < 600, f'health x10 = {hp}')
+        # ---- retired weapons turn into their replacement
+        self.give('kelp_whip')
+        self.cmd('give Angler minecraft:carrot_on_a_stick[minecraft:custom_data={ip:{id:"brine_flail",rw:"1"}}]')
+        self.wait(20)
+        self.check('a retired Brine Flail turns into a Brine Cannon', self.count('brine_cannon') >= 1 and self.count('brine_flail') == 0)
         # ---- Undertow
         self.reset(x=x0)
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 6, 60),
