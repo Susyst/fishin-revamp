@@ -132,6 +132,8 @@ def build(outdir):
         targets = [iid for iid, cds in item_data.items() if any(_partial(pred, cd) for cd in cds)]
         if not targets and ('core' in b or 'tooth' in b):
             continue        # set by an item modifier on a vanilla tool; tested in the upgrade step
+        if not targets and re.search(r'\b(bn|bst|bp[123]):', b):
+            continue        # set by a booster pearl's item modifier; tested in the pearl step
         if not targets:
             t.step(f'pred/{n}', [f'say [TEST] FAIL predicate {b} matches no item'], wait=1)
             n += 1
