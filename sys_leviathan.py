@@ -21,11 +21,12 @@ payload(22, 'ip:boss/leviathan/storm_hit')
 
 B = 'ip:boss/leviathan'
 STEP = 0.4            # blocks per tick, always; segment spacing depends on it
-HIST = 48             # path points kept
+HIST = 76             # path points kept
+SIZE = 1.5            # v0.6: a far bigger serpent
 # (model, scale): head first, tail last
-SEGS = [('leviathan_head', 1.6)] + [
-    ('leviathan_fin' if k % 2 == 0 else 'leviathan_body', s) for k, s in enumerate(
-        [1.35, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1, 1.0, 0.95, 0.9, 0.85, 0.78], start=1)] + [('leviathan_tail', 0.8)]
+SEGS = [('leviathan_head', 1.6 * SIZE)] + [
+    ('leviathan_fin' if k % 2 == 0 else 'leviathan_body', round(s * SIZE, 3)) for k, s in enumerate(
+        [1.35, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1, 1.0, 0.95, 0.9, 0.85, 0.78], start=1)] + [('leviathan_tail', 0.8 * SIZE)]
 
 
 def seg_index():
@@ -33,7 +34,7 @@ def seg_index():
     idx = [0]
     for k in range(1, len(SEGS)):
         prev, cur = SEGS[k - 1][1], SEGS[k][1]
-        gap = 2.2 if k == 1 else 1.05 * (prev + cur) / 2      # the head is long
+        gap = 2.2 * SIZE if k == 1 else 1.05 * (prev + cur) / 2      # the head is long
         idx.append(idx[-1] + max(2, round(gap / STEP)))
     assert idx[-1] < HIST - 1, idx
     return idx
@@ -44,7 +45,7 @@ HP = 1000
 
 
 def summon_head():
-    attrs = ('attributes:[{id:"minecraft:max_health",base:%d.0d},{id:"minecraft:scale",base:0.6d},'
+    attrs = ('attributes:[{id:"minecraft:max_health",base:%d.0d},{id:"minecraft:scale",base:0.9d},'
              '{id:"minecraft:armor",base:10.0d},{id:"minecraft:knockback_resistance",base:1.0d},'
              '{id:"minecraft:follow_range",base:1.0d}]' % HP)
     lantern = ('{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:boss_lantern",'
@@ -155,9 +156,9 @@ def build(dp):
         'scoreboard players operation #u ip.t = @s ip.uid',
         'execute as @e[type=minecraft:marker,tag=ip.lgoal] if score @s ip.owner = #u ip.t run tag @s add ip.lcur',
         'execute as @e[type=minecraft:marker,tag=ip.lhome] if score @s ip.owner = #u ip.t run tag @s add ip.lcurh',
-        'execute if score @s ip.phase matches 0 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^9 run tp @s ~ ~3.5 ~ ~5 0',
-        'execute if score @s ip.phase matches 1 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^7 run tp @s ~ ~3 ~ ~7 0',
-        'execute unless entity @p[distance=..48,gamemode=!spectator,gamemode=!creative] at @e[type=minecraft:marker,tag=ip.lcurh,limit=1] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^10 run tp @s ~ ~1.5 ~ ~4 0',
+        'execute if score @s ip.phase matches 0 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^12 run tp @s ~ ~4.5 ~ ~5 0',
+        'execute if score @s ip.phase matches 1 at @p[distance=..48,gamemode=!spectator,gamemode=!creative] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^10 run tp @s ~ ~4 ~ ~6 0',
+        'execute unless entity @p[distance=..48,gamemode=!spectator,gamemode=!creative] at @e[type=minecraft:marker,tag=ip.lcurh,limit=1] as @e[type=minecraft:marker,tag=ip.lcur] rotated as @s positioned ^ ^ ^13 run tp @s ~ ~2 ~ ~4 0',
         # the small sideways offset keeps it turning even when the point is straight behind it
         'execute positioned ~ ~1.2 ~ rotated as @s positioned ^0.04 ^ ^1 facing entity @e[type=minecraft:marker,tag=ip.lcur,limit=1] feet positioned ^ ^ ^0.17 positioned ~ ~-1.2 ~ run rotate @s facing ~ ~ ~',
         'tag @e[tag=ip.lcur] remove ip.lcur',
@@ -192,16 +193,18 @@ def build(dp):
         f'function {B}/pick',
     ])
     dp.fn('boss/leviathan/ambient', [
-        'execute positioned ~ ~1.2 ~ run particle minecraft:electric_spark ~ ~ ~ 1 0.6 1 0.05 3 force @a[distance=..48]',
-        'execute positioned ~ ~1.2 ~ run particle minecraft:dripping_water ~ ~ ~ 1 0.4 1 0 4 force @a[distance=..48]',
-        'execute if score @s ip.phase matches 1 positioned ~ ~1.2 ~ run particle minecraft:electric_spark ~ ~ ~ 1.4 0.8 1.4 0.2 8 force @a[distance=..48]',
-        'execute as @e[type=minecraft:item_display,tag=ip.ls] if score @s ip.owner = #u ip.t if predicate ip:chance_15 at @s run particle minecraft:falling_water ~ ~0.4 ~ 0.4 0.3 0.4 0 2 force @a[distance=..48]',
+        'execute if score @s ip.phase matches 1 positioned ~ ~1.2 ~ run particle minecraft:electric_spark ~ ~ ~ 1.4 0.8 1.4 0.2 3 force @a[distance=..48]',
+        # ribbons of storm-light stream off its body as it swims
+        f'execute as @e[type=minecraft:item_display,tag=ip.ls] if score @s ip.owner = #u ip.t if predicate ip:chance_50 at @s positioned ~ ~{round(0.62 * SIZE, 2)} ~ rotated as @s run function {B}/rib',
+        f'execute as @e[type=minecraft:item_display,tag=ip.ls] if score @s ip.owner = #u ip.t if predicate ip:chance_15 at @s run particle minecraft:falling_water ~ ~0.8 ~ 0.6 0.4 0.6 0 1 force @a[distance=..48]',
     ])
+    dp.fn('boss/leviathan/rib', V.glow('tempest', 76, 'main', orient=True))
+    dp.predicate('chance_50', {'type': 'minecraft:random_chance', 'chance': 0.5})
     dp.predicate('chance_15', {'type': 'minecraft:random_chance', 'chance': 0.15})
     # touching the body hurts (once per 0.8s each)
     dp.fn('boss/leviathan/contact_check', [
         'tag @s add ip.atkm',
-        'execute as @e[type=minecraft:item_display,tag=ip.ls] if score @s ip.owner = #u ip.t at @s positioned ~ ~0.7 ~ as @a[distance=..1.9,gamemode=!spectator,gamemode=!creative] unless score @s ip.lbc matches 1.. run function ip:boss/leviathan/contact',
+        'execute as @e[type=minecraft:item_display,tag=ip.ls] if score @s ip.owner = #u ip.t at @s positioned ~ ~1.0 ~ as @a[distance=..2.6,gamemode=!spectator,gamemode=!creative] unless score @s ip.lbc matches 1.. run function ip:boss/leviathan/contact',
         'tag @s remove ip.atkm',
     ])
     dp.fn('boss/leviathan/contact', [
@@ -267,14 +270,15 @@ def build(dp):
     # a visible beam from the mouth (decoration; the line does the damage)
     dp.fn('boss/leviathan/beam_fx', [
         'scoreboard players set #steps ip.t 40',
+        *V.glow('tempest', 74, 'main', orient=True), *V.glow('tempest', 73, 'core', orient=True),
+        *V.glow('tempest', 2, 'core'),
         f'function {B}/beam_ray',
         'playsound minecraft:entity.warden.sonic_boom hostile @a ~ ~ ~ 1.5 1.3',
         'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 1.5 1.2',
     ])
     dp.fn('boss/leviathan/beam_ray', [
         'scoreboard players remove #steps ip.t 1',
-        f'particle {V.dct(0xFFFFFF, 0x7FB2FF, 2.0)} ~ ~ ~ 0.1 0.1 0.1 0 2 force @a[distance=..64]',
-        'particle minecraft:electric_spark ~ ~ ~ 0.15 0.15 0.15 0.05 1 force @a[distance=..64]',
+        'execute if predicate ip:chance_15 run particle minecraft:electric_spark ~ ~ ~ 0.15 0.15 0.15 0.05 1 force @a[distance=..64]',
         'execute if score #steps ip.t matches 1.. unless block ~ ~ ~ #minecraft:replaceable run return 0',
         f'execute if score #steps ip.t matches 1.. positioned ^ ^ ^0.6 run function {B}/beam_ray',
     ])
@@ -282,13 +286,15 @@ def build(dp):
     dp.fn('boss/leviathan/laser', [
         'scoreboard players set #steps ip.t 52',
         'scoreboard players set #base ip.t 160',
+        f'execute positioned ~ ~0.9 ~ run function {B}/laser_beam',
         f'function {B}/laser_ray',
         'tag @a[tag=ip.lzap] remove ip.lzap',
     ])
+    dp.fn('boss/leviathan/laser_beam', V.glow('tempest', 72, 'main', orient=True) + V.glow('tempest', 73, 'core', orient=True)
+          + V.glow('tempest', 3, 'main') + V.glow('tempest', 4, 'core'))
     dp.fn('boss/leviathan/laser_ray', [
         'scoreboard players remove #steps ip.t 1',
-        f'particle {V.dct(0xFFFFFF, 0x7FB2FF, 1.7)} ~ ~0.9 ~ 0.25 0.25 0.25 0 3 force @a[distance=..64]',
-        'execute if score #steps ip.t matches ..40 run particle minecraft:electric_spark ~ ~0.9 ~ 0.3 0.3 0.3 0.05 1 force @a[distance=..64]',
+        'execute if score #steps ip.t matches 0..52 if predicate ip:chance_15 run particle minecraft:electric_spark ~ ~0.9 ~ 0.3 0.3 0.3 0.05 1 force @a[distance=..64]',
         'execute positioned ~ ~0.9 ~ as @a[distance=..1.6,gamemode=!spectator,gamemode=!creative,tag=!ip.lzap] run function ip:boss/leviathan/laser_player',
         f'execute if score #steps ip.t matches 1.. positioned ^ ^ ^0.5 run function {B}/laser_ray',
     ])

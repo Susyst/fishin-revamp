@@ -124,7 +124,7 @@ def build(dp):
     for kid, p in PROJECTILES.items():
         half = p['box'] / 2
         lines += [
-            f'execute if score @s ip.anim matches {kid} run particle {p["trail"]} ~ ~ ~ 0.08 0.08 0.08 0 1 force @a[distance=..48]',
+            f'execute if score @s ip.anim matches {kid} if score #q3 ip.t matches 1 run particle {p["trail"]} ~ ~ ~ 0.08 0.08 0.08 0 1 force @a[distance=..48]',
             f'execute if score @s ip.anim matches {kid} positioned ~-{half} ~-{half} ~-{half} if entity @a[dx={p["box"] - 1},dy={p["box"] - 1},dz={p["box"] - 1},gamemode=!spectator,gamemode=!creative] run return run function ip:fx/proj_hit',
             f'execute if score @s ip.anim matches {kid} unless block ^ ^ ^{p["speed"]} #ip:passable run return run function ip:fx/proj_hit',
             f'execute if score @s ip.anim matches {kid} run tp @s ^ ^ ^{p["speed"]}',

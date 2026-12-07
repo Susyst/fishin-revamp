@@ -135,10 +135,10 @@ def burst_lines(pal, size=1.0, y=0.0):
     c = PAL[pal]
     at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
     return [
-        p(dct(c['core'], c['main'], round(1.3 * size, 2)), 0.12 * size, 0.12 * size, 0.12 * size, 0, 6, at),
-        p(dust(c['deep'], round(2.2 * size, 2)), 0.25 * size, 0.25 * size, 0.25 * size, 0, 3, at),
-        p(spell(c['main'], 0.6), 0.15 * size, 0.15 * size, 0.15 * size, 0, 5, at),
-    ] + vel_ring('minecraft:end_rod', 6, round(0.10 * size, 3), r=0.15, y=y) + glow(pal, 1, 'main', y) + glow(pal, 8, 'core', y)
+        p(dct(c['core'], c['main'], round(1.3 * size, 2)), 0.12 * size, 0.12 * size, 0.12 * size, 0, 3, at),
+        p(spell(c['main'], 0.6), 0.15 * size, 0.15 * size, 0.15 * size, 0, 2, at),
+    ] + vel_ring('minecraft:end_rod', 4, round(0.10 * size, 3), r=0.15, y=y) + glow(pal, 1, 'main', y) + glow(pal, 8, 'core', y) \
+        + radial(pal, 70, 4, -25, 'main', y, phase=20)
 
 
 def big_lines(pal, size=1.0, y=0.0):
@@ -147,17 +147,14 @@ def big_lines(pal, size=1.0, y=0.0):
     at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
     lines = [
         p(flash(c['main']), 0, 0, 0, 0, 1, at),
-        p(dct(c['core'], c['main'], round(1.8 * size, 2)), 0.35 * size, 0.35 * size, 0.35 * size, 0, 16, at),
-        p(dust(c['deep'], round(3.0 * size, 2)), 0.6 * size, 0.6 * size, 0.6 * size, 0, 8, at),
-        p(spell(c['main'], 1.4), 0.45 * size, 0.45 * size, 0.45 * size, 0, 18, at),
-        p(spell(c['acc'], 1.0), 0.3 * size, 0.3 * size, 0.3 * size, 0, 8, at),
+        p(dct(c['core'], c['main'], round(1.8 * size, 2)), 0.35 * size, 0.35 * size, 0.35 * size, 0, 6, at),
+        p(spell(c['main'], 1.4), 0.45 * size, 0.45 * size, 0.45 * size, 0, 5, at),
     ]
-    lines += vel_ring('minecraft:end_rod', 14, round(0.28 * size, 3), r=0.3, y=y)
-    lines += vel_ring('minecraft:firework', 10, round(0.2 * size, 3), r=0.2, y=y, up=0.35, phase=0.3)
+    lines += vel_ring('minecraft:end_rod', 8, round(0.28 * size, 3), r=0.3, y=y)
     if pal == 'tempest':
-        lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 20, at))
+        lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 8, at))
     lines += glow(pal, 2, 'main', y) + glow(pal, 8, 'core', y) + glow(pal, 4, 'core', y) + glow(pal, 9, 'main', y)
-    lines += vel_ring(dct(c['core'], c['main'], 1.4), 12, round(0.22 * size, 3), r=0.25, y=y, phase=0.15)
+    lines += radial(pal, 70, 8, -12, 'main', y) + radial(pal, 70, 4, -55, 'core', y, phase=45)
     return lines
 
 
@@ -165,14 +162,13 @@ def pillar_lines(pal, h=4.0):
     """A column of light: sparks shot straight up from a ring, a glowing column, a flash at the base."""
     c = PAL[pal]
     lines = [p(flash(c['main']), 0, 0.5, 0, 0, 1),
-             p(dct(c['core'], c['main'], 1.6), 0.35, h / 2, 0.35, 0, 40, f'~ ~{_f(h / 2)} ~'),
-             p(dust(c['deep'], 2.6), 0.7, h / 2, 0.7, 0, 16, f'~ ~{_f(h / 2)} ~'),
-             p(spell(c['main'], 1.2), 0.5, 1.0, 0.5, 0, 20, '~ ~1 ~')]
-    for i in range(12):
+             p(dct(c['core'], c['main'], 1.6), 0.35, h / 2, 0.35, 0, 12, f'~ ~{_f(h / 2)} ~'),
+             p(spell(c['main'], 1.2), 0.5, 1.0, 0.5, 0, 6, '~ ~1 ~')]
+    for i in range(0, 12, 2):
         a = 2 * math.pi * i / 12
         lines.append(f'particle minecraft:end_rod ~{_f(0.9 * math.cos(a))} ~0.2 ~{_f(0.9 * math.sin(a))} 0 1 0 {0.35 + 0.1 * (i % 3)} 0{F}')
-    lines += ring(dust(c['main'], 1.8), 20, 1.6, 0.15)
-    lines += glow(pal, 6, 'main') + glow(pal, 2, 'core', 0.4) + glow(pal, 5, 'main', 0.1)
+    lines += glow(pal, 6, 'main') + glow(pal, 2, 'core', 0.4) + glow(pal, 5, 'main', 0.1) + glow(pal, 69, 'core', 0.12)
+    lines += radial(pal, 70, 6, -70, 'main', 0.2)
     return lines
 
 
@@ -207,6 +203,30 @@ def streak_preset(k, length, width, grow=2, hold=1, fade=6):
     L, w = length, width
     GLOW[k] = G('fx_streak', f'{w}f,{w}f,{L}f', grow, hold, fade, bb='fixed', tr=f'0f,0f,{L / 2}f',
                 start_sc=f'{w}f,{w}f,0.1f', start_tr='0f,0f,0.05f', end_sc=f'0f,0f,{L}f')
+
+
+# v0.6 smoothing pass: rays of light instead of loose sparks
+GLOW[69] = G('fx_glow_ring_flat', '6f,1f,6f', 5, 0, 6, bb='fixed')            # fast inner ring
+streak_preset(70, 2.4, 0.45, grow=3, hold=1, fade=6)                        # burst ray
+GLOW[71] = G('fx_glow_soft', '0.9f,0.9f,0.9f', 1, 1, 7)                     # trailing mote (helix, auras)
+streak_preset(72, 26.0, 1.5, grow=1, hold=3, fade=9)                        # boss laser, outer
+streak_preset(73, 26.0, 0.55, grow=1, hold=4, fade=6)                       # boss laser, core
+streak_preset(74, 24.0, 1.0, grow=2, hold=2, fade=8)                        # boss beam
+streak_preset(75, 3.6, 0.5, grow=6, hold=0, fade=6)                         # shockwave ground ray
+GLOW[76] = G('fx_streak', '1.0f,1.0f,3.6f', 0, 1, 8, bb='fixed', tr='0f,0f,-1.8f', start_sc='1.0f,1.0f,3.6f',
+             start_tr='0f,0f,-1.8f', end_sc='0f,0f,3.6f')                   # wake of light off a big body
+
+
+def radial(pal, k, n, pitch=0.0, tone='main', y=0.0, phase=0.0):
+    """n ribbons (preset k) fanned out evenly around the point, tilted by pitch (negative = upward)."""
+    out = []
+    for i in range(n):
+        yaw = round(phase + 360.0 * i / n, 1)
+        lines = glow(pal, k, tone, y, orient=True)
+        out.append(f'execute rotated {yaw} {pitch} run ' + lines[0])
+        out.append(f'execute rotated {yaw} {pitch} run ' + lines[1])
+        out += lines[2:]
+    return out
 
 
 def glow(pal, k, tone='main', y=0.0, at=None, orient=False, prefix=''):
@@ -247,13 +267,8 @@ def build(dp):
         dp.fn(f'vfx/big/{pal}', big_lines(pal))
         dp.fn(f'vfx/pillar/{pal}', pillar_lines(pal))
         # animated: an expanding ground shockwave and a rising double helix
-        dp.fn(f'vfx/shock/{pal}', [
-            'summon minecraft:marker ~ ~0.15 ~ {Tags:["ip.vfx","ip.vnew"]}',
-            f'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vp {PAL_ID[pal]}',
-            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vk 1',
-            'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.va 0',
-            'tag @e[type=minecraft:marker,tag=ip.vnew] remove ip.vnew',
-        ] + vel_ring('minecraft:end_rod', 16, 0.32, r=0.4, y=0.2) + glow(pal, 5, 'main', 0.15) + glow(pal, 1, 'core', 0.3))
+        dp.fn(f'vfx/shock/{pal}', vel_ring('minecraft:end_rod', 8, 0.32, r=0.4, y=0.2) + glow(pal, 5, 'main', 0.15)
+              + glow(pal, 69, 'core', 0.16) + glow(pal, 1, 'core', 0.3) + radial(pal, 75, 8, 0, 'main', 0.18, phase=11))
         dp.fn(f'vfx/helix/{pal}', [
             'summon minecraft:marker ~ ~0.1 ~ {Tags:["ip.vfx","ip.vnew"]}',
             f'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vp {PAL_ID[pal]}',
@@ -272,14 +287,10 @@ def build(dp):
             dp.fn(f'vfx/shock_ring/{pal}_{k}', lines)
         dp.fn(f'vfx/shock_emit/{pal}', [f'execute if score @s ip.va matches {k} run return run function ip:vfx/shock_ring/{pal}_{k}'
                                          for k in range(1, 8)])
-        dp.fn(f'vfx/helix_emit/{pal}', [
-            f'execute rotated as @s run particle {dct(c["core"], c["main"], 1.2)} ^0.85 ^ ^ 0 0 0 0 1{F}',
-            f'execute rotated as @s run particle {dct(c["core"], c["main"], 1.2)} ^-0.85 ^ ^ 0 0 0 0 1{F}',
-            f'execute rotated as @s run particle {dust(c["deep"], 2.0)} ^0.85 ^-0.1 ^ 0 0 0 0 1{F}',
-            f'execute rotated as @s run particle {dust(c["deep"], 2.0)} ^-0.85 ^-0.1 ^ 0 0 0 0 1{F}',
-            f'execute if score @s ip.va matches 1.. rotated as @s run particle minecraft:end_rod ^0.85 ^ ^ 0 0.02 0 0 0{F}',
-            f'execute if score #t5 ip.var matches 0 rotated as @s run particle {spell(c["acc"], 0.5)} ^ ^ ^ 0.2 0.1 0.2 0 2{F}',
-        ])
+        dp.fn(f'vfx/helix_emit/{pal}',
+              glow(pal, 71, 'main', at='^0.85 ^ ^', prefix='execute rotated as @s run ')
+              + glow(pal, 71, 'core', at='^-0.85 ^ ^', prefix='execute rotated as @s run ')
+              + [f'execute if score #t5 ip.var matches 0 rotated as @s run particle {spell(c["acc"], 0.5)} ^ ^ ^ 0.2 0.1 0.2 0 1{F}'])
         # streaks of light pulled into the caster (a charge-up); runs as an entity
         dp.fn(f'vfx/charge/{pal}', [
             'execute store result score #vy ip.t run data get entity @s Pos[1] 100',

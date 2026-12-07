@@ -130,7 +130,7 @@ def boss(dp):
           ',feet:' + skin('poseidon', 'feet') + ',mainhand:' + prop('poseidon_spear') + ',offhand:' + LANTERN + '},' +
           NO_DROPS + ',' + INVISIBLE.rstrip(','))
     attrs = ('attributes:[{id:"minecraft:max_health",base:%d.0d},{id:"minecraft:attack_damage",base:10.0d},'
-             '{id:"minecraft:scale",base:2.6d},{id:"minecraft:knockback_resistance",base:1.0d},'
+             '{id:"minecraft:scale",base:3.0d},{id:"minecraft:knockback_resistance",base:1.0d},'
              '{id:"minecraft:armor",base:12.0d},{id:"minecraft:follow_range",base:40.0d},'
              '{id:"minecraft:spawn_reinforcements",base:0.0d}]' % HP)
     dp.fn(f'boss/poseidon/spawn', [
@@ -175,13 +175,21 @@ def boss(dp):
         'execute if block ~ ~-3 ~ #ip:hover_air run tp @s ~ ~-0.05 ~',
     ])
     # a ring of water around him, gold sparks in phase 3
-    dp.fn('boss/poseidon/aura', [
-        'execute if score #t5 ip.var matches 0 run particle minecraft:dripping_water ~ ~2 ~ 1.2 1.5 1.2 0 6 force @a[distance=..48]',
-        'execute if score #t5 ip.var matches 1 run particle minecraft:splash ~ ~0.4 ~ 2 0.1 2 0.1 10 force @a[distance=..48]',
-        'execute if score #t5 ip.var matches 3 run particle minecraft:bubble_pop ~ ~3 ~ 1.5 1.5 1.5 0.02 6 force @a[distance=..48]',
-        'execute if score @s ip.phase matches 2 if score #t5 ip.var matches 2 run particle minecraft:electric_spark ~ ~4 ~ 1.2 1.6 1.2 0.2 10 force @a[distance=..48]',
-        f'execute if entity @s[tag=ip.guard] run particle {V.dct(0xFFFFFF, 0x5FF2E0, 1.4)} ~ ~2.5 ~ 1.6 2 1.6 0 6 force @a[distance=..48]',
-    ])
+    # v0.6: two ribbons of sea-light orbit him (aqua low, gold high) and trail behind as he moves
+    aura = ['scoreboard players operation #pa ip.t = #tick ip.var', 'scoreboard players operation #pa ip.t %= #16 ip.var',
+            'execute if score #t10 ip.var matches 0 run particle minecraft:dripping_water ~ ~2 ~ 1.2 1.5 1.2 0 3 force @a[distance=..48]',
+            'execute if score @s ip.phase matches 2 if score #t10 ip.var matches 5 run particle minecraft:electric_spark ~ ~4 ~ 1.2 1.6 1.2 0.2 4 force @a[distance=..48]',
+            'execute if entity @s[tag=ip.guard] if score #t10 ip.var matches 0 run function ip:boss/poseidon/aura_guard']
+    for i in range(8):
+        aura.append(f'execute if score #pa ip.t matches {2 * i} run function ip:boss/poseidon/aura_o{i}')
+        dp.fn(f'boss/poseidon/aura_o{i}', [
+            f'execute rotated {45 * i} 0 positioned ^ ^1.3 ^2.1 rotated ~-90 -10 run function ip:boss/poseidon/aura_rib',
+            f'execute rotated {45 * i + 180} 0 positioned ^ ^3.0 ^1.7 rotated ~-90 10 run function ip:boss/poseidon/aura_rib2',
+        ])
+    dp.fn('boss/poseidon/aura', aura)
+    dp.fn('boss/poseidon/aura_rib', V.glow('divine', 62, 'main', orient=True))
+    dp.fn('boss/poseidon/aura_rib2', V.glow('divine', 62, 'acc', orient=True))
+    dp.fn('boss/poseidon/aura_guard', V.glow('divine', 9, 'main', 2.4) + V.glow('divine', 2, 'core', 2.4))
     # v0.5: he circles the nearest player at 7 to 11 blocks, closes in fast and backs off fast,
     # never further than 14 from the altar. ip.spin flips his circling direction every few seconds.
     dp.fn('boss/poseidon/drift', [

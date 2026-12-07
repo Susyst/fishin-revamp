@@ -599,7 +599,7 @@ def brinebeard(dp):
           ',feet:' + skin('brinebeard', 'feet') +
           ',mainhand:' + prop('anchor') + ',offhand:' + LANTERN + '},' + NO_DROPS + ',' + INVISIBLE.rstrip(','))
     attrs = ('attributes:[{id:"minecraft:max_health",base:250.0d},{id:"minecraft:attack_damage",base:7.0d},'
-             '{id:"minecraft:movement_speed",base:0.24d},{id:"minecraft:scale",base:1.4d},'
+             '{id:"minecraft:movement_speed",base:0.24d},{id:"minecraft:scale",base:1.8d},'
              '{id:"minecraft:knockback_resistance",base:0.7d},{id:"minecraft:armor",base:10.0d},'
              '{id:"minecraft:follow_range",base:40.0d},{id:"minecraft:spawn_reinforcements",base:0.0d},'
              '{id:"minecraft:step_height",base:1.0d}]')
@@ -775,10 +775,10 @@ def brinebeard(dp):
 # ====================================================================== The Coral Matriarch
 def matriarch(dp):
     attrs = ('attributes:[{id:"minecraft:max_health",base:450.0d},{id:"minecraft:attack_damage",base:6.0d},'
-             '{id:"minecraft:scale",base:2.3d},{id:"minecraft:knockback_resistance",base:1.0d},'
+             '{id:"minecraft:scale",base:2.9d},{id:"minecraft:knockback_resistance",base:1.0d},'
              '{id:"minecraft:armor",base:6.0d},{id:"minecraft:follow_range",base:40.0d}]')
     eq = 'equipment:{offhand:' + LANTERN + '},drop_chances:{offhand:0.0f}'
-    crown = summon_display('ip:matriarch_crown', ['ip.boss_part'], '2.4f,2.4f,2.4f', 0.0)
+    crown = summon_display('ip:matriarch_crown', ['ip.boss_part'], '3.0f,3.0f,3.0f', 0.0)
     dp.fn('boss/matriarch/spawn', [
         'summon minecraft:guardian ~ ~-1 ~ {Tags:["ip.sea","ip.boss","ip.b_matriarch","ip.new"],'
         'CustomName:{text:"The Coral Matriarch",color:"red",bold:true},CustomNameVisible:1b,PersistenceRequired:1b,'
@@ -1015,11 +1015,11 @@ def siren_queen(dp):
           ',feet:' + skin('siren_queen', 'feet') + ',mainhand:' + prop('siren_scepter') + ',offhand:' + LANTERN + '},' +
           NO_DROPS + ',' + INVISIBLE.rstrip(','))
     attrs = ('attributes:[{id:"minecraft:max_health",base:600.0d},{id:"minecraft:attack_damage",base:6.0d},'
-             '{id:"minecraft:scale",base:1.6d},{id:"minecraft:knockback_resistance",base:1.0d},'
+             '{id:"minecraft:scale",base:2.0d},{id:"minecraft:knockback_resistance",base:1.0d},'
              '{id:"minecraft:armor",base:8.0d},{id:"minecraft:follow_range",base:40.0d},'
              '{id:"minecraft:spawn_reinforcements",base:0.0d}]')
-    ring = summon_display('ip:siren_crystals', ['ip.boss_part', 'ip.sq_ring'], '1.6f,1.6f,1.6f', 0.0,
-                          ',teleport_duration:2').replace('translation:[0f,0f,0f]', 'translation:[0f,-1.9f,0f]')
+    ring = summon_display('ip:siren_crystals', ['ip.boss_part', 'ip.sq_ring'], '2.0f,2.0f,2.0f', 0.0,
+                          ',teleport_duration:2').replace('translation:[0f,0f,0f]', 'translation:[0f,-2.4f,0f]')
     dp.fn(f'boss/siren_queen/spawn', [
         'summon minecraft:zombie ~ ~1 ~ {Tags:["ip.sea","ip.boss","ip.b_siren_queen","ip.singer","ip.new"],'
         'CustomName:{text:"The Siren Queen",color:"red",bold:true},CustomNameVisible:1b,PersistenceRequired:1b,'
