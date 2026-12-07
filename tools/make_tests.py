@@ -394,7 +394,13 @@ def build(outdir):
         'execute store result score #n iptest if entity @e[tag=ip.minion]',
         *check_score('poseidon: Call of the Deep raises Brinebeard\'s crew', '#n', 'iptest', '3'),
         *check('poseidon: the tide shield is up while they stand', 'if entity @e[tag=ip.b_poseidon,tag=ip.guard]'),
+        f'execute store result score #h0 iptest run data get entity {pos} Health',
+        f'execute store result score #hp0 iptest run scoreboard players get {pos} ip.hp',
+        *info('poseidon health before the shield test', '#h0', 'iptest'),
+        *info('poseidon tracked hp x10 before', '#hp0', 'iptest'),
         f'damage {pos} 40 minecraft:magic',
+        f'execute store result score #h1 iptest run data get entity {pos} Health',
+        *info('poseidon health right after 40 damage', '#h1', 'iptest'),
     ], wait=3)
     t.step('pos_h', [
         f'execute store result score #h iptest run data get entity {pos} Health',

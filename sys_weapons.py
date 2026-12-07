@@ -342,8 +342,8 @@ def endgame(dp):
         'execute if score @s ip.age matches 24.. run return run function ip:weapon/squall_fizzle',
         # after a short throw it bends toward the nearest mob (about 25 degrees a tick)
         'execute if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0] run return run function ip:weapon/squall_hit',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] run return run function ip:weapon/squall_hit_body',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:drenchable,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit_body',
         'execute rotated as @s unless block ^ ^ ^0.6 #ip:passable run return run function ip:weapon/squall_fizzle',
         'execute rotated as @s run tp @s ^ ^ ^1.1',
         f'particle {V.dct(0xFFFFFF, brine["main"], 0.9)} ~ ~ ~ 0.03 0.03 0.03 0 2 force @a[distance=..48]',
@@ -426,8 +426,8 @@ def endgame(dp):
     dp.fn('weapon/pbolt_tick', [
         'scoreboard players add @s ip.age 1',
         'execute if score @s ip.age matches 20.. run return run function ip:weapon/squall_fizzle',
-        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=#ip:drenchable,dx=0.2,dy=0.2,dz=0.2] run return run function ip:weapon/pbolt_hit',
-        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0.2,dy=0.2,dz=0.2] run return run function ip:weapon/pbolt_hit',
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=#ip:drenchable,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
+        'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s unless block ^ ^ ^0.7 #ip:passable run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s run tp @s ^ ^ ^1.3',
         f'particle {V.dct(gold["core"], gold["main"], 1.0)} ~ ~ ~ 0.04 0.04 0.04 0 2 force @a[distance=..48]',
