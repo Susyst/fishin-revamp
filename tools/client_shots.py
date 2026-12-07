@@ -163,7 +163,49 @@ class Shots:
                  'kill @e[tag=ip.boss_part]', 'kill @e[type=minecraft:slime]')
         self.leviathan()
         self.poseidon()
+        self.v07()
         self.key('F1')
+
+    def v07(self):
+        # v0.7 bosses: emergence, two close looks with the world frozen, then two attacks from the shore
+        bosses = (('mossback', 1, (4, -60, 12), (4, -60, 3), 8, ((1, 'spin'), (2, 'quake'))),
+                  ('venomfin', 2, (15, -62, 27), (15, -60, 13), 8, ((1, 'bloom'), (2, 'venom'))),
+                  ('gloomjaw', 3, (15, -62, 27), (15, -60, 13), 8, ((3, 'pressure'), (2, 'ambush'))),
+                  ('thunderhide', 4, (15, -62, 27), (15, -60, 10), -12, ((1, 'bomb'), (3, 'rain'))))
+        for bid, tier, (bx, by, bz), (px, py, pz), pitch, atks in bosses:
+            b = f'@e[tag=ip.b_{bid},limit=1]'
+            self.cmd('scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
+                     f'scoreboard players set #hrod ip.t {tier}',
+                     f'execute positioned {bx} {by} {bz} run function ip:boss/cine/bite_{bid}')
+            self.cam(px + 0.5, py + 2, pz - 3, 0, pitch + 4)
+            self.snap(f'boss_{bid}_emerge', wait=1.2)
+            self.snap(f'boss_{bid}', wait=3.5)
+            self.cmd('tick freeze')
+            time.sleep(0.5)
+            for name, rel in (('front', '^1.5 ^2 ^7'), ('side', '^7 ^1.5 ^0')):
+                self.cmd(f'execute at {b} rotated as {b} run tp {NAME} {rel} facing entity {b} eyes')
+                self.snap(f'boss_{bid}_{name}', wait=1.5)
+            self.cmd('tick unfreeze')
+            time.sleep(0.5)
+            self.key('F1')
+            self.cmd(f'gamemode survival {NAME}', f'effect give {NAME} minecraft:resistance infinite 4 true',
+                     f'attribute {NAME} minecraft:knockback_resistance base set 1')
+            for k, atk in atks:
+                self.cmd(f'tp {NAME} {px + 0.5} {py} {pz + 0.5} 0 {pitch}',
+                         f'execute as {b} run function ip:boss/{bid}/attack_end',
+                         f'scoreboard players set {b} ip.cd3 0', f'scoreboard players set {b} ip.cd2 {k}',
+                         f'scoreboard players set {b} ip.cd1 999')
+                self.snap(f'boss_{bid}_{atk}', wait=1.2)
+                self.cmd(f'tp {NAME} {px + 0.5} {py} {pz + 0.5} 0 {pitch}')
+                self.snap(f'boss_{bid}_{atk}_2', wait=1.4)
+                time.sleep(2)
+            self.cmd(f'attribute {NAME} minecraft:knockback_resistance base set 0',
+                     f'gamemode spectator {NAME}', f'effect clear {NAME}',
+                     f'effect give {NAME} minecraft:night_vision infinite 0 true')
+            self.key('F1')
+            self.cmd(f'execute as {b} run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]',
+                     'kill @e[tag=ip.boss_part]', 'execute as @e[tag=ip.sc] run function ip:creature/silent_kill')
+            time.sleep(0.5)
 
     def leviathan(self):
         head = '@e[tag=ip.b_leviathan,limit=1]'
