@@ -10,7 +10,7 @@ import sys_vfx as V
 from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload
-from sys_creatures import NO_DROPS
+from sys_creatures import BOSS_EVERYDAY, NO_DROPS
 
 OBJECTIVES.update({'ip.lbc': 'dummy'})
 
@@ -496,7 +496,7 @@ def shout_lines(text_json):
 
 
 def loot(dp, chest_pool, item, book, calling):
-    dp.loot('bosses/leviathan', {'type': 'minecraft:chest', 'pools': [
+    dp.loot('bosses/leviathan', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['leviathan'] + [
         chest_pool([item('leviathan_scale', (4, 7))]),
         chest_pool([item('storm_core', (1, 2))]),
         chest_pool([item('leviathan_fang')], 0.25),

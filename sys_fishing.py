@@ -241,9 +241,9 @@ def currents(dp):
         'scoreboard players set @e[type=minecraft:marker,tag=ip.hkm,tag=ip.new] ip.age 0',
         'tag @e[type=minecraft:marker,tag=ip.hkm,tag=ip.new] remove ip.new',
     ])
-    # a fresh wait: vanilla's 5 to 30 seconds, less Lure and Quick Bite, never under 2.5 seconds
+    # a fresh wait: 3 to 15 seconds (v0.5: about twice vanilla's speed), less Lure and Quick Bite, never under 2.5 seconds
     dp.fn('fish/cur_roll', [
-        'execute store result score @s ip.fw run random value 100..600',
+        'execute store result score @s ip.fw run random value 60..300',
         'scoreboard players operation @s ip.fw -= @s ip.fred',
         f'execute if score @s ip.fw matches ..{APPROACH + 9} run scoreboard players set @s ip.fw {APPROACH + 10}',
         'scoreboard players set @s ip.bw 0',

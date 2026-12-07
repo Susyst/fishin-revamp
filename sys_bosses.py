@@ -8,7 +8,7 @@ import sys_vfx as V
 from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT, PROJ_PAL
-from sys_creatures import summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
+from sys_creatures import BOSS_EVERYDAY, summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
 import sys_leviathan
 import sys_poseidon
 
@@ -1082,7 +1082,7 @@ def loot(dp):
     calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
     sys_leviathan.loot(dp, chest_pool, item, book, calling)
     sys_poseidon.loot(dp, chest_pool, item, book, calling)
-    dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': [
+    dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['brinebeard'] + [
         chest_pool([item('brine_hook', (2, 4))]),
         chest_pool([item('ench_cod', (2, 4))]),
         chest_pool([item('sea_chest', weight=6), item('great_sea_chest', weight=2)], 0.6),
@@ -1091,7 +1091,7 @@ def loot(dp):
         chest_pool([item('heart_of_deep')], 0.05),
         chest_pool([calling], 0.04),
     ]})
-    dp.loot('bosses/matriarch', {'type': 'minecraft:chest', 'pools': [
+    dp.loot('bosses/matriarch', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['matriarch'] + [
         chest_pool([item('coral_heart')]),
         chest_pool([item('coral_heart')], 0.35),
         chest_pool([item('reef_scale', (4, 7))]),
@@ -1104,7 +1104,7 @@ def loot(dp):
         chest_pool([calling], 0.08),
         chest_pool([item('will_of_ocean')], 0.03),
     ]})
-    dp.loot('bosses/siren_queen', {'type': 'minecraft:chest', 'pools': [
+    dp.loot('bosses/siren_queen', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['siren_queen'] + [
         chest_pool([item('siren_scale', (3, 5))]),
         chest_pool([item('siren_voice')]),
         chest_pool([item('siren_voice')], 0.3),

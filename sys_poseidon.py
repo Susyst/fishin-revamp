@@ -16,7 +16,7 @@ import sys_vfx as V
 from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload
-from sys_creatures import prop, skin, summon_cmd, NO_DROPS, INVISIBLE
+from sys_creatures import BOSS_EVERYDAY, prop, skin, summon_cmd, NO_DROPS, INVISIBLE
 
 OBJECTIVES.update({'ip.wave': 'dummy'})
 
@@ -459,7 +459,7 @@ def boss(dp):
 
 
 def loot(dp, chest_pool, item, book, calling):
-    dp.loot('bosses/poseidon', {'type': 'minecraft:chest', 'pools': [
+    dp.loot('bosses/poseidon', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['poseidon'] + [
         chest_pool([item('poseidon_crest', (2, 3))]),
         chest_pool([item('tidal_essence', (3, 5))]),
         chest_pool([item('crown_of_poseidon')], 0.08),

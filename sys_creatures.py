@@ -996,6 +996,48 @@ def table(pools):
     return {'type': 'minecraft:entity', 'pools': pools}
 
 
+
+# v0.5: everyday drops, so sea creatures and bosses are worth fighting for things you use everywhere
+def _ev(entries, chance):
+    return {'rolls': 1, 'entries': entries, 'condition': {'type': 'minecraft:random_chance', 'chance': chance}}
+
+
+def _v(vid, count=None, weight=None):
+    e = {'type': 'minecraft:item', 'name': f'minecraft:{vid}'}
+    if count:
+        e['modifier'] = {'type': 'minecraft:set_count', 'count': count if isinstance(count, int) else
+                         {'type': 'minecraft:uniform', 'min': count[0], 'max': count[1]}}
+    if weight:
+        e['weight'] = weight
+    return e
+
+
+EVERYDAY = {
+    't1': [[_v('iron_nugget', (2, 5), 4), _v('bone_meal', (2, 4), 4), _v('string', (1, 3), 3), _v('cod', (1, 2), 3),
+            _v('experience_bottle', 1, 2), _v('iron_ingot', 1, 1)], 0.5],
+    't2': [[_v('iron_ingot', (1, 2), 5), _v('gold_ingot', (1, 2), 3), _v('lapis_lazuli', (2, 5), 4), _v('sea_pickle', (1, 3), 3),
+            _v('glow_ink_sac', (1, 2), 3), _v('experience_bottle', (1, 2), 2), _v('emerald', 1, 2)], 0.5],
+    't3': [[_v('gold_ingot', (1, 3), 4), _v('emerald', (1, 2), 4), _v('amethyst_shard', (2, 4), 3), _v('ender_pearl', 1, 2),
+            _v('experience_bottle', (2, 3), 3), _v('golden_carrot', (1, 3), 3), _v('diamond', 1, 1)], 0.55],
+    't4': [[_v('diamond', 1, 3), _v('emerald', (2, 3), 3), _v('experience_bottle', (2, 4), 3), _v('nautilus_shell', 1, 2),
+            _v('redstone', (4, 8), 3), _v('obsidian', (1, 2), 2), _v('golden_apple', 1, 1)], 0.6],
+    'minion': [[_v('experience_bottle', 1, 3), _v('iron_nugget', (1, 3), 3), _v('gold_nugget', (1, 3), 2), _v('arrow', (2, 4), 2)], 0.25],
+}
+RARE_TIER = {'barnacle_brute': 't2', 'reef_knight': 't2', 'bellringer': 't3', 'maelstrom_kraken': 't4'}
+BOSS_EVERYDAY = {
+    'brinebeard': [_ev([_v('emerald', (3, 6))], 1.0), _ev([_v('gold_ingot', (2, 4))], 1.0),
+                   _ev([_v('golden_apple', 1, 3), _v('name_tag', 1, 2), _v('saddle', 1, 1), _v('diamond', 1, 2)], 0.5)],
+    'matriarch': [_ev([_v('lapis_lazuli', (6, 12))], 1.0), _ev([_v('prismarine_crystals', (4, 8))], 1.0),
+                  _ev([_v('wet_sponge', (1, 2))], 0.5), _ev([_v('diamond', (1, 2))], 0.35)],
+    'siren_queen': [_ev([_v('experience_bottle', (4, 8))], 1.0), _ev([_v('ender_pearl', (2, 4))], 1.0),
+                    _ev([_v('diamond', (1, 2))], 0.5), _ev([_v('golden_apple', (1, 2))], 0.4)],
+    'leviathan': [_ev([_v('diamond', (2, 4))], 1.0), _ev([_v('experience_bottle', (6, 10))], 1.0), _ev([_v('nautilus_shell', (2, 4))], 1.0),
+                  _ev([_v('heart_of_the_sea')], 0.5), _ev([_v('trident')], 0.25), _ev([_v('enchanted_golden_apple')], 0.05)],
+    'poseidon': [_ev([_v('diamond', (4, 8))], 1.0), _ev([_v('experience_bottle', (10, 16))], 1.0), _ev([_v('heart_of_the_sea')], 1.0),
+                 _ev([_v('netherite_scrap', (1, 2))], 0.5), _ev([_v('totem_of_undying')], 0.3), _ev([_v('enchanted_golden_apple')], 0.25)],
+}
+
+
 def loot_tables(dp):
     L = {}
     L['sea_walker'] = [pool([item('tangled_kelp', (1, 2))], 0.65), pool([item('sea_salt')], 0.3),
@@ -1075,6 +1117,10 @@ def loot_tables(dp):
     bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
               'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}
     for cid, pools in L.items():
+        tier = RARE_TIER.get(cid, C[cid]['tier'].rstrip('s') if C[cid]['tier'] != 'minion' else 'minion')
+        if tier in EVERYDAY:
+            ents, ch = EVERYDAY[tier]
+            pools = pools + [pool(ents, ch)] + ([pool(ents)] if cid in RARE_TIER else [])
         if C[cid]['tier'] != 'minion':
             extra = dict(pools[0])
             extra['condition'] = {'type': 'minecraft:all_of', 'terms': [KBP, bounty]}
