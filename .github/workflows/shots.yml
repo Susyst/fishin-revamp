@@ -1,0 +1,63 @@
+name: In-game screenshots (real 26.3 client)
+
+# Software-rendered client under Xvfb joins a local server and films every creature, boss, HUD and menu.
+# Only runs when the looks can have changed, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rp/**'
+      - 'rp.py'
+      - 'sys_creatures.py'
+      - 'sys_bosses.py'
+      - 'sys_fishing.py'
+      - 'sys_guide.py'
+      - 'tools/client_shots.py'
+      - '.github/workflows/shots.yml'
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow, Xvfb, Mesa, xdotool, ImageMagick
+        run: |
+          pip install pillow
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl-mesa0 \
+            mesa-vulkan-drivers libvulkan1 libxrandr2 libxcursor1 libxi6 libxinerama1 libxxf86vm1
+
+      - name: Fetch vanilla 26.3 (server and client)
+        id: vanilla
+        run: |
+          python3 tools/fetch_vanilla.py reports textures server client
+          echo "java=$(cat vendor/server/java_version.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.vanilla.outputs.java }}
+
+      - name: Build
+        run: python3 build.py out
+
+      - name: Film it
+        run: python3 tools/client_shots.py out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            shots/
+            client.log
+            run-client/logs/
+            run-client/crash-reports/
+            run-shots/logs/
+          if-no-files-found: ignore

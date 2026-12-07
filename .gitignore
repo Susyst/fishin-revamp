@@ -8,3 +8,8 @@ __pycache__/
 /vendor/client.jar
 run-bots/
 vendor/fabric/
+run-shots/
+run-client/
+shots/
+client.log
+vendor/client/

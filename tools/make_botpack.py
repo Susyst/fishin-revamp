@@ -80,14 +80,14 @@ def main(out):
         'execute if score @s pt.y > @s pt.maxy run scoreboard players operation @s pt.maxy = @s pt.y',
         'execute store result score @s pt.hp run data get entity @s Health 10',
         'execute if score @s pt.hp < @s pt.minhp run scoreboard players operation @s pt.minhp = @s pt.hp',
-        # fight mode: face the nearest sea creature or boss and walk up to it
-        'execute if entity @s[tag=pt.chase] if entity @e[tag=ip.sc,distance=..40] run function ipbot:chase',
+        # fight mode: face the nearest sea creature or boss (both carry ip.sea) and walk up to it
+        'execute if entity @s[tag=pt.chase] if entity @e[tag=ip.sea,distance=..40] run function ipbot:chase',
     ]) + '\n')
     write(base, 'data/ipbot/function/chase.mcfunction', '\n'.join([
-        'execute facing entity @e[tag=ip.sc,sort=nearest,limit=1] eyes run tp @s ~ ~ ~ ~ ~',
-        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sc,distance=..2.6] facing entity @e[tag=ip.sc,sort=nearest,limit=1] feet positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run tp @s ~ ~ ~',
+        'execute facing entity @e[tag=ip.sea,sort=nearest,limit=1] eyes run tp @s ~ ~ ~ ~ ~',
+        'execute if entity @s[tag=!pt.dry] unless entity @e[tag=ip.sea,distance=..2.6] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet positioned ^ ^ ^0.3 if block ~ ~ ~ #ipbot:open if block ~ ~1 ~ #ipbot:open run tp @s ~ ~ ~',
         # dry mode: walk toward it but never into water (stay at whip range on the shore)
-        'execute if entity @s[tag=pt.dry] unless entity @e[tag=ip.sc,distance=..7] facing entity @e[tag=ip.sc,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~ ~ minecraft:air if block ~ ~-1 ~ #ipbot:ground run tp @s ~ ~ ~',
+        'execute if entity @s[tag=pt.dry] unless entity @e[tag=ip.sea,distance=..7] facing entity @e[tag=ip.sea,sort=nearest,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 if block ~ ~ ~ minecraft:air if block ~ ~-1 ~ #ipbot:ground run tp @s ~ ~ ~',
     ]) + '\n')
     write(base, 'data/ipbot/tags/block/ground.json', {'values': ['minecraft:stone', 'minecraft:grass_block', 'minecraft:dirt']})
     write(base, 'data/ipbot/tags/block/open.json', {'values': ['minecraft:air', 'minecraft:water', 'minecraft:short_grass',

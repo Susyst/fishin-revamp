@@ -1,0 +1,256 @@
+"""In-game screenshots from a real 26.3 client (software rendering under Xvfb).
+
+    python3 tools/client_shots.py <outdir>
+
+Starts the server with the datapack, starts the official client with the resource pack, joins,
+and stages scenes through the server console: every sea creature and boss up close, the Tide HUD,
+the Struggle bar, the bite alert, the item icons, armour on stands and the Almanac. PNGs go to
+shots/. Needs vendor/client (tools/fetch_vanilla.py client), vendor/server, Xvfb, xdotool and
+ImageMagick's `import`.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcserver import ROOT, Server, prepare, zip_dir  # noqa: E402
+sys.path.insert(0, ROOT)
+from sys_creatures import summon_cmd  # noqa: E402
+
+RUN = os.path.join(ROOT, 'run-shots')
+GAME = os.path.join(ROOT, 'run-client')
+SHOTS = os.path.join(ROOT, 'shots')
+CL = os.path.join(ROOT, 'vendor', 'client')
+DISPLAY = ':99'
+NAME = 'Shot'
+W, H = 1280, 720
+
+
+def client_cmd():
+    vj = json.load(open(os.path.join(CL, 'version.json')))
+    cp = []
+    for r, _, fs in os.walk(os.path.join(CL, 'libraries')):
+        cp += [os.path.join(r, f) for f in fs if f.endswith('.jar')]
+    cp.append(os.path.join(CL, 'client.jar'))
+    natives = os.path.join(GAME, 'natives')
+    os.makedirs(natives, exist_ok=True)
+    return ['java', '-Xmx2G', f'-Djava.library.path={natives}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={natives}',
+            '-cp', os.pathsep.join(cp), vj['mainClass'],
+            '--username', NAME, '--version', vj['id'], '--gameDir', GAME,
+            '--assetsDir', os.path.join(CL, 'assets'), '--assetIndex', vj['assetIndex']['id'],
+            '--uuid', str(uuid.uuid3(uuid.NAMESPACE_OID, NAME)), '--accessToken', '0', '--clientId', '0',
+            '--xuid', '0', '--userType', 'msa', '--versionType', 'release',
+            '--width', str(W), '--height', str(H), '--quickPlayMultiplayer', 'localhost:25565']
+
+
+def setup_game(out):
+    if os.path.exists(GAME):
+        shutil.rmtree(GAME)
+    os.makedirs(os.path.join(GAME, 'resourcepacks'))
+    zip_dir(os.path.join(out, 'resourcepack'), os.path.join(GAME, 'resourcepacks', 'ip.zip'))
+    with open(os.path.join(GAME, 'options.txt'), 'w') as f:
+        f.write('\n'.join([
+            'resourcePacks:["vanilla","file/ip.zip"]', 'incompatibleResourcePacks:[]',
+            'onboardAccessibility:false', 'skipMultiplayerWarning:true', 'joinedFirstServer:true',
+            'tutorialStep:none', 'renderDistance:5', 'simulationDistance:5', 'guiScale:2', 'fov:0.0',
+            'narrator:0', 'pauseOnLostFocus:false', 'maxFps:30', 'enableVsync:false', 'graphicsMode:1',
+            'particles:0', 'entityShadows:true', 'hideServerAddress:true', 'telemetryOptInExtra:false',
+            'soundCategory_master:0.0', 'chatVisibility:0',
+        ]) + '\n')
+
+
+class Shots:
+    def __init__(self, srv):
+        self.s = srv
+        self.n = 0
+        os.makedirs(SHOTS, exist_ok=True)
+
+    def cmd(self, *cs):
+        for c in cs:
+            self.s.send(c)
+
+    def snap(self, name, wait=4.0):
+        # nothing despawns for want of a (non-spectator) player while we film it
+        self.cmd('scoreboard players set @e[tag=ip.sea] ip.alone 0')
+        time.sleep(wait)
+        self.n += 1
+        path = os.path.join(SHOTS, f'{self.n:02d}_{name}.png')
+        r = subprocess.run(['import', '-display', DISPLAY, '-window', 'root', path], capture_output=True, text=True)
+        print('shot', path, r.returncode, r.stderr.strip()[:200], flush=True)
+
+    def focus(self):
+        env = dict(os.environ, DISPLAY=DISPLAY)
+        subprocess.run(['xdotool', 'mousemove', str(W // 2), str(H // 2)], env=env)
+        subprocess.run(['xdotool', 'search', '--name', 'Minecraft', 'windowfocus'], env=env, capture_output=True)
+
+    def key(self, k):
+        self.focus()
+        subprocess.run(['xdotool', 'key', k], env=dict(os.environ, DISPLAY=DISPLAY))
+        time.sleep(0.4)
+
+    def cam(self, x, y, z, yaw, pitch):
+        self.cmd(f'tp {NAME} {x} {y} {z} {yaw} {pitch}')
+
+    # ---------------------------------------------------------------- scenes
+    def stage(self):
+        self.cmd('gamerule advance_time false', 'gamerule advance_weather false', 'gamerule spawn_mobs false',
+                 'time set 6000', 'weather clear', 'difficulty peaceful', 'difficulty easy',
+                 'forceload add -32 -32 48 48',
+                 'fill -20 -61 -10 40 -61 40 minecraft:smooth_stone',
+                 'fill -20 -60 -10 40 -50 40 minecraft:air',
+                 'fill 0 -63 20 30 -61 34 minecraft:water',
+                 f'gamemode spectator {NAME}', f'effect give {NAME} minecraft:night_vision infinite 0 true')
+
+    def creatures(self):
+        from sys_creatures import C
+        cids = list(C)
+        spots = {}
+        for i, cid in enumerate(cids):
+            water = C[cid]['mob'] in ('guardian', 'pufferfish')
+            spots[cid] = (i * 3, -61, 24) if water else (i * 3, -60, 6)
+            x, y, z = spots[cid]
+            self.cmd(f'execute positioned {x}.5 {y} {z}.5 run {summon_cmd(cid)}',
+                     'execute as @e[tag=ip.new] run function ip:creature/setup',
+                     'tag @e[tag=ip.just] remove ip.just',
+                     f'execute as @e[tag=ip.c_{cid}] run data merge entity @s {{NoAI:1b,Rotation:[180f,0f]}}')
+        time.sleep(2)
+        self.key('F1')
+        self.cam(14, -57.5, -4, 0, 18)
+        self.snap('lineup_land')
+        self.cam(14, -57.5, 14, 0, 22)
+        self.snap('lineup_water')
+        for cid in cids:
+            x, y, z = spots[cid]
+            # front three-quarter, then the other side
+            self.cam(x - 1.0, y + 1.5, z - 2.6, -20, 14)
+            self.snap(f'creature_{cid}_front', wait=3)
+            self.cam(x + 2.4, y + 1.3, z + 1.8, 125, 10)
+            self.snap(f'creature_{cid}_back', wait=3)
+        self.cmd('execute as @e[tag=ip.sc] run function ip:creature/silent_kill')
+        self.key('F1')
+
+    def bosses(self):
+        self.cmd('scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
+                 'scoreboard players set #hrod ip.t 1', 'execute positioned 4 -60 10 run function ip:boss/spawn_for_tier')
+        self.cam(4, -58, 4.5, 0, 8)
+        self.snap('boss_brinebeard_intro', wait=2)
+        self.key('F1')
+        self.cam(2.5, -58.2, 6, -25, 8)
+        self.snap('boss_brinebeard_close', wait=1)
+        self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'scoreboard players set #hrod ip.t 2',
+                 'execute positioned 15 -62 27 run function ip:boss/spawn_for_tier')
+        self.cam(15, -58.5, 20, 0, 18)
+        self.snap('boss_matriarch', wait=3)
+        self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'kill @e[tag=ip.fx]')
+        self.key('F1')
+
+    def hud(self):
+        self.cmd(f'gamemode survival {NAME}', f'clear {NAME}', f'loot replace entity {NAME} weapon.mainhand loot ip:items/driftwood_rod',
+                 f'scoreboard players set {NAME} ip.tide 620')
+        self.cam(10, -60, 14, 0, 10)
+        self.snap('hud_tide', wait=3)
+        self.cmd(f'scoreboard players set {NAME} ip.tgl 25', f'scoreboard players set {NAME} ip.tgs 3',
+                 f'scoreboard players set {NAME} ip.tide 1000')
+        self.snap('hud_full_tide', wait=1.5)
+        # Struggle
+        self.cmd('scoreboard players set #out ip.t 2', 'scoreboard players set #hrod ip.t 1',
+                 f'execute as {NAME} positioned 10 -61 24 run function ip:struggle/start',
+                 f'scoreboard players set {NAME} ip.sgp 450')
+        self.snap('hud_struggle', wait=1.5)
+        self.cmd(f'execute as {NAME} run function ip:struggle/cancel')
+        # bite alert, as a bobber would show it (a sea creature colours it aqua)
+        self.cmd('summon minecraft:marker 10 -60.1 20 {Tags:["shot.bob"]}',
+                 'scoreboard players set @e[tag=shot.bob] ip.out 1', 'scoreboard players set @e[tag=shot.bob] ip.hrod 1',
+                 'execute as @e[tag=shot.bob] at @s run function ip:fish/bite',
+                 'scoreboard players set #bo ip.t 1', f'execute as {NAME} at @s run function ip:fish/bite_owner')
+        self.snap('bite_alert', wait=0.6)
+        self.cmd('kill @e[tag=shot.bob]')
+
+    def items(self):
+        from items import ITEMS
+        ids = list(ITEMS)
+        self.cmd(f'clear {NAME}', f'gamemode survival {NAME}')
+        for iid in ids[:36]:
+            self.cmd(f'loot give {NAME} loot ip:items/{iid}')
+        self.key('e')
+        self.snap('items_1', wait=2)
+        self.key('Escape')
+        self.cmd(f'clear {NAME}')
+        for iid in ids[36:72]:
+            self.cmd(f'loot give {NAME} loot ip:items/{iid}')
+        self.key('e')
+        self.snap('items_2', wait=2)
+        self.key('Escape')
+        self.cmd(f'clear {NAME}')
+
+    def armour(self):
+        self.cmd('kill @e[type=minecraft:armor_stand]')
+        for i, st in enumerate(('shoreline', 'reef')):
+            x = 8 + i * 2
+            self.cmd(f'summon minecraft:armor_stand {x} -60 6 {{Tags:["shot"],Rotation:[180f,0f],ShowArms:1b}}')
+            for part, slot in (('helmet', 'armor.head'), ('chestplate', 'armor.chest'), ('leggings', 'armor.legs'), ('boots', 'armor.feet')):
+                self.cmd(f'loot replace entity @e[type=minecraft:armor_stand,tag=shot,x={x},y=-60,z=6,distance=..0.6,limit=1] {slot} loot ip:items/{st}_{part}')
+        self.cmd(f'gamemode spectator {NAME}')
+        self.key('F1')
+        self.cam(9, -58.6, 3, 0, 15)
+        self.snap('armour_sets', wait=3)
+        self.key('F1')
+        self.cmd('kill @e[type=minecraft:armor_stand]')
+
+    def almanac(self):
+        self.cmd(f'gamemode survival {NAME}', f'dialog show {NAME} ip:almanac/main')
+        self.snap('almanac_main', wait=2)
+        self.cmd(f'dialog show {NAME} ip:almanac/tide')
+        self.snap('almanac_tide', wait=1.5)
+        self.cmd(f'execute as {NAME} run function ip:guide/bestiary')
+        self.snap('almanac_bestiary', wait=1.5)
+        self.cmd(f'execute as {NAME} run function ip:menu/stats')
+        self.snap('almanac_stats', wait=1.5)
+        self.key('Escape')
+
+
+def main(out):
+    prepare(RUN, out, props={'view-distance': '5', 'simulation-distance': '5', 'difficulty': 'easy'})
+    setup_game(out)
+    if os.path.exists(SHOTS):
+        shutil.rmtree(SHOTS)
+    xvfb = subprocess.Popen(['Xvfb', DISPLAY, '-screen', '0', f'{W}x{H}x24', '-nolisten', 'tcp'])
+    time.sleep(2)
+    srv = Server(RUN, os.path.join(ROOT, 'vendor', 'server', 'server.jar'))
+    ok = srv.start()
+    env = dict(os.environ, DISPLAY=DISPLAY, LIBGL_ALWAYS_SOFTWARE='1', MESA_GL_VERSION_OVERRIDE='4.5',
+               __GLX_VENDOR_LIBRARY_NAME='mesa')
+    log = open(os.path.join(ROOT, 'client.log'), 'w')
+    cl = subprocess.Popen(client_cmd(), env=env, stdout=log, stderr=subprocess.STDOUT, cwd=GAME)
+    try:
+        if not ok:
+            print('server did not start')
+            return 1
+        joined = srv.wait_for(rf'{NAME} joined the game|{NAME}\[.*logged in', 420)
+        if not joined:
+            print('client did not join; see client.log')
+            sh = Shots(srv)
+            sh.snap('no_join', wait=0)
+            return 1
+        sh = Shots(srv)
+        time.sleep(8)
+        sh.stage()
+        time.sleep(6)
+        for scene in (sh.creatures, sh.bosses, sh.hud, sh.items, sh.armour, sh.almanac):
+            try:
+                scene()
+            except Exception as e:  # keep the other scenes
+                print('scene failed', scene.__name__, e, flush=True)
+        return 0
+    finally:
+        cl.terminate()
+        srv.stop()
+        xvfb.terminate()
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out')))

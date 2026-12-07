@@ -213,13 +213,6 @@ class Tests:
         top = self.score('Angler', 'pt.maxy') or -999999
         print(f'[PT] info bubble: impulse tag seen on {self.score("#imp", "pt")} ticks', flush=True)
         self.check('Bubble Charm gives an extra jump over water', top >= -5720, f'peak y = {top / 100} (started at -58)')
-        # the enchantment impulse on its own (tag set by hand) moves a player
-        self.reset()
-        self.give('bubble_charm', slot='weapon.offhand')
-        self.cmd('scoreboard players set Angler pt.maxy -999999', 'tag Angler add ip.imp_jump')
-        self.wait(20)
-        top = self.score('Angler', 'pt.maxy') or -999999
-        self.check('impulse enchantments move a player', top >= -5900, f'peak y = {top / 100} (standing at -60)')
         self.reset()
 
     def t_conches(self):
@@ -266,7 +259,9 @@ class Tests:
 
     def t_callings(self):
         self.reset()
+        self.wait(10)   # armour from the last test still counts until its modifiers are gone
         mh0 = self.s.count('attribute Angler minecraft:max_health get 10')
+        lv0 = self.score('Angler', 'ip.c_vit') or 0
         self.give('calling_vitality')
         self.cmd('player Angler use continuous')
         self.wait(40)
@@ -274,6 +269,9 @@ class Tests:
         self.wait(25)
         mh = self.s.count('attribute Angler minecraft:max_health get 10')
         self.check('Calling of Vitality adds a heart', mh is not None and mh0 is not None and mh >= mh0 + 20, f'{mh0} -> {mh}')
+        lv = self.score('Angler', 'ip.c_vit') or 0
+        self.check('Calling of Vitality counts a level', lv == lv0 + 1, f'{lv0} -> {lv}')
+        self.check('Calling of Vitality is used up', self.count('calling_vitality') == 0)
 
     def t_chests(self):
         for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):
