@@ -389,7 +389,7 @@ def build(outdir):
     t.step('pos_f', [
         *check('poseidon finished his intro', 'if entity @e[tag=ip.b_poseidon,tag=!ip.intro]'),
         *check('poseidon is moved by his own tick, not mob AI', f'if entity @e[tag=ip.b_poseidon,nbt={{NoAI:1b}}]'),
-        f'data modify entity {pos} Health set value 1900f',
+        f'data modify entity {pos} Health set value 630f',
     ], wait=3)
     t.step('pos_g', [
         *check('poseidon enters Call of the Deep at 66%', 'if entity @e[tag=ip.b_poseidon,scores={ip.phase=1}]'),
@@ -409,14 +409,14 @@ def build(outdir):
     ], wait=3)
     t.step('pos_h', [
         f'execute store result score #h iptest run data get entity {pos} Health',
-        # 40 damage through the shield costs him only 10
-        *check_score('poseidon: the tide shield takes three quarters of the damage', '#h', 'iptest', '1885..1895'),
+        # 40 damage costs him a third; through the shield, a twelfth (3.3)
+        *check_score('poseidon: shield and divinity leave a twelfth of the damage', '#h', 'iptest', '625..627'),
         'kill @e[tag=ip.minion]',
     ], wait=22)
     t.step('pos_i', [
         *check('poseidon: the shield breaks when the last servant falls', 'unless entity @e[tag=ip.b_poseidon,tag=ip.guard]'),
         *check('poseidon: the next call raises the next crew', 'if entity @e[tag=ip.b_poseidon,scores={ip.wave=1}]'),
-        f'data modify entity {pos} Health set value 900f',
+        f'data modify entity {pos} Health set value 300f',
     ], wait=3)
     t.step('pos_j', [
         *check('poseidon enters Wrath at 33%', 'if entity @e[tag=ip.b_poseidon,scores={ip.phase=2}]'),

@@ -38,7 +38,7 @@ BOSSES = {
                         phases=['Song of the Deep', 'Chorus of the Abyss'], phase2=50),
     'leviathan': dict(name='The Leviathan', title='Serpent of the Endless Storm', hp=1000, color='yellow',
                       phases=['The Deep Coil', 'Eye of the Storm'], phase2=50),
-    'poseidon': dict(name='Poseidon', title='Lord of the Seven Seas', hp=3000, color='white',
+    'poseidon': dict(name='Poseidon', title='Lord of the Seven Seas', hp=1000, color='white',
                      phases=['Lord of the Sea', 'Call of the Deep', 'Wrath'], phase2=66),
 }
 
@@ -221,7 +221,7 @@ def common(dp):
     dp.fn('boss/hp_track', [
         'execute store result score #h ip.t run data get entity @s Health 10',
         'execute if entity @s[tag=ip.open] if score #h ip.t < @s ip.hp run function ip:boss/double_dmg',
-        'execute if entity @s[tag=ip.guard] if score #h ip.t < @s ip.hp run function ip:boss/poseidon/guard_dmg',
+        'execute if entity @s[tag=ip.b_poseidon] if score #h ip.t < @s ip.hp run function ip:boss/poseidon/guard_dmg',
         'scoreboard players operation @s ip.hp = #h ip.t',
         'execute if score @s ip.phase matches 0 run function ip:boss/phase_check',
     ])
