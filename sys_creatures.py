@@ -76,6 +76,12 @@ def creature(cid, name, mob, hp, tier, dmg=None, speed=None, equip=None, scale=N
     elif cid in BODY:
         extra = INVISIBLE + body_passenger(BODY[cid]) + extra
         flags = set(flags) | {'has_part'}
+    # v0.5: regular sea creatures are tougher: 60% more health, 50% more damage, 12% faster
+    hp = round(hp * 1.6)
+    if dmg is not None:
+        dmg = round(dmg * 1.5, 1)
+    if speed is not None:
+        speed = round(speed * 1.12, 3)
     C[cid] = dict(name=name, mob=mob, hp=hp, tier=tier, dmg=dmg, speed=speed, equip=equip,
                   scale=scale, kb=kb, extra=extra, flags=set(flags), rare=rare, bestiary=bestiary, lore=lore or {},
                   armor=armor)

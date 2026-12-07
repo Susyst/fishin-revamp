@@ -311,6 +311,43 @@ def warn_models(rp):
         rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/fx/{name}'))
 
 
+# ====================================================================== glow sprites (white, tinted per palette in game)
+def glow_models(rp):
+    import math as _m
+    N = 64
+
+    def tex(fn):
+        im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+        px = im.load()
+        for y in range(N):
+            for x in range(N):
+                dx, dy = (x + 0.5 - N / 2) / (N / 2), (y + 0.5 - N / 2) / (N / 2)
+                a = max(0.0, min(1.0, fn(dx, dy, _m.hypot(dx, dy))))
+                px[x, y] = (255, 255, 255, int(a * 255))
+        return im
+    soft = lambda dx, dy, r: (max(0.0, 1 - r) ** 2.2) * 0.95 + (0.05 if r < 0.12 else 0)
+    ring = lambda dx, dy, r: _m.exp(-((r - 0.8) / 0.08) ** 2) + 0.12 * max(0.0, 1 - r) ** 2
+    star = lambda dx, dy, r: (max(_m.exp(-(dy / 0.05) ** 2) * max(0.0, 1 - abs(dx)) ** 1.6,
+                                  _m.exp(-(dx / 0.05) ** 2) * max(0.0, 1 - abs(dy)) ** 1.6)
+                              + 0.8 * max(0.0, 1 - r * 2.2) ** 2)
+    faces_v = {'north': {'uv': [16, 0, 0, 16], 'texture': '#t', 'tintindex': 0},
+               'south': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0}}
+    faces_h = {'up': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0},
+               'down': {'uv': [0, 16, 16, 0], 'texture': '#t', 'tintindex': 0}}
+    for name, fn, flat in (('fx_glow_soft', soft, False), ('fx_glow_ring', ring, False), ('fx_glow_star', star, False),
+                           ('fx_glow_ring_flat', ring, True)):
+        tname = name.replace('_flat', '')
+        if not flat:
+            rp.png(f'assets/ip/textures/item/fx/{tname}.png', tex(fn))
+        t = f'ip:item/fx/{tname}'
+        el = ({'from': [0, 8, 0], 'to': [16, 8, 16], 'light_emission': 15, 'faces': faces_h} if flat else
+              {'from': [0, 0, 8], 'to': [16, 16, 8], 'light_emission': 15, 'faces': faces_v})
+        rp.json(f'assets/ip/models/item/fx/{name}.json', {'textures': {'t': t, 'particle': t}, 'elements': [el]})
+        rp.json(f'assets/ip/items/{name}.json', {'model': {
+            'type': 'minecraft:model', 'model': f'ip:item/fx/{name}',
+            'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}})
+
+
 # ====================================================================== sounds
 def sounds(rp):
     rp.json('assets/ip/sounds.json', {
@@ -409,6 +446,7 @@ def build_resourcepack():
     T = items(rp)
     box_models(rp)
     warn_models(rp)
+    glow_models(rp)
     hud_font(rp)
     boss_bars(rp)
     sounds(rp)

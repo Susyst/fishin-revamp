@@ -34,7 +34,7 @@ OBJECTIVES = {
     'ip.bossuid': 'dummy', 'ip.anim': 'dummy',
 }
 
-CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 40, 50, 60, 100, 1000, -1]
+CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 40, 50, 60, 100, 400, 1000, -1]
 
 
 def build(dp):
@@ -83,6 +83,7 @@ def build(dp):
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick',
         'execute as @e[tag=ip.fx] at @s run function ip:fx/tick',
         'execute as @e[tag=ip.vfx] at @s run function ip:vfx/tick',
+        'execute as @e[type=minecraft:item_display,tag=ip.glow] run function ip:vfx/glow_tick',
         # Squall Trident bolts, and trident damage banked on mobs
         'execute as @e[type=minecraft:item_display,tag=ip.qb] at @s run function ip:weapon/squall_tick',
         'execute as @e[type=minecraft:item_display,tag=ip.mace] at @s run function ip:weapon/mace_tick',

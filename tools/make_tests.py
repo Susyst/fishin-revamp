@@ -215,7 +215,7 @@ def build(outdir):
         t.step(f'boss{tier}_a', [
             'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
             f'scoreboard players set #hrod ip.t {tier}',
-            f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/spawn_for_tier',
+            f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/cine/bite_{tag[5:]}',
             *check(f'boss tier {tier} spawned', f'if entity @e[tag={tag}]'),
             *check(f'boss tier {tier} has a bar slot', f'if entity @e[tag={tag},scores={{ip.bslot=1..}}]'),
             *check(f'boss tier {tier} starts at 80% health after a won Struggle',

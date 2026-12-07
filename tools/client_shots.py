@@ -144,18 +144,18 @@ class Shots:
 
     def bosses(self):
         self.cmd('scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
-                 'scoreboard players set #hrod ip.t 1', 'execute positioned 4 -60 10 run function ip:boss/spawn_for_tier')
+                 'scoreboard players set #hrod ip.t 1', 'execute positioned 4 -60 10 run function ip:boss/cine/bite_brinebeard')
         self.cam(4, -58, 4.5, 0, 8)
         self.snap('boss_brinebeard_intro', wait=2)
         self.key('F1')
         self.cam(2.5, -58.2, 6, -25, 8)
         self.snap('boss_brinebeard_close', wait=1)
         self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'scoreboard players set #hrod ip.t 2',
-                 'execute positioned 15 -62 27 run function ip:boss/spawn_for_tier')
+                 'execute positioned 15 -62 27 run function ip:boss/cine/bite_matriarch')
         self.cam(15, -58.5, 20, 0, 18)
         self.snap('boss_matriarch', wait=3)
         self.cmd('execute as @e[tag=ip.boss] run function ip:creature/silent_kill', 'scoreboard players set #hrod ip.t 3',
-                 'execute positioned 15 -61 27 run function ip:boss/spawn_for_tier')
+                 'execute positioned 15 -61 27 run function ip:boss/cine/bite_siren_queen')
         self.cam(15, -58.5, 19.5, 0, 8)
         self.snap('boss_siren_queen_spawn', wait=0.4)
         self.snap('boss_siren_queen', wait=4)
@@ -167,7 +167,7 @@ class Shots:
 
     def leviathan(self):
         head = '@e[tag=ip.b_leviathan,limit=1]'
-        self.cmd('scoreboard players set #hrod ip.t 4', 'execute positioned 15 -62 27 run function ip:boss/spawn_for_tier')
+        self.cmd('scoreboard players set #hrod ip.t 4', 'execute positioned 15 -62 27 run function ip:boss/cine/bite_leviathan')
         self.cam(15, -55, 12, 0, 22)
         self.snap('boss_leviathan_rise', wait=1.2)
         self.snap('boss_leviathan_swim', wait=3.5)

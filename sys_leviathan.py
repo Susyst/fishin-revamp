@@ -413,6 +413,7 @@ def build(dp):
     # ---- phase 2
     dp.fn('boss/leviathan/phase2', [
         'scoreboard players set @s ip.phase 1',
+        'execute at @s run function ip:boss/trans_start',
         'function ip:boss/bar_name',
     ] + shout_lines([t('The Leviathan: ', 'red', bold=True), t('the storm answers!', 'yellow')]) + [
         'playsound minecraft:entity.ender_dragon.growl hostile @a[distance=..64] ~ ~ ~ 3 0.5',

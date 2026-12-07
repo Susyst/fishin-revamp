@@ -232,40 +232,41 @@ Item('driftwood_rod', 'minecraft:fishing_rod', 'Driftwood Rod', 'uncommon', 'FIS
      stats={'scc': 5}, data={'rod': '1'},
      desc=['Sea-worn wood that the Shoreline', 'answers to. Catches build your Tide.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline', 'aqua')),
-                 line(('Full Tide boss: ', 'gray'), ('Brinebeard', 'red'))],
+                 line(('Most likely Full Tide boss: ', 'gray'), ('Brinebeard', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 1}}, **HIDE_GEAR))
 Item('coral_rod', 'minecraft:fishing_rod', 'Coral Rod', 'rare', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 10, 'tg': 25, 'sz': 15}, data={'rod': '2'},
      desc=['Living coral wound around a hook.', 'The Reef wakes up when it bites.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef', 'aqua')),
-                 line(('Full Tide boss: ', 'gray'), ('The Coral Matriarch', 'red'))],
+                 line(('Most likely Full Tide boss: ', 'gray'), ('The Coral Matriarch', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 2}}, **HIDE_GEAR))
 
 Item('abyssal_rod', 'minecraft:fishing_rod', 'Abyssal Rod', 'epic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 15, 'tg': 25, 'sz': 25}, data={'rod': '3'},
      desc=['A spine from the deep, strung', 'with glowing line. What it pulls', 'up drops more.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef, Abyss', 'aqua')),
-                 line(('Full Tide boss: ', 'gray'), ('The Siren Queen', 'red'))],
+                 line(('Most likely Full Tide boss: ', 'gray'), ('The Siren Queen', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 3}}, **HIDE_GEAR))
 
 Item('stormcaller_rod', 'minecraft:fishing_rod', 'Stormcaller Rod', 'legendary', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 20, 'tg': 30, 'sz': 30}, data={'rod': '4'},
      desc=['A lightning rod with a hook.', 'During a Storm Conch it doubles', 'your Sea Creature Chance.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+                 line(('Most likely Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 4}}, **HIDE_GEAR))
 
 Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 25, 'tg': 40, 'sz': 40}, data={'rod': '5'},
      desc=['The sea god\'s own line. The', 'fastest bites there are, and', 'Full Tide gives you Strength II', 'for 10 seconds.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+                 line(('Most likely Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None,
                kind='ROD WEAPON', pierce=True):
     dmg = round(dmg * 1.5)                      # v0.4.2: weapons hit half again as hard
+    speed = round(speed + 1.2, 1)               # v0.5: every fishing weapon swings fast
     lash_lines = [re.sub(r'for (\d+)', lambda m: f'for {round(int(m.group(1)) * 1.5)}', l) for l in lash_lines]
     comps = {
         'minecraft:unbreakable': {},
@@ -322,6 +323,7 @@ rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning
 # =============================================================== endgame weapons (Leviathan drops)
 def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon', rarity='mythic', kind=None):
     dmg = round(dmg * 1.5)
+    speed = round(speed + 1.2, 1)
     comps = {
         'minecraft:unbreakable': {},
         'minecraft:attribute_modifiers': [

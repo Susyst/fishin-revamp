@@ -182,16 +182,50 @@ def boss(dp):
         'execute if score @s ip.phase matches 2 if score #t5 ip.var matches 2 run particle minecraft:electric_spark ~ ~4 ~ 1.2 1.6 1.2 0.2 10 force @a[distance=..48]',
         f'execute if entity @s[tag=ip.guard] run particle {V.dct(0xFFFFFF, 0x5FF2E0, 1.4)} ~ ~2.5 ~ 1.6 2 1.6 0 6 force @a[distance=..48]',
     ])
-    # follow the nearest player at 7 to 11 blocks, but never further than 14 from the altar
+    # v0.5: he circles the nearest player at 7 to 11 blocks, closes in fast and backs off fast,
+    # never further than 14 from the altar. ip.spin flips his circling direction every few seconds.
     dp.fn('boss/poseidon/drift', [
         'execute as @e[type=minecraft:marker,tag=ip.palt] if score @s ip.owner = #u ip.t run tag @s add ip.pcur',
-        'execute unless entity @e[type=minecraft:marker,tag=ip.pcur,distance=..14] facing entity @e[type=minecraft:marker,tag=ip.pcur,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.12 run tp @s ~ ~ ~ ~ 0',
+        'execute unless entity @e[type=minecraft:marker,tag=ip.pcur,distance=..14] facing entity @e[type=minecraft:marker,tag=ip.pcur,limit=1] feet rotated ~ 0 positioned ^ ^ ^0.3 run tp @s ~ ~ ~ ~ 0',
         'tag @e[tag=ip.pcur] remove ip.pcur',
         f'execute unless entity {TGT} run return 0',
+        'execute store result score #r ip.t run random value 0..79',
+        'execute if score #r ip.t matches 0 run scoreboard players add @s ip.spin 1',
+        'execute if score @s ip.spin matches 2.. run scoreboard players set @s ip.spin 0',
         f'execute facing entity @p[gamemode=!spectator,gamemode=!creative] feet run rotate @s ~ 0',
-        f'execute if entity @p[distance=..11,gamemode=!spectator,gamemode=!creative] unless entity @p[distance=..7,gamemode=!spectator,gamemode=!creative] run return 0',
-        'execute if entity @p[distance=..7,gamemode=!spectator,gamemode=!creative] rotated as @s positioned ^ ^ ^-0.08 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run return run tp @s ~ ~ ~',
-        'execute rotated as @s positioned ^ ^ ^0.1 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run tp @s ~ ~ ~',
+        'execute if entity @p[distance=..7,gamemode=!spectator,gamemode=!creative] rotated as @s positioned ^ ^ ^-0.25 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run return run tp @s ~ ~ ~',
+        'execute unless entity @p[distance=..11,gamemode=!spectator,gamemode=!creative] rotated as @s positioned ^ ^ ^0.32 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run return run tp @s ~ ~ ~',
+        'execute if score @s ip.spin matches 0 rotated as @s positioned ^0.28 ^ ^ if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run return run tp @s ~ ~ ~',
+        'execute if score @s ip.spin matches 1 rotated as @s positioned ^-0.28 ^ ^ if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run return run tp @s ~ ~ ~',
+        f'execute if score #t5 ip.var matches 0 run particle {V.dct(0xFFFFFF, 0x5FF2E0, 1.3)} ~ ~0.3 ~ 0.6 0.1 0.6 0 4 force @a[distance=..48]',
+    ])
+
+    # ---- Riptide Surge: a line flashes toward the nearest player, then he tears down it
+    dp.fn('boss/poseidon/surge', [
+        f'execute if score @s ip.cd3 matches 1 run function {B}/surge_aim',
+        f'execute if score @s ip.cd3 matches 13..19 run function {B}/surge_step',
+        f'execute if score @s ip.cd3 matches 20.. run function {B}/attack_end',
+    ])
+    dp.fn('boss/poseidon/surge_aim', announce_lines('Riptide Surge!', 'aqua') + [
+        'execute facing entity @p[gamemode=!spectator,gamemode=!creative] feet run rotate @s ~ 0',
+        'execute rotated as @s positioned ^ ^ ^7 run function ip:fx/line {w:2.4,l:14.0,h:7.0,l100:1400,d:12,p:0}',
+        'playsound minecraft:item.trident.riptide_3 hostile @a[distance=..48] ~ ~ ~ 2 0.7',
+        'tag @a remove ip.surged',
+    ])
+    dp.fn('boss/poseidon/surge_step', [
+        'execute rotated as @s positioned ^ ^ ^2 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run tp @s ~ ~ ~',
+        f'particle {V.dct(0xFFFFFF, 0x5FF2E0, 1.8)} ~ ~1 ~ 0.6 0.8 0.6 0 14 force @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.5 ~ 0.8 0.4 0.8 0.2 20 force @a[distance=..48]',
+        'execute if score @s ip.cd3 matches 13 run function ip:vfx/burst/divine',
+        f'execute positioned ~ ~1 ~ as @a[distance=..2.8,tag=!ip.surged,gamemode=!spectator,gamemode=!creative] run function {B}/surge_hit',
+    ])
+    dp.fn('boss/poseidon/surge_hit', [
+        'tag @s add ip.surged',
+        'scoreboard players set #base ip.t 70',
+        f'function {B}/hit_player',
+        f'function {B}/drench',
+        'effect give @s minecraft:levitation 1 2 true',
+        'playsound minecraft:entity.player.splash.high_speed hostile @a ~ ~ ~ 1.5 0.8',
     ])
 
     # ---------------------------------------------------------------- attack choice
@@ -202,8 +236,9 @@ def boss(dp):
         'execute if score @s ip.phase matches 1.. unless entity @s[tag=ip.guard] if score @s ip.wave matches ..3 if score #r ip.t matches 0..39 run return run scoreboard players set @s ip.cd2 4',
         'execute if score @s ip.phase matches 2 if score #r ip.t matches 40..59 run return run scoreboard players set @s ip.cd2 5',
         'execute if score @s ip.phase matches 2 if score #r ip.t matches 60..79 run return run scoreboard players set @s ip.cd2 6',
-        'execute if score #r ip.t matches 0..39 run return run scoreboard players set @s ip.cd2 1',
-        'execute if score #r ip.t matches 40..69 run return run scoreboard players set @s ip.cd2 2',
+        'execute if score #r ip.t matches 0..27 run return run scoreboard players set @s ip.cd2 1',
+        'execute if score #r ip.t matches 28..51 run return run scoreboard players set @s ip.cd2 2',
+        'execute if score #r ip.t matches 52..75 run return run scoreboard players set @s ip.cd2 7',
         'scoreboard players set @s ip.cd2 3',
     ])
     dp.fn('boss/poseidon/attack', [
@@ -214,15 +249,16 @@ def boss(dp):
         f'execute if score @s ip.cd2 matches 4 run return run function {B}/call',
         f'execute if score @s ip.cd2 matches 5 run return run function {B}/wrath',
         f'execute if score @s ip.cd2 matches 6 run return run function {B}/whirl',
+        f'execute if score @s ip.cd2 matches 7 run return run function {B}/surge',
         f'function {B}/attack_end',
     ])
     dp.fn('boss/poseidon/attack_end', [
         'scoreboard players set @s ip.cd2 0',
         'scoreboard players set @s ip.cd3 0',
         'tag @s remove ip.open',
-        'scoreboard players set @s ip.cd1 60',
-        'execute if score @s ip.phase matches 1 run scoreboard players set @s ip.cd1 50',
-        'execute if score @s ip.phase matches 2 run scoreboard players set @s ip.cd1 38',
+        'scoreboard players set @s ip.cd1 30',
+        'execute if score @s ip.phase matches 1 run scoreboard players set @s ip.cd1 24',
+        'execute if score @s ip.phase matches 2 run scoreboard players set @s ip.cd1 18',
     ])
     gold = V.PAL['gold']
 
@@ -417,6 +453,7 @@ def boss(dp):
     # ---------------------------------------------------------------- phases
     dp.fn('boss/poseidon/phase2', [
         'scoreboard players set @s ip.phase 1',
+        'execute at @s run function ip:boss/trans_start',
         'function ip:boss/bar_name',
     ] + shout_lines([t('Poseidon: ', 'red', bold=True), t('"Rise, all you the sea has taken!"', 'aqua', italic=True)]) + [
         'playsound minecraft:event.raid.horn hostile @a[distance=..64] ~ ~ ~ 3 0.6',
@@ -425,6 +462,7 @@ def boss(dp):
     ])
     dp.fn('boss/poseidon/phase3', [
         'scoreboard players set @s ip.phase 2',
+        'execute at @s run function ip:boss/trans_start',
         'function ip:boss/bar_name',
         'function ip:vfx/boss_phase2',
         'function ip:vfx/bolt',

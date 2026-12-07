@@ -136,7 +136,7 @@ def burst_lines(pal, size=1.0, y=0.0):
         p(dct(c['core'], c['main'], round(1.3 * size, 2)), 0.12 * size, 0.12 * size, 0.12 * size, 0, 6, at),
         p(dust(c['deep'], round(2.2 * size, 2)), 0.25 * size, 0.25 * size, 0.25 * size, 0, 3, at),
         p(spell(c['main'], 0.6), 0.15 * size, 0.15 * size, 0.15 * size, 0, 5, at),
-    ] + vel_ring('minecraft:end_rod', 6, round(0.10 * size, 3), r=0.15, y=y)
+    ] + vel_ring('minecraft:end_rod', 6, round(0.10 * size, 3), r=0.15, y=y) + glow(pal, 1, 'main', y) + glow(pal, 8, 'core', y)
 
 
 def big_lines(pal, size=1.0, y=0.0):
@@ -154,6 +154,8 @@ def big_lines(pal, size=1.0, y=0.0):
     lines += vel_ring('minecraft:firework', 10, round(0.2 * size, 3), r=0.2, y=y, up=0.35, phase=0.3)
     if pal == 'tempest':
         lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 20, at))
+    lines += glow(pal, 2, 'main', y) + glow(pal, 8, 'core', y) + glow(pal, 4, 'core', y) + glow(pal, 9, 'main', y)
+    lines += vel_ring(dct(c['core'], c['main'], 1.4), 12, round(0.22 * size, 3), r=0.25, y=y, phase=0.15)
     return lines
 
 
@@ -168,7 +170,49 @@ def pillar_lines(pal, h=4.0):
         a = 2 * math.pi * i / 12
         lines.append(f'particle minecraft:end_rod ~{_f(0.9 * math.cos(a))} ~0.2 ~{_f(0.9 * math.sin(a))} 0 1 0 {0.35 + 0.1 * (i % 3)} 0{F}')
     lines += ring(dust(c['main'], 1.8), 20, 1.6, 0.15)
+    lines += glow(pal, 6, 'main') + glow(pal, 2, 'core', 0.4) + glow(pal, 5, 'main', 0.1)
     return lines
+
+
+# ---------------------------------------------------------------- glow sprites: soft additive-looking blooms
+# preset: (model, scale, grow ticks, hold ticks, fade ticks, billboard, end rotation, translation at full size)
+GLOW = {
+    1: ('fx_glow_soft', '2.2f,2.2f,2.2f', 2, 1, 7, 'center', None, None),          # flare
+    2: ('fx_glow_soft', '4.6f,4.6f,4.6f', 2, 2, 11, 'center', None, None),         # bloom
+    3: ('fx_glow_soft', '9f,9f,9f', 3, 4, 16, 'center', None, None),               # huge bloom
+    4: ('fx_glow_star', '3.4f,3.4f,3.4f', 2, 2, 8, 'center', '0f,0f,0.38f,0.92f', None),  # spinning star glint
+    5: ('fx_glow_ring_flat', '11f,1f,11f', 9, 0, 5, 'fixed', None, None),          # ground ring wave
+    6: ('fx_glow_soft', '1.5f,10f,1.5f', 3, 6, 10, 'vertical', None, '0f,5f,0f'),  # beam of light
+    7: ('fx_glow_soft', '3.6f,3.6f,3.6f', 18, 0, 3, 'center', None, None),         # slow charge, then pops
+    8: ('fx_glow_soft', '1.2f,1.2f,1.2f', 1, 1, 5, 'center', None, None),          # hot core
+    9: ('fx_glow_ring', '5f,5f,5f', 4, 0, 6, 'center', None, None),                # halo ring facing you
+}
+
+
+def glow(pal, k, tone='main', y=0.0, at=None):
+    """Summon a glow sprite (preset k) tinted with a palette tone; animated by vfx/glow_tick."""
+    model, _, _, _, _, bb, _, _ = GLOW[k]
+    col = PAL[pal][tone]
+    pos = at or (f'~ ~{_f(y)} ~' if y else '~ ~ ~')
+    return [f'summon minecraft:item_display {pos} {{Tags:["ip.glow","ip.gnew"],billboard:"{bb}",item_display:"none",'
+            f'brightness:{{sky:15,block:15}},view_range:2f,item:{{id:"minecraft:music_disc_far",count:1,components:{{'
+            f'"minecraft:item_model":"ip:{model}","minecraft:custom_model_data":{{colors:[{col}]}}}}}},'
+            f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.01f,0.01f,0.01f]}}}}',
+            f'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.vk {k}',
+            'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.va 0',
+            'tag @e[type=minecraft:item_display,tag=ip.gnew] remove ip.gnew']
+
+
+def glow_fns(dp):
+    dp.fn('vfx/glow_tick', ['scoreboard players add @s ip.va 1'] +
+          [f'execute if score @s ip.vk matches {k} run return run function ip:vfx/glow_k{k}' for k in GLOW] + ['kill @s'])
+    for k, (model, sc, g, h, f, bb, rot, tr) in GLOW.items():
+        full = f'scale:[{sc}]' + (f',left_rotation:[{rot}]' if rot else '') + (f',translation:[{tr}]' if tr else '')
+        dp.fn(f'vfx/glow_k{k}', [
+            f'execute if score @s ip.va matches 1 run data merge entity @s {{start_interpolation:0,interpolation_duration:{g},transformation:{{{full}}}}}',
+            f'execute if score @s ip.va matches {1 + g + h} run data merge entity @s {{start_interpolation:0,interpolation_duration:{f},transformation:{{scale:[0f,0f,0f]}}}}',
+            f'execute if score @s ip.va matches {2 + g + h + f}.. run kill @s',
+        ])
 
 
 # ---------------------------------------------------------------- datapack functions
@@ -185,7 +229,7 @@ def build(dp):
             'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vk 1',
             'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.va 0',
             'tag @e[type=minecraft:marker,tag=ip.vnew] remove ip.vnew',
-        ] + vel_ring('minecraft:end_rod', 16, 0.32, r=0.4, y=0.2))
+        ] + vel_ring('minecraft:end_rod', 16, 0.32, r=0.4, y=0.2) + glow(pal, 5, 'main', 0.15) + glow(pal, 1, 'core', 0.3))
         dp.fn(f'vfx/helix/{pal}', [
             'summon minecraft:marker ~ ~0.1 ~ {Tags:["ip.vfx","ip.vnew"]}',
             f'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.vp {PAL_ID[pal]}',
@@ -221,7 +265,7 @@ def build(dp):
             'data modify storage ip:vfx c.z set from entity @s Pos[2]',
             f'function ip:vfx/charge_m/{pal} with storage ip:vfx c',
             f'particle {spell(c["main"], 1.0)} ~ ~1.3 ~ 0.6 0.6 0.6 0 10{F}',
-        ])
+        ] + glow(pal, 7, 'main', 1.3) + glow(pal, 8, 'core', 1.3))
         pts = []
         for i in range(16):
             # points spread over a sphere (golden spiral), radius 3.2, centred 1.3 up
@@ -270,6 +314,7 @@ def build(dp):
     ])
 
     # ---- animated effects: ip.vk 1 = shockwave, 2 = helix, 3 = label
+    glow_fns(dp)
     dp.fn('vfx/tick', [
         'scoreboard players add @s ip.va 1',
         'execute if score @s ip.vk matches 1 run return run function ip:vfx/shock_tick',
