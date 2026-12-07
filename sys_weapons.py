@@ -111,6 +111,9 @@ def build(dp):
     ] + [f'execute if score #lt ip.t matches {lt} positioned ~ ~1 ~ run function ip:vfx/burst/{pal}' for lt, pal in LASH_PAL.items()])
     # #d = damage x10 before bonuses; deals it from the player tagged ip.atk
     dp.fn('weapon/apply', [
+        # v0.4.2: every fishing weapon hits half again as hard
+        'scoreboard players operation #d ip.t *= #3 ip.var',
+        'scoreboard players operation #d ip.t /= #2 ip.var',
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
@@ -267,9 +270,14 @@ def endgame(dp):
         'playsound minecraft:item.trident.riptide_2 player @a ~ ~ ~ 0.8 1.5',
         # walk the look direction from the eyes in half blocks; stop before anything the body won't fit through
         'scoreboard players set #steps ip.t 16',
+        'summon minecraft:marker ~ ~ ~ {Tags:["ip.bfrom"]}',
         'execute anchored eyes positioned ^ ^ ^ run function ip:weapon/blink_ray',
+        # safety net: if any part of the body ended up in a block, go back where you started
+        'execute at @s unless function ip:weapon/blink_clear run tp @s @e[type=minecraft:marker,tag=ip.bfrom,limit=1,sort=nearest]',
+        'kill @e[type=minecraft:marker,tag=ip.bfrom]',
         'execute at @s run function ip:weapon/blink_land',
     ])
+    dp.fn('weapon/blink_clear', ['execute unless block ~-0.31 ~0.05 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.05 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.05 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.05 ~0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.9 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~0.9 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.9 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~0.9 ~0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~1.75 ~-0.31 #ip:passable run return fail', 'execute unless block ~-0.31 ~1.75 ~0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~1.75 ~-0.31 #ip:passable run return fail', 'execute unless block ~0.31 ~1.75 ~0.31 #ip:passable run return fail', 'return 1'])
     dp.fn('weapon/blink_ray', [
         f'particle {V.dct(brine["core"], brine["main"], 1.2)} ~ ~-0.6 ~ 0.15 0.3 0.15 0 3 force @a[distance=..48]',
         'particle minecraft:bubble ~ ~-0.6 ~ 0.2 0.3 0.2 0.02 2 force @a[distance=..48]',
@@ -278,6 +286,7 @@ def endgame(dp):
         'execute positioned ^ ^ ^0.5 unless block ~ ~ ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
         'execute positioned ^ ^ ^0.5 unless block ~ ~-0.8 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
         'execute positioned ^ ^ ^0.5 unless block ~ ~-1.55 ~ #ip:passable run return run tp @s ~ ~-1.6 ~',
+        'execute positioned ^ ^ ^0.5 positioned ~ ~-1.6 ~ unless function ip:weapon/blink_clear run return run tp @s ~ ~-1.6 ~',
         'execute positioned ^ ^ ^0.5 run function ip:weapon/blink_ray',
     ])
     # the wave where you land; runs as the player
@@ -303,7 +312,7 @@ def endgame(dp):
         'scoreboard players add #hits ip.t 1',
         'scoreboard players set #d ip.t 150',
         # bosses only take a quarter of the burst
-        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 37',
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 75',
         'function ip:weapon/apply',
         'execute positioned ~ ~1 ~ run function ip:vfx/burst/brine',
     ])
@@ -378,7 +387,7 @@ def endgame(dp):
     # in one hit as soon as it can be hurt again: rapid fire keeps its full damage. Runs as the mob.
     dp.fn('weapon/squall_bank', [
         'scoreboard players set #d ip.t 70',
-        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 23',
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 35',
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
@@ -391,6 +400,8 @@ def endgame(dp):
         'execute unless data entity @s {HurtTime:0s} run return 0',
         'scoreboard players operation #o ip.t = @s ip.qown',
         'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.atk',
+        'scoreboard players operation @s ip.qpend *= #3 ip.var',
+        'scoreboard players operation @s ip.qpend /= #2 ip.var',
         'execute store result storage ip:tmp dmg.amt float 0.1 run scoreboard players get @s ip.qpend',
         'scoreboard players set @s ip.qpend 0',
         'tag @s remove ip.qpend',
@@ -446,7 +457,7 @@ def endgame(dp):
     dp.fn('weapon/pbolt_bank', [
         'scoreboard players set #d ip.t 80',
         'execute if entity @s[tag=ip.pfirst] run scoreboard players set #d ip.t 140',
-        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #3 ip.var',
+        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
         'function ip:weapon/bank',
     ])
     # bank #d (x10) on the mob for owner #o; flushed by squall_flush when it can be hurt again
@@ -502,7 +513,7 @@ def endgame(dp):
     dp.fn('weapon/wave_hit', [
         'scoreboard players operation @s ip.wvid = #wv ip.t',
         'scoreboard players set #d ip.t 200',
-        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 67',
+        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 100',
         'function ip:weapon/bank',
         'function ip:gear/drench',
         'scoreboard players set @s ip.drench 160',

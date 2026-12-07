@@ -178,6 +178,8 @@ def common(dp):
         'execute unless items entity @s weapon.offhand * run return run function ip:boss/die',
         'scoreboard players add @s ip.age 1',
         'execute if entity @s[tag=ip.intro] run return run function ip:boss/intro',
+        # v0.4.2: attacks come about 60% sooner
+        'execute if score #t5 ip.var matches 0..2 if score @s ip.cd1 matches 2.. run scoreboard players remove @s ip.cd1 1',
         'function ip:boss/hp_track',
         'execute if score #t5 ip.var matches 0 run function ip:creature/ward',
         'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',

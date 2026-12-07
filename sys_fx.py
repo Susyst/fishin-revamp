@@ -170,6 +170,8 @@ def build(dp):
     # Run as a victim player: #base ip.t = damage x10 before Sea Ward; attacker tagged ip.atkm (optional).
     dp.fn('util/sea_hit', [
         'scoreboard players operation #d ip.t = #base ip.t',
+        # v0.4.2: anything hitting you in a boss fight hits twice as hard
+        'execute if entity @e[tag=ip.boss,distance=..48] run scoreboard players operation #d ip.t *= #2 ip.var',
         'scoreboard players set #w ip.t 100',
         'scoreboard players operation #w ip.t -= @s ip.sw',
         'execute if score #w ip.t matches ..20 run scoreboard players set #w ip.t 20',

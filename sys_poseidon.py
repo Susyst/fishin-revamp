@@ -433,13 +433,13 @@ def boss(dp):
         'playsound minecraft:entity.ender_dragon.growl hostile @a[distance=..64] ~ ~ ~ 3 0.7',
         'playsound minecraft:item.trident.thunder hostile @a[distance=..64] ~ ~ ~ 3 0.5',
     ])
-    # every hit: he keeps only a third of it (divine), a twelfth while the tide shield is up (from boss/hp_track)
+    # every hit: he keeps only half of it (divine), an eighth while the tide shield is up (from boss/hp_track)
     dp.fn('boss/poseidon/guard_dmg', [
         'scoreboard players operation #lost ip.t = @s ip.hp',
         'scoreboard players operation #lost ip.t -= #h ip.t',
         'scoreboard players operation #h ip.t = @s ip.hp',
-        'execute unless entity @s[tag=ip.guard] run scoreboard players operation #lost ip.t /= #3 ip.var',
-        'execute if entity @s[tag=ip.guard] run scoreboard players operation #lost ip.t /= #12 ip.var',
+        'execute unless entity @s[tag=ip.guard] run scoreboard players operation #lost ip.t /= #2 ip.var',
+        'execute if entity @s[tag=ip.guard] run scoreboard players operation #lost ip.t /= #8 ip.var',
         'execute if score #lost ip.t matches ..0 run scoreboard players set #lost ip.t 1',
         'scoreboard players operation #h ip.t -= #lost ip.t',
         'execute store result entity @s Health float 0.1 run scoreboard players get #h ip.t',

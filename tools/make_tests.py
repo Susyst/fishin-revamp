@@ -331,7 +331,7 @@ def build(outdir):
     t.step('squall_d', [
         'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
         # three 7-damage bolts inside one 10-tick hurt window still deal all 21 damage
-        *check_score('squall bolts home in and every bolt counts', '#h', 'iptest', '78..80'),
+        *check_score('squall bolts home in and every bolt counts', '#h', 'iptest', '66..70'),
         *check('squall bolts are gone after hitting', 'unless entity @e[type=minecraft:item_display,tag=ip.qb]'),
         *check('squall banked damage was all dealt', 'unless entity @e[tag=ip.qpend]'),
         'kill @e[type=minecraft:husk,tag=t_q]',

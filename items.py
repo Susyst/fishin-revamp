@@ -1,3 +1,4 @@
+import re
 """Every custom item in v0.3: base item, name, rarity, lore, stats and components."""
 from core import (t, line, BLANK, COL, RARITY_LABEL, VANILLA_RARITY, NS, roman)
 
@@ -263,6 +264,8 @@ Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHI
 
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None):
+    dmg = round(dmg * 1.5)                      # v0.4.2: weapons hit half again as hard
+    lash_lines = [re.sub(r'for (\d+)', lambda m: f'for {round(int(m.group(1)) * 1.5)}', l) for l in lash_lines]
     comps = {
         'minecraft:unbreakable': {},
         'minecraft:attribute_modifiers': [
@@ -317,6 +320,7 @@ rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning
 
 # =============================================================== endgame weapons (Leviathan drops)
 def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='rodweapon'):
+    dmg = round(dmg * 1.5)
     comps = {
         'minecraft:unbreakable': {},
         'minecraft:attribute_modifiers': [
@@ -337,15 +341,15 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
 
 endgame_weapon('undertow', 'Undertow', 13, 1.6,
                ability('Rip Current', 'RIGHT CLICK', 'Ride a current 8 blocks forward.',
-                       'Where you land, a wave bursts out:', '15 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
-                       '0.6s cooldown. Bosses only take', 'a quarter of the burst.'),
+                       'Where you land, a wave bursts out:', '22 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
+                       '0.6s cooldown. Bosses only take', 'half of the burst.'),
                {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'])
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
-               ability('Squall Volley', 'RIGHT CLICK', 'Throws a spectral trident that', 'curves into the nearest mob ahead', 'for 7 damage. Hold right click to', 'throw 5 a second. Bosses only', 'take a third.'),
+               ability('Squall Volley', 'RIGHT CLICK', 'Throws a spectral trident that', 'curves into the nearest mob ahead', 'for 10 damage. Hold right click to', 'throw 5 a second. Bosses only', 'take half.'),
                {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])
 endgame_weapon('poseidon_trident', 'Trident of Poseidon', 16, 1.4,
-               [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 14 damage, and', '8 to everything within 3 blocks.', '1 second cooldown.'),
-                ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 20, knocks', 'them back and Drenches them.', '30 second cooldown.', 'Bosses take a third of both.')],
+               [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 21 damage, and', '12 to everything within 3 blocks.', '1 second cooldown.'),
+                ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 30, knocks', 'them back and Drenches them.', '30 second cooldown.', 'Bosses take half of both.')],
                {'ew': 'poseidon'}, ['Poseidon\'s own trident, mended', 'with his Crest.'])
 
 # =============================================================== armor
