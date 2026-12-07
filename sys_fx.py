@@ -118,16 +118,22 @@ def build(dp):
     lines = [
         'scoreboard players remove @s ip.cd1 1',
         'execute if score @s ip.cd1 matches ..0 run return run kill @s',
+        'scoreboard players operation #q3 ip.t = @s ip.cd1',
+        'scoreboard players operation #q3 ip.t %= #3 ip.var',
     ]
     for kid, p in PROJECTILES.items():
         half = p['box'] / 2
         lines += [
-            f'execute if score @s ip.anim matches {kid} run particle {p["trail"]} ~ ~ ~ 0.08 0.08 0.08 0 2 force @a[distance=..48]',
+            f'execute if score @s ip.anim matches {kid} run particle {p["trail"]} ~ ~ ~ 0.08 0.08 0.08 0 1 force @a[distance=..48]',
             f'execute if score @s ip.anim matches {kid} positioned ~-{half} ~-{half} ~-{half} if entity @a[dx={p["box"] - 1},dy={p["box"] - 1},dz={p["box"] - 1},gamemode=!spectator,gamemode=!creative] run return run function ip:fx/proj_hit',
             f'execute if score @s ip.anim matches {kid} unless block ^ ^ ^{p["speed"]} #ip:passable run return run function ip:fx/proj_hit',
             f'execute if score @s ip.anim matches {kid} run tp @s ^ ^ ^{p["speed"]}',
+            f'execute if score @s ip.anim matches {kid} if score #q3 ip.t matches 0 at @s run function ip:fx/proj_trail_{kid}',
         ]
     dp.fn('fx/proj_tick', lines)
+    import sys_vfx as V
+    for kid in PROJECTILES:
+        dp.fn(f'fx/proj_trail_{kid}', V.glow(PROJ_PAL.get(kid, 'brine'), 61, 'main', orient=True))
     hit = ['scoreboard players operation #u ip.t = @s ip.owner', 'function ip:fx/find_attacker']
     for kid, p in PROJECTILES.items():
         hit.append(f'execute if score @s ip.anim matches {kid} run function {p["hit"]}')

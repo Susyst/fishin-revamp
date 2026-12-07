@@ -16,6 +16,10 @@ LASHES = {
     'stormlash': (6, 120, 22, 16, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
 }
 LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink', 6: 'tempest'}
+# each lash is drawn as one flowing ribbon of light (plus a hot core), not a string of particles
+for _w, (_lt, _d, _rng, _cd, _c, _a) in LASHES.items():
+    V.streak_preset(40 + _lt, _rng / 2, 0.6 if _lt in (2, 4) else 0.5)
+    V.streak_preset(50 + _lt, _rng / 2, 0.2, hold=2)
 SOUNDS = {1: ('minecraft:entity.fishing_bobber.throw', '0.6'), 2: ('minecraft:entity.player.splash.high_speed', '1.4'),
           3: ('minecraft:block.amethyst_block.hit', '0.8'), 4: ('minecraft:entity.glow_squid.squirt', '0.7'),
           6: ('minecraft:entity.lightning_bolt.impact', '1.7')}
@@ -63,6 +67,8 @@ def build(dp):
             f'scoreboard players set #ld ip.t {dmg}',
             f'scoreboard players set #range ip.t {rng}',
             'execute anchored eyes positioned ^ ^-0.15 ^0.6 run function ip:weapon/ray',
+        ] + V.glow(LASH_PAL[lt], 40 + lt, 'main', orient=True, prefix='execute anchored eyes positioned ^ ^-0.15 ^0.6 run ')
+          + V.glow(LASH_PAL[lt], 50 + lt, 'core', orient=True, prefix='execute anchored eyes positioned ^ ^-0.15 ^0.6 run ') + [
             # cooldown, shortened by Rod Weapon Cooldown
             f'scoreboard players set @s ip.lcd {cdt}',
             'scoreboard players set #c ip.t 100',
@@ -80,8 +86,7 @@ def build(dp):
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
         c = V.PAL[LASH_PAL[lt]]
         # a bright core that cools to the lash colour, a soft halo, and a glint every third step
-        ray.append(f'execute if score #lt ip.t matches {lt} run particle {V.dct(c["core"], c["main"], 1.15)} ~ ~ ~ 0.02 0.02 0.02 0 2 force @a[distance=..48]')
-        ray.append(f'execute if score #lt ip.t matches {lt} run particle {V.dust(c["deep"], 1.9)} ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]')
+        ray.append(f'execute if score #lt ip.t matches {lt} if score #glint ip.t matches 1 run particle {V.dct(c["core"], c["main"], 1.15)} ~ ~ ~ 0.02 0.02 0.02 0 1 force @a[distance=..48]')
         ray.append(f'execute if score #lt ip.t matches {lt} if score #range ip.t matches ..20 run particle {acc} ^ ^ ^0.25 0.02 0.02 0.02 0 1 force @a[distance=..48]')
     ray.append('scoreboard players operation #glint ip.t = #range ip.t')
     ray.append('scoreboard players operation #glint ip.t %= #3 ip.var')
@@ -400,10 +405,16 @@ def endgame(dp):
         'execute unless entity @s[tag=ip.orb] rotated as @s run tp @s ^ ^ ^1.1',
         'execute if entity @s[tag=ip.orb] rotated as @s run tp @s ^ ^ ^0.75',
         'execute if entity @s[tag=ip.orb] run particle minecraft:bubble_pop ~ ~ ~ 0.12 0.12 0.12 0.01 2 force @a[distance=..48]',
-        'execute if entity @s[tag=ip.orb] run particle minecraft:end_rod ~ ~ ~ 0.05 0.05 0.05 0.005 1 force @a[distance=..48]',
-        f'particle {V.dct(0xFFFFFF, brine["main"], 0.9)} ~ ~ ~ 0.03 0.03 0.03 0 2 force @a[distance=..48]',
+        'scoreboard players operation #q ip.t = @s ip.age',
+        'scoreboard players operation #q ip.t %= #2 ip.var',
+        'execute if score #q ip.t matches 0 if entity @s[tag=ip.orb] at @s run function ip:weapon/trail_orb',
+        'execute if score #q ip.t matches 0 unless entity @s[tag=ip.orb] if score @s ip.cd2 matches 2 at @s run function ip:weapon/trail_squall',
+        'execute if score #q ip.t matches 0 unless entity @s[tag=ip.orb] unless score @s ip.cd2 matches 2 at @s run function ip:weapon/trail_drift',
         'execute if score @s ip.age matches 2.. run particle minecraft:bubble ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]',
     ])
+    dp.fn('weapon/trail_squall', V.glow('brine', 60, 'main', orient=True))
+    dp.fn('weapon/trail_drift', V.glow('kelp', 60, 'main', orient=True))
+    dp.fn('weapon/trail_orb', V.glow('shore', 64, 'main', orient=True))
     dp.fn('weapon/squall_fizzle', [
         'particle minecraft:splash ~ ~ ~ 0.2 0.2 0.2 0.1 8 force @a[distance=..48]',
         'kill @s',
@@ -506,11 +517,15 @@ def endgame(dp):
         'scoreboard players operation #ang ip.t += @s ip.cd2',
         'execute store result entity @s Rotation[0] float 1 run scoreboard players get #ang ip.t',
         'execute at @a[tag=ip.mo,limit=1] rotated as @s positioned ^ ^ ^1.2 run tp @s ~ ~1.1 ~ ~ 0',
-        'execute if score #t5 ip.var matches 0 run particle minecraft:bubble_pop ~ ~ ~ 0.1 0.1 0.1 0.01 1 force @a[distance=..32]',
+        'execute if score @s ip.cd3 matches 1 at @s rotated ~90 0 run function ip:weapon/trail_mace1',
+        'execute if score @s ip.cd3 matches 2 at @s rotated ~90 0 run function ip:weapon/trail_mace2',
     ]
     for k, m in MACE.items():
         tick.append(f'execute if score @s ip.cd3 matches {k} if score @s ip.cd1 matches 0 at @a[tag=ip.mo,limit=1] if entity @e[type=#ip:drenchable,distance=..{m["rng"]}] run function ip:weapon/mace_launch')
     dp.fn('weapon/mace_tick', tick)
+    for k, m in MACE.items():
+        dp.fn(f'weapon/trail_mace{k}', V.glow(m['pal'], 62, 'main', orient=True))
+        dp.fn(f'weapon/trail_spring{k}', V.glow(m['pal'], 60, 'core', orient=True))
     dp.fn('weapon/mace_launch', [
         'scoreboard players set @s ip.anim 1',
         'scoreboard players set @s ip.age 0',
@@ -521,6 +536,8 @@ def endgame(dp):
         'execute if score @s ip.age matches 12.. run return run scoreboard players set @s ip.anim 2',
         'execute unless entity @e[type=#ip:drenchable,distance=..10] run return run scoreboard players set @s ip.anim 2',
         'execute facing entity @n[type=#ip:drenchable,distance=..10] eyes run tp @s ^ ^ ^1.1 ~ ~',
+        'execute if score @s ip.cd3 matches 1 at @s run function ip:weapon/trail_spring1',
+        'execute if score @s ip.cd3 matches 2 at @s run function ip:weapon/trail_spring2',
     ]
     for k, m in MACE.items():
         c = V.PAL[m['pal']]

@@ -214,11 +214,13 @@ def boss(dp):
     ])
     dp.fn('boss/poseidon/surge_step', [
         'execute rotated as @s positioned ^ ^ ^2 if block ~ ~ ~ #ip:passable if block ~ ~3 ~ #ip:passable run tp @s ~ ~ ~',
+        f'execute at @s run function {B}/surge_trail',
         f'particle {V.dct(0xFFFFFF, 0x5FF2E0, 1.8)} ~ ~1 ~ 0.6 0.8 0.6 0 14 force @a[distance=..48]',
         'particle minecraft:splash ~ ~0.5 ~ 0.8 0.4 0.8 0.2 20 force @a[distance=..48]',
         'execute if score @s ip.cd3 matches 13 run function ip:vfx/burst/divine',
         f'execute positioned ~ ~1 ~ as @a[distance=..2.8,tag=!ip.surged,gamemode=!spectator,gamemode=!creative] run function {B}/surge_hit',
     ])
+    dp.fn('boss/poseidon/surge_trail', V.glow('divine', 63, 'main', y=1.2, orient=True) + V.glow('gold', 60, 'core', y=1.2, orient=True))
     dp.fn('boss/poseidon/surge_hit', [
         'tag @s add ip.surged',
         'scoreboard players set #base ip.t 70',

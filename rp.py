@@ -334,6 +334,33 @@ def glow_models(rp):
                'south': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0}}
     faces_h = {'up': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0},
                'down': {'uv': [0, 16, 16, 0], 'texture': '#t', 'tintindex': 0}}
+    # a ribbon: two crossed planes along z, soft across, tapered at both ends
+    def streak_tex(transpose):
+        im = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+        px = im.load()
+        for j in range(32):
+            for i in range(32):
+                u, v = (i + 0.5) / 32, (j + 0.5) / 32
+                if transpose:
+                    u, v = v, u
+                taper = min(1.0, u / 0.18, (1 - u) / 0.18)
+                a = (0.75 * _m.exp(-((v - 0.5) / 0.2) ** 2) + 0.5 * _m.exp(-((v - 0.5) / 0.06) ** 2)) * taper
+                px[i, j] = (255, 255, 255, int(max(0.0, min(1.0, a)) * 255))
+        return im
+    rp.png('assets/ip/textures/item/fx/fx_streak.png', streak_tex(False))
+    rp.png('assets/ip/textures/item/fx/fx_streak_t.png', streak_tex(True))
+    rp.json('assets/ip/models/item/fx/fx_streak.json', {
+        'textures': {'t': 'ip:item/fx/fx_streak', 'v': 'ip:item/fx/fx_streak_t', 'particle': 'ip:item/fx/fx_streak'},
+        'elements': [
+            {'from': [8, 0, 0], 'to': [8, 16, 16], 'light_emission': 15, 'faces': {
+                'east': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0},
+                'west': {'uv': [16, 0, 0, 16], 'texture': '#t', 'tintindex': 0}}},
+            {'from': [0, 8, 0], 'to': [16, 8, 16], 'light_emission': 15, 'faces': {
+                'up': {'uv': [0, 0, 16, 16], 'texture': '#v', 'tintindex': 0},
+                'down': {'uv': [0, 16, 16, 0], 'texture': '#v', 'tintindex': 0}}}]})
+    rp.json('assets/ip/items/fx_streak.json', {'model': {
+        'type': 'minecraft:model', 'model': 'ip:item/fx/fx_streak',
+        'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}})
     for name, fn, flat in (('fx_glow_soft', soft, False), ('fx_glow_ring', ring, False), ('fx_glow_star', star, False),
                            ('fx_glow_ring_flat', ring, True)):
         tname = name.replace('_flat', '')
@@ -363,6 +390,8 @@ def sounds(rp):
 # ====================================================================== items
 def items(rp):
     T = items_art.build()
+    import lunar
+    T = {n: (lunar.stylize_item(im) if im.size[0] <= 32 and im.size[1] <= 32 else im) for n, im in T.items()}
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:
@@ -393,7 +422,9 @@ def items(rp):
         rp.png(f'assets/ip/textures/entity/equipment/{layer}/{setname}.png', im)
     # creature skins: worn as a full custom 'armour' skin by invisible zombies
     import mobs
+    import lunar
     for name, im in mobs.build_skins().items():
+        im = lunar.stylize_skin(im)
         rp.png(f'assets/ip/textures/entity/equipment/humanoid/mob_{name}.png', im)
         rp.json(f'assets/ip/equipment/mob_{name}.json', {'layers': {'humanoid': [{'texture': f'ip:mob_{name}'}]}})
     for setname in ARMOR_SETS:

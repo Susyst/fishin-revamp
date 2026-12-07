@@ -175,42 +175,64 @@ def pillar_lines(pal, h=4.0):
 
 
 # ---------------------------------------------------------------- glow sprites: soft additive-looking blooms
-# preset: (model, scale, grow ticks, hold ticks, fade ticks, billboard, end rotation, translation at full size)
+# preset: model, full scale, grow / hold / fade ticks, billboard, end rotation, full translation,
+# start scale / translation (default: a speck at the centre), scale it fades to (default: nothing)
+def G(model, sc, g, h, f, bb='center', rot=None, tr=None, start_sc='0.01f,0.01f,0.01f', start_tr='0f,0f,0f', end_sc='0f,0f,0f'):
+    return dict(model=model, sc=sc, g=g, h=h, f=f, bb=bb, rot=rot, tr=tr, start_sc=start_sc, start_tr=start_tr, end_sc=end_sc)
+
+
 GLOW = {
-    1: ('fx_glow_soft', '2.2f,2.2f,2.2f', 2, 1, 7, 'center', None, None),          # flare
-    2: ('fx_glow_soft', '4.6f,4.6f,4.6f', 2, 2, 11, 'center', None, None),         # bloom
-    3: ('fx_glow_soft', '9f,9f,9f', 3, 4, 16, 'center', None, None),               # huge bloom
-    4: ('fx_glow_star', '3.4f,3.4f,3.4f', 2, 2, 8, 'center', '0f,0f,0.38f,0.92f', None),  # spinning star glint
-    5: ('fx_glow_ring_flat', '11f,1f,11f', 9, 0, 5, 'fixed', None, None),          # ground ring wave
-    6: ('fx_glow_soft', '1.5f,10f,1.5f', 3, 6, 10, 'vertical', None, '0f,5f,0f'),  # beam of light
-    7: ('fx_glow_soft', '3.6f,3.6f,3.6f', 18, 0, 3, 'center', None, None),         # slow charge, then pops
-    8: ('fx_glow_soft', '1.2f,1.2f,1.2f', 1, 1, 5, 'center', None, None),          # hot core
-    9: ('fx_glow_ring', '5f,5f,5f', 4, 0, 6, 'center', None, None),                # halo ring facing you
+    1: G('fx_glow_soft', '2.2f,2.2f,2.2f', 2, 1, 7),                 # flare
+    2: G('fx_glow_soft', '4.6f,4.6f,4.6f', 2, 2, 11),                # bloom
+    3: G('fx_glow_soft', '9f,9f,9f', 3, 4, 16),                      # huge bloom
+    4: G('fx_glow_star', '3.4f,3.4f,3.4f', 2, 2, 8, rot='0f,0f,0.38f,0.92f'),   # spinning star glint
+    5: G('fx_glow_ring_flat', '11f,1f,11f', 9, 0, 5, bb='fixed'),    # ground ring wave
+    6: G('fx_glow_soft', '1.5f,10f,1.5f', 3, 6, 10, bb='vertical', tr='0f,5f,0f'),   # beam of light
+    7: G('fx_glow_soft', '3.6f,3.6f,3.6f', 18, 0, 3),                # slow charge, then pops
+    8: G('fx_glow_soft', '1.2f,1.2f,1.2f', 1, 1, 5),                 # hot core
+    9: G('fx_glow_ring', '5f,5f,5f', 4, 0, 6),                       # halo ring facing you
+    # flowing ribbons: a soft streak laid along the direction it is spawned facing, that thins away
+    60: G('fx_streak', '0.42f,0.42f,2.4f', 0, 1, 6, bb='fixed', tr='0f,0f,-1.2f', start_sc='0.42f,0.42f,2.4f', start_tr='0f,0f,-1.2f', end_sc='0f,0f,2.4f'),
+    61: G('fx_streak', '0.6f,0.6f,2.3f', 0, 1, 8, bb='fixed', tr='0f,0f,-1.15f', start_sc='0.6f,0.6f,2.3f', start_tr='0f,0f,-1.15f', end_sc='0f,0f,2.3f'),
+    62: G('fx_streak', '0.38f,0.38f,1.4f', 0, 0, 6, bb='fixed', start_sc='0.38f,0.38f,1.4f', end_sc='0f,0f,1.4f'),
+    63: G('fx_streak', '1.4f,1.4f,4f', 0, 2, 10, bb='fixed', tr='0f,0f,-2f', start_sc='1.4f,1.4f,4f', start_tr='0f,0f,-2f', end_sc='0f,0f,4f'),
+    64: G('fx_streak', '0.55f,0.55f,1.6f', 0, 1, 7, bb='fixed', tr='0f,0f,-0.8f', start_sc='0.55f,0.55f,1.6f', start_tr='0f,0f,-0.8f', end_sc='0f,0f,1.6f'),
 }
 
 
-def glow(pal, k, tone='main', y=0.0, at=None):
-    """Summon a glow sprite (preset k) tinted with a palette tone; animated by vfx/glow_tick."""
-    model, _, _, _, _, bb, _, _ = GLOW[k]
-    col = PAL[pal][tone]
+def streak_preset(k, length, width, grow=2, hold=1, fade=6):
+    """A ribbon shot out from the spawn point along its facing, `length` blocks long (lashes, beams)."""
+    L, w = length, width
+    GLOW[k] = G('fx_streak', f'{w}f,{w}f,{L}f', grow, hold, fade, bb='fixed', tr=f'0f,0f,{L / 2}f',
+                start_sc=f'{w}f,{w}f,0.1f', start_tr='0f,0f,0.05f', end_sc=f'0f,0f,{L}f')
+
+
+def glow(pal, k, tone='main', y=0.0, at=None, orient=False, prefix=''):
+    """Summon a glow sprite (preset k) tinted with a palette tone; animated by vfx/glow_tick.
+    orient: turn it to the current execution rotation (for ribbons). prefix: an execute chain for the summon."""
+    g = GLOW[k]
+    col = PAL[pal][tone] if isinstance(tone, str) else tone
     pos = at or (f'~ ~{_f(y)} ~' if y else '~ ~ ~')
-    return [f'summon minecraft:item_display {pos} {{Tags:["ip.glow","ip.gnew"],billboard:"{bb}",item_display:"none",'
-            f'brightness:{{sky:15,block:15}},view_range:2f,item:{{id:"minecraft:music_disc_far",count:1,components:{{'
-            f'"minecraft:item_model":"ip:{model}","minecraft:custom_model_data":{{colors:[{col}]}}}}}},'
-            f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.01f,0.01f,0.01f]}}}}',
-            f'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.vk {k}',
-            'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.va 0',
-            'tag @e[type=minecraft:item_display,tag=ip.gnew] remove ip.gnew']
+    out = [f'{prefix}summon minecraft:item_display {pos} {{Tags:["ip.glow","ip.gnew"],billboard:"{g["bb"]}",item_display:"none",'
+           f'brightness:{{sky:15,block:15}},view_range:2f,teleport_duration:0,item:{{id:"minecraft:music_disc_far",count:1,components:{{'
+           f'"minecraft:item_model":"ip:{g["model"]}","minecraft:custom_model_data":{{colors:[{col}]}}}}}},'
+           f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[{g["start_tr"]}],scale:[{g["start_sc"]}]}}}}']
+    if orient:
+        out.append('execute as @e[type=minecraft:item_display,tag=ip.gnew] positioned as @s run tp @s ~ ~ ~ ~ ~')
+    return out + [f'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.vk {k}',
+                  'scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.va 0',
+                  'tag @e[type=minecraft:item_display,tag=ip.gnew] remove ip.gnew']
 
 
 def glow_fns(dp):
     dp.fn('vfx/glow_tick', ['scoreboard players add @s ip.va 1'] +
           [f'execute if score @s ip.vk matches {k} run return run function ip:vfx/glow_k{k}' for k in GLOW] + ['kill @s'])
-    for k, (model, sc, g, h, f, bb, rot, tr) in GLOW.items():
-        full = f'scale:[{sc}]' + (f',left_rotation:[{rot}]' if rot else '') + (f',translation:[{tr}]' if tr else '')
+    for k, gp in GLOW.items():
+        g, h, f = gp['g'], gp['h'], gp['f']
+        full = f'scale:[{gp["sc"]}]' + (f',left_rotation:[{gp["rot"]}]' if gp['rot'] else '') + (f',translation:[{gp["tr"]}]' if gp['tr'] else '')
         dp.fn(f'vfx/glow_k{k}', [
             f'execute if score @s ip.va matches 1 run data merge entity @s {{start_interpolation:0,interpolation_duration:{g},transformation:{{{full}}}}}',
-            f'execute if score @s ip.va matches {1 + g + h} run data merge entity @s {{start_interpolation:0,interpolation_duration:{f},transformation:{{scale:[0f,0f,0f]}}}}',
+            f'execute if score @s ip.va matches {1 + g + h} run data merge entity @s {{start_interpolation:0,interpolation_duration:{f},transformation:{{scale:[{gp["end_sc"]}]}}}}',
             f'execute if score @s ip.va matches {2 + g + h + f}.. run kill @s',
         ])
 
