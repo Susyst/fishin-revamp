@@ -31,8 +31,8 @@ life(5, 'ip:boss/siren_queen/geyser_fx')
 
 # rod tier each fished boss belongs to (Poseidon is summoned, not fished)
 TIER_OF = {'brinebeard': 1, 'matriarch': 2, 'siren_queen': 3, 'leviathan': 4}
-# v0.7: a Full Tide can bring up any fished boss (the rod's own two are twice as likely). Off until all 8 exist.
-MIXED_ROLL = False
+# v0.7: higher rods can also pull up the bosses of the tier just below
+MIXED_ROLL = True
 # bosses that float or fly on their own tick, never by mob AI
 FLOATERS = {'siren_queen', 'leviathan', 'poseidon'}
 
@@ -315,30 +315,27 @@ def common(dp):
     dp.fn('setup/bossbars', load)
 
     # #hrod = rod tier, #won = 1 if the Struggle was won, players tagged ip.me = the angler. Runs at the hook.
-    # v0.7: any fished boss can bite; the two that match your rod are twice as likely as each other one
+    # v0.7: each rod tier has two bosses (equally likely). Higher rods sometimes pull up a boss from the tier
+    # just below (each own boss 3 times as likely as each lower one); a lower rod never meets a higher boss.
     by_tier = {}
     for bid, tier in TIER_OF.items():
         by_tier.setdefault(tier, []).append(bid)
-    n_all = len(TIER_OF)
-    sft = [f'execute store result score #r ip.t run random value 0..{n_all + 1}',
-           # tests and operators can force the rod's own bosses (1 = the first, 2 = the second)
-           'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
-           'execute if score #bossfix ip.var matches 2 run scoreboard players set #r ip.t 2']
+    sft = []
     for tier in sorted(by_tier):
-        sel = '..1' if tier == 1 else (str(tier) if tier < 4 else '4..')
+        sel = '..1' if tier == 1 else (str(tier) if tier < max(by_tier) else f'{tier}..')
         own = by_tier[tier]
-        order = []
-        for o in own:
-            order += [o, o]
-        if len(own) == 1:
-            order += [own[0], own[0]]
-        if MIXED_ROLL:
-            order += [x for x in TIER_OF if x not in own]
-        else:
-            order = (order * 3)[:n_all + 2]
-        for i, bid in enumerate(order):
-            sft.append(f'execute if score #hrod ip.t matches {sel} if score #r ip.t matches {i} run return run function ip:boss/cine/bite_{bid}')
-    sft.append(f'function ip:boss/cine/bite_{by_tier[1][0]}')
+        order = [o for o in own for _ in range(3)]
+        if MIXED_ROLL and tier - 1 in by_tier:
+            order += by_tier[tier - 1]
+        roll = [f'execute store result score #r ip.t run random value 0..{len(order) - 1}',
+                # tests and operators can force the rod's own bosses (1 = the first, 2 = the second)
+                'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
+                f'execute if score #bossfix ip.var matches 2 run scoreboard players set #r ip.t {3 if len(own) > 1 else 0}']
+        roll += [f'execute if score #r ip.t matches {i} run return run function ip:boss/cine/bite_{bid}' for i, bid in enumerate(order)]
+        roll.append(f'function ip:boss/cine/bite_{own[0]}')
+        dp.fn(f'boss/roll_t{tier}', roll)
+        sft.append(f'execute if score #hrod ip.t matches {sel} run return run function ip:boss/roll_t{tier}')
+    sft.append(f'function ip:boss/roll_t{min(by_tier)}')
     dp.fn('boss/spawn_for_tier', sft)
     dp.fn('boss/setup', [
         'tag @s remove ip.new',
@@ -459,6 +456,7 @@ def common(dp):
         'scoreboard players operation #o ip.t = @s ip.owner',
         'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.me',
         'execute if entity @s[tag=ip.b_brinebeard] if entity @a[tag=ip.me] run function ip:util/fling',
+        'execute if entity @s[tag=ip.b_mossback] if entity @a[tag=ip.me] run function ip:util/fling',
         # the Siren Queen floats: she moves by her own tick, never by mob AI
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run data modify entity @s NoAI set value 1b' for bid in sorted(FLOATERS)] + [
         'tag @a[tag=ip.me] remove ip.me',
@@ -1250,6 +1248,8 @@ def loot(dp):
         return p
     calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
     sys_leviathan.loot(dp, chest_pool, item, book, calling)
+    import sys_bosses2
+    sys_bosses2.loot(dp, chest_pool, item, book, calling)
     sys_poseidon.loot(dp, chest_pool, item, book, calling)
     dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['brinebeard'] + [
         chest_pool([item('brine_hook', (2, 4))]),

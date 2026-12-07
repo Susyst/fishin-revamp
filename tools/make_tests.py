@@ -218,10 +218,12 @@ def build(outdir):
                                *check(f'creature {cid}: no display bodies left behind', 'unless entity @e[type=minecraft:item_display,tag=ip.part]')], wait=1)
 
     # ---------------------------------------------------------------- 8. bosses
-    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen'), (4, 'ip.b_leviathan')):
+    V07 = {'1b': 'ip.b_mossback', '2b': 'ip.b_venomfin', '3b': 'ip.b_gloomjaw', '4b': 'ip.b_thunderhide'}
+    for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen'), (4, 'ip.b_leviathan'),
+                      *V07.items()):
         t.step(f'boss{tier}_a', [
             'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
-            f'scoreboard players set #hrod ip.t {tier}',
+            f'scoreboard players set #hrod ip.t {str(tier)[0]}',
             f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/cine/bite_{tag[5:]}',
             *check(f'boss tier {tier} spawned', f'if entity @e[tag={tag}]'),
             *check(f'boss tier {tier} has a bar slot', f'if entity @e[tag={tag},scores={{ip.bslot=1..}}]'),
@@ -253,6 +255,25 @@ def build(outdir):
                 'execute as @e[type=minecraft:item_display,tag=ip.ls] at @s if entity @e[tag=ip.b_leviathan,distance=..30] run scoreboard players add #n iptest 1',
                 *check_score('leviathan body follows the head', '#n', 'iptest', '14'),
             ], wait=1)
+        if tier in V07:
+            # v0.7 bosses: the body model rides the hitbox, then every attack runs (phase 2 versions)
+            t.step(f'boss{tier}_r', [
+                'scoreboard players set #n iptest 0',
+                f'execute as @e[tag={tag}] on passengers if entity @s[type=minecraft:item_display,tag=ip.boss_part] run scoreboard players add #n iptest 1',
+                *check_score(f'boss {tag[5:]}: its body model rides it', '#n', 'iptest', '1'),
+                f'scoreboard players set @e[tag={tag}] ip.phase 1',
+            ], wait=1)
+            for n in range(1, 5 if tag != 'ip.b_gloomjaw' else 4):
+                t.step(f'boss{tier}_atk{n}', [
+                    f'execute as @e[tag={tag}] run function ip:boss/{tag[5:]}/attack_end',
+                    f'scoreboard players set @e[tag={tag}] ip.cd2 {n}', f'scoreboard players set @e[tag={tag}] ip.cd3 0',
+                    f'scoreboard players set @e[tag={tag}] ip.cd1 999',
+                ], wait=70)
+                t.step(f'boss{tier}_atk{n}_ok', [
+                    *check(f'boss {tag[5:]}: alive after attack {n}', f'if entity @e[tag={tag}]'),
+                ], wait=1)
+            t.step(f'boss{tier}_rz', [f'execute as @e[tag={tag}] run function ip:boss/{tag[5:]}/attack_end',
+                                      f'execute as @e[tag={tag}] run data modify entity @s Invulnerable set value 0b'], wait=1)
         t.step(f'boss{tier}_b', [
             *check(f'boss tier {tier} finished its intro', f'if entity @e[tag={tag},tag=!ip.intro]'),
             *check(f'boss tier {tier} still alive after intro', f'if entity @e[tag={tag}]'),

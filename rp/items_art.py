@@ -912,6 +912,7 @@ def build():
     poseidon_layers()
     roster()
     pearls()
+    v07()
     return T
 
 
@@ -992,3 +993,110 @@ def abyss_layers():
         return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
     LAYERS[('humanoid', 'abyssal')] = glow_tips(gmap(eq('humanoid/iron'), ABYSSR), 0.55)
     LAYERS[('humanoid_leggings', 'abyssal')] = glow_tips(gmap(eq('humanoid_leggings/iron'), ABYSSR), 0.55)
+
+
+def v07():
+    """v0.7 boss drops and the equipment made from them."""
+    # ---- Mossback Shell: a curved shell plate, seams and a tuft of moss
+    pal = {'1': '#2A3418', '2': '#4A5A2A', '3': '#5E7034', '4': '#7C9244', 'm': '#5C9E33', 'M': '#9BD84A', 'a': '#FFC65A'}
+    T['mossback_shell'] = ascii_sprite([
+        '................',
+        '.....mMm........',
+        '...mmMmm222.....',
+        '..m3333212222...',
+        '..3343321334322.',
+        '.234433213443321',
+        '.2344331a344331.',
+        '.1233321233321..',
+        '.1222211222221..',
+        '.21111222111112.',
+        '..2233312333322.',
+        '..1233312333221.',
+        '...11122211111..',
+        '.....1111111....',
+        '................',
+        '................'], pal, outline='#141A0C')
+    # ---- Venom Spine: a long red-and-white spine with a glowing green tip
+    pal = {'r': '#C8264A', 'R': '#E0476A', 'w': '#F6E6EE', 'g': '#C8FF4A', 'G': '#F0FFC0', 'd': '#7A1050'}
+    T['venom_spine'] = ascii_sprite([
+        '..............Gg',
+        '.............gg.',
+        '............wd..',
+        '...........rw...',
+        '..........Rr....',
+        '.........ww.....',
+        '........rd......',
+        '.......Rr.......',
+        '......ww........',
+        '.....rd.........',
+        '....Rr..........',
+        '...ww...........',
+        '..rd............',
+        '.dr.............',
+        '.d..............',
+        '................'], pal, outline='#2A0614')
+    # ---- Gloom Lure: a glowing bulb on a short curled stalk
+    pal = {'s': '#1E4A4A', 'S': '#2E6A6A', 'y': '#FFF27A', 'Y': '#FFFFFF', 'g': '#E6FF8A', 'G': '#3FF2C0'}
+    T['gloom_lure'] = ascii_sprite([
+        '................',
+        '....sSSs........',
+        '...s....S.......',
+        '...s.....S......',
+        '....s.....S.....',
+        '..........S.....',
+        '..........s.....',
+        '.........GgG....',
+        '........GgyyG...',
+        '.......GgyYYyG..',
+        '.......GyyYYyG..',
+        '.......GgyyygG..',
+        '........GgggG...',
+        '.........GGG....',
+        '................',
+        '................'], pal, outline='#061416')
+    for x, y in ((10, 9), (11, 9)):
+        T['gloom_lure'].putpixel((x, y), C('#FFFFFF'))
+    # ---- Manta Wing: a dark violet wingtip with glowing veins
+    pal = {'1': '#1A1250', '2': '#2A1F6B', '3': '#3A2C8A', '4': '#9C8CFF', 'v': '#7FF2FF', 'V': '#FFFFFF', 'b': '#E8E4FF'}
+    T['manta_wing'] = ascii_sprite([
+        '................',
+        '..............4.',
+        '............443.',
+        '..........44v32.',
+        '........443v321.',
+        '......4433v3221.',
+        '....443vv33221..',
+        '..44vvV333221...',
+        '.4333332222b1...',
+        '..222222221bb...',
+        '...1111111bb....',
+        '.....bbbbbb.....',
+        '................',
+        '................',
+        '................',
+        '................'], pal, outline='#0C0826')
+    # ---- equipment
+    buckle = ['................'] * 8 + [
+        '......mmmm......',
+        '.....m2332m.....',
+        '.....m3443m.....',
+        '.....m2332m.....',
+        '......mMMm......',
+        '................',
+        '................',
+        '................']
+    T['mossback_belt'] = belt(('#2A3418', '#4A5A2A', '#6B7E3A'), buckle,
+                              {'m': '#5C9E33', 'M': '#9BD84A', '2': '#4A5A2A', '3': '#5E7034', '4': '#FFC65A'})
+    spines = ['................'] * 8 + [
+        '.....g.g.g......',
+        '.....r.w.r......',
+        '.....rwrwr......',
+        '......rRr.......',
+        '.......R........',
+        '................',
+        '................',
+        '................']
+    T['venom_necklace'] = necklace(('#F6E6EE', '#C8264A'), spines,
+                                   {'g': '#C8FF4A', 'r': '#C8264A', 'R': '#FF4FB8', 'w': '#F6E6EE'})
+    T['gloom_cloak'] = cloak(['#08262A', '#0E3A3E', '#16504F'], '#3FF2C0', ('#FFF27A', '#B8A83A'))
+    T['manta_bracelet'] = bracelet(('#120C38', '#2A1F6B', '#3A2C8A', '#9C8CFF'), gem=('#7FF2FF', '#FFFFFF'))

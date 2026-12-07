@@ -447,6 +447,8 @@ def box_models(rp):
     allm.update(props.siren_props())
     allm.update(props.tempest_props())
     allm.update(props.poseidon_props())
+    import props2
+    allm.update(props2.build())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean', 'tidal_cache') else 'chest'
         tex = f'ip:item/{sub}/{name}'
@@ -455,6 +457,8 @@ def box_models(rp):
         rp.json(f'assets/ip/models/item/{sub}/{name}.json', model)
         rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{sub}/{name}'))
     rp.json('assets/ip/items/boss_lantern.json', item_def('minecraft:item/lantern'))
+    # v0.7: draws nothing (helmets that keep display-bodied bosses from burning, hidden lanterns)
+    rp.json('assets/ip/items/hidden.json', {'model': {'type': 'minecraft:empty'}})
     return allm
 
 

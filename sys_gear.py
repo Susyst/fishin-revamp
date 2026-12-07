@@ -92,8 +92,26 @@ def stats(dp):
         'tag @s remove ip.dark_immune',
         'execute if entity @s[tag=ip.set_abyssal] run tag @s add ip.dark_immune',
         'execute if score @s ip.e_abyss matches 1.. run tag @s add ip.dark_immune',
+        # Gloom Cloak: sea creatures nearby glow (not bosses, whose bodies are display models)
+        'execute if score @s ip.e_glow matches 1.. run effect give @e[tag=ip.sea,tag=!ip.boss,distance=..16] minecraft:glowing 1 0 true',
     ]
     dp.fn('stats/calc', body)
+    # Venomfin Necklace: whatever sea creature hurt you is poisoned
+    dp.adv('gear/venom_back', {'criteria': {'h': {'trigger': 'minecraft:entity_hurt_player'}},
+                               'rewards': {'function': 'ip:gear/venom_back'}})
+    dp.fn('gear/venom_back', [
+        'advancement revoke @s only ip:gear/venom_back',
+        'execute unless score @s ip.e_venom matches 1.. run return 0',
+        'execute on attacker if entity @s[tag=ip.sea] run function ip:gear/venom_mob',
+    ])
+    dp.fn('gear/venom_mob', [
+        'effect give @s minecraft:poison 3 1',
+        'particle minecraft:dust{color:[1.0,0.31,0.72],scale:1.2} ~ ~1 ~ 0.4 0.5 0.4 0 12 force @a[distance=..32]',
+        'playsound minecraft:entity.puffer_fish.sting player @a ~ ~ ~ 0.8 1.4',
+    ])
+    # Manta Wing Bracelet: glide while sneaking in the air
+    dp.predicate('airborne', {'type': 'minecraft:entity_properties', 'entity': 'this',
+                              'predicate': {'flags': {'is_on_ground': False, 'is_flying': False}}})
     dp.predicate('eyes_in_water', {'type': 'minecraft:location_check', 'offsetY': 1.6,
                                    'predicate': {'fluid': {'fluids': '#minecraft:water'}}})
     re = []
@@ -194,6 +212,7 @@ def equipment(dp):
         'scoreboard players set @s ip.e_nodrain 0', 'scoreboard players set @s ip.e_nv 0',
         'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
         'scoreboard players set @s ip.e_abyss 0', 'scoreboard players set @s ip.e_tg 0',
+        'scoreboard players set @s ip.e_venom 0', 'scoreboard players set @s ip.e_glow 0', 'scoreboard players set @s ip.e_glide 0',
         'function ip:eq/pid',
         'function ip:eq/recalc_m with storage ip:tmp eq',
         'attribute @s minecraft:knockback_resistance modifier remove ip:anchor_belt',
@@ -205,7 +224,8 @@ def equipment(dp):
     ])
     dp.fn('eq/recalc_s', [f'$function ip:eq/stat/$({s})' for s in SLOTS])
     dp.fn('eq/stat/none', ['scoreboard players add @s ip.e_scc 0'])
-    FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb', 'abyss': 'e_abyss'}
+    FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb', 'abyss': 'e_abyss',
+            'venom': 'e_venom', 'glow': 'e_glow', 'glide': 'e_glide'}
     for iid in EQUIPMENT_IDS:
         it = ITEMS[iid]
         body = [f'scoreboard players add @s ip.e_{k} {v}' for k, v in it.stats.items() if v]

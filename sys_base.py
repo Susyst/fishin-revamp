@@ -15,7 +15,7 @@ OBJECTIVES = {
     'ip.scc': 'dummy', 'ip.tg': 'dummy', 'ip.trc': 'dummy', 'ip.sw': 'dummy', 'ip.ss': 'dummy',
     'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.cmag': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
-    'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
+    'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_venom': 'dummy', 'ip.e_glow': 'dummy', 'ip.e_glide': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
     'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
     # tide
     'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.streak': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
@@ -208,6 +208,7 @@ def build(dp):
         'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"dolphin_fin"}}] run function ip:gear/fin_tick',
         'execute if items entity @s weapon.offhand ' + '*[minecraft:custom_data~{ip:{id:"bubble_charm"}}] run function ip:gear/bubble_tick',
         'function ip:gear/riptide_tick',
+        'execute if score @s ip.e_glide matches 1.. if predicate ip:sneak_key if predicate ip:airborne run effect give @s minecraft:slow_falling 1 0 true',
         # every 10 ticks: stats, set bonuses, sea slayer, HUD
         'execute if score #t10 ip.var matches 0 run function ip:stats/calc',
         'execute unless score @s ip.sg matches 1.. if score #t10 ip.var matches 0 run function ip:hud/tide_maybe',

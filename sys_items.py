@@ -110,6 +110,10 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'stormlash', ['  C', ' PC', 'P S'], {'C': 'storm_core', 'P': 'ench_prismarine', 'S': 'siren_scale'}, 'stormlash')
     shaped(dp, 'leviathan_pendant', [' C ', 'CLC', ' V '], {'C': 'storm_core', 'L': 'leviathan_scale', 'V': 'siren_voice'}, 'leviathan_pendant')
     shaped(dp, 'storm_belt', ['CCC', 'LIL'], {'C': 'storm_core', 'L': 'leviathan_scale', 'I': 'minecraft:iron_ingot'}, 'storm_belt')
+    shaped(dp, 'mossback_belt', ['KSK', 'CSC'], {'K': 'tangled_kelp', 'S': 'mossback_shell', 'C': 'ench_cod'}, 'mossback_belt')
+    shaped(dp, 'venom_necklace', ['SRS', 'R R', ' V '], {'S': 'minecraft:string', 'R': 'reef_scale', 'V': 'venom_spine'}, 'venom_necklace')
+    shaped(dp, 'gloom_cloak', ['P P', 'LIL', 'PSP'], {'P': 'ench_prismarine', 'L': 'gloom_lure', 'I': 'ench_ink', 'S': 'siren_scale'}, 'gloom_cloak')
+    shaped(dp, 'manta_bracelet', ['CWC', 'CMC'], {'C': 'storm_core', 'W': 'manta_wing', 'M': 'minecraft:phantom_membrane'}, 'manta_bracelet')
     shaped(dp, 'undertow', [' F ', ' C ', ' V '], {'F': 'leviathan_fang', 'C': 'storm_core', 'V': 'siren_voice'}, 'undertow')
     shaped(dp, 'squall_trident', ['SCS', ' L ', ' L '], {'S': 'trident_shard', 'C': 'storm_core', 'L': 'leviathan_scale'}, 'squall_trident')
     # ---- Poseidon: the offering is made from Leviathan drops; his gear from his own Crest and Tidal Essence

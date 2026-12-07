@@ -105,7 +105,8 @@ def build(dp):
         'Each stage adds +2% Sea Creature Chance and makes rare creatures,',
         'trophy fish and great chests more likely.',
         '',
-        (('Full Tide:', 'gold', True), (' your next catch is your rod’s boss. It uses up the Tide.', 'gray')),
+        (('Full Tide:', 'gold', True), (' your next catch is one of your rod’s two bosses (now and then', 'gray')),
+        '  one from the tier below). It uses up the Tide.',
         (('Low tide:', 'gray', True), (' after 90 seconds without catching or killing, your', 'gray')),
         '  Tide drains 3 per second (Kelp Cloak: 1, Pearl of the Abyss: never).',
         '  Full Tide never drains.',
@@ -139,7 +140,7 @@ def build(dp):
     page(dp, 'gear1', 'Shoreline Gear (Tier 1)', [
         msg(txt('Made from Enchanted Raw Cod (9 raw cod) and Tangled Kelp',
                 '(Sea Walkers, Brine Squids, Ink Spitters).')),
-        item_body('driftwood_rod', '3 Enchanted Raw Cod + 2 String, like a fishing rod. Catches Shoreline creatures. Boss: Brinebeard.'),
+        item_body('driftwood_rod', '3 Enchanted Raw Cod + 2 String, like a fishing rod. Catches Shoreline creatures. Bosses: Brinebeard or Old Mossback.'),
         item_body('shoreline_chestplate', 'Shoreline Armor: Enchanted Raw Cod in the usual armor shapes. Full set: Water Breathing, swim 30% faster.'),
         item_body('kelp_whip', '3 Enchanted Raw Cod (diagonal) + 3 Tangled Kelp down the right side.'),
         item_body('driftwood_trident', '3 Enchanted Raw Cod across the top, 2 Tangled Kelp down the middle. Throws tridents. A plain Trident is 3 Diamonds over 3 Iron Ingots, plus 1 Iron Ingot below.'),
@@ -147,11 +148,12 @@ def build(dp):
         item_body('kelp_cloak', '7 Tangled Kelp around 1 Enchanted Raw Cod (open top middle).'),
         item_body('rope_belt', '5 String around 1 Enchanted Raw Cod (two rows).'),
         item_body('coral_bracelet', '4 live corals or coral fans around 1 Enchanted Raw Cod.'),
+        item_body('mossback_belt', 'Tangled Kelp, Mossback Shell, Tangled Kelp over Enchanted Raw Cod, Mossback Shell, Enchanted Raw Cod. Shells: Old Mossback.'),
     ])
     page(dp, 'gear2', 'Reef Gear (Tier 2)', [
         msg(txt("Made from Enchanted Raw Salmon (9 raw salmon), Brinebeard's Hooks,",
                 'Reef Scales (Reef creatures) and the Living Coral Heart (Coral Matriarch).')),
-        item_body('coral_rod', "3 Enchanted Raw Salmon + 1 Brinebeard's Hook + 1 String. Catches Reef creatures. Boss: The Coral Matriarch."),
+        item_body('coral_rod', "3 Enchanted Raw Salmon + 1 Brinebeard's Hook + 1 String. Catches Reef creatures. Bosses: The Coral Matriarch or the Venomfin."),
         item_body('reef_chestplate', 'Reef Armor: Enchanted Raw Salmon and Reef Scales, one Living Coral Heart per piece. Full set: Conduit Power.'),
         item_body('brine_cannon', "Enchanted Raw Cod on top; Brinebeard's Hook, Enchanted Raw Cod, Brinebeard's Hook across the middle; Tangled Kelp below."),
         item_body('bubble_wand', "Enchanted Prismarine Shard top-right, Brinebeard's Hook in the middle, Enchanted Raw Salmon bottom-left."),
@@ -160,11 +162,12 @@ def build(dp):
         item_body('reef_cloak', '7 Reef Scales around 1 Enchanted Raw Salmon.'),
         item_body('anchor_belt', '3 Iron Ingots over 2 Reef Scales and 1 Enchanted Raw Salmon.'),
         item_body('ink_bracelet', '2 Enchanted Ink Sacs, 2 Reef Scales, 1 Enchanted Prismarine Shard.'),
+        item_body('venom_necklace', 'String, Reef Scale, String on top; a Reef Scale each side; a Venom Spine below. Spines: The Venomfin.'),
     ])
     page(dp, 'gear3', 'Abyss Gear (Tier 3)', [
         msg(txt('Made from Enchanted Prismarine Shards, the Living Coral Heart,',
                 "and the Siren Queen's Siren Scales and Siren's Voice.")),
-        item_body('abyssal_rod', '3 Enchanted Prismarine Shards + 1 Living Coral Heart + 1 String. Catches Abyss creatures, and what it pulls up drops more. Boss: The Siren Queen.'),
+        item_body('abyssal_rod', '3 Enchanted Prismarine Shards + 1 Living Coral Heart + 1 String. Catches Abyss creatures, and what it pulls up drops more. Bosses: The Siren Queen or Gloomjaw.'),
         item_body('abyssal_chestplate', 'Abyssal Armor: Enchanted Prismarine Shards and Siren Scales (10 scales for the set). +2 hearts. Full set: Night Vision, Darkness and Blindness wear off.'),
         item_body('siren_chord', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 2 Siren Scales, like a rod."),
         item_body('abyssal_geyser', 'Not crafted: Deep Lurkers and Drowned Bellringers drop it.'),
@@ -173,16 +176,18 @@ def build(dp):
         item_body('siren_pendant', '4 String around 1 Siren Scale, 1 Enchanted Prismarine Shard below.'),
         item_body('abyssal_cloak', '4 Enchanted Prismarine Shards, 3 Siren Scales and 1 Enchanted Ink Sac.'),
         item_body('glow_gland', 'Not crafted: Abyss creatures drop it. Offhand: Night Vision.'),
+        item_body('gloom_cloak', '4 Enchanted Prismarine Shards, 2 Gloom Lures, 1 Enchanted Ink Sac, 1 Siren Scale. Lures: Gloomjaw.'),
     ])
     page(dp, 'gear4', 'Tempest Gear (Tier 4)', [
         msg(txt("The Stormcaller Rod is made from the Siren Queen's drops. The rest",
                 'needs Storm Cores (Tempest creatures) and the Leviathan\'s drops.')),
-        item_body('stormcaller_rod', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 1 Siren Scale + 1 String. Catches Tempest creatures. During a Storm Conch: +20% more Sea Creature Chance. Boss: The Leviathan."),
+        item_body('stormcaller_rod', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 1 Siren Scale + 1 String. Catches Tempest creatures. During a Storm Conch: +20% more Sea Creature Chance. Bosses: The Leviathan or Thunderhide."),
         item_body('tempest_chestplate', 'Tempest Armor: Leviathan Scales and Storm Cores (21 scales, 6 cores for the set). +3 hearts. Full set: lightning from Tempest creatures and the Leviathan cannot hurt you, and what you fish up is struck for 15% of its health.'),
         item_body('stormlash', '2 Storm Cores + 2 Enchanted Prismarine Shards + 1 Siren Scale, like a rod. Chain Lightning: 11 blocks, 12 damage, jumps to 4 more mobs.'),
         item_body('leviathan_pendant', '3 Storm Cores around 1 Leviathan Scale, 1 Siren\'s Voice below. +8% Sea Creature Chance, +50% Struggle Zone.'),
         item_body('storm_belt', '3 Storm Cores over 2 Leviathan Scales and 1 Iron Ingot. +5% Treasure, +8% Sea Ward, +50% Knockback Resistance.'),
         item_body('storm_core', 'Dropped by Thunder Squids, Storm Riders, Tempest Eels and the Maelstrom Kraken.'),
+        item_body('manta_bracelet', '4 Storm Cores around 1 Manta Wing and 1 Phantom Membrane (two rows). Wings: Thunderhide.'),
     ])
     page(dp, 'endgame', 'Endgame Weapons', [
         msg(txt('Two weapons cut from the Leviathan. Both hit everything, but their',
@@ -249,6 +254,10 @@ def build(dp):
         item_body('anchor_belt', 'Belt, mid: +4% Treasure Chance, +50% Knockback Resistance.'),
         item_body('coral_bracelet', 'Bracelet, early: +5% Sea Ward.'),
         item_body('ink_bracelet', 'Bracelet, mid: rod weapon cooldowns 15% shorter.'),
+        item_body('mossback_belt', 'Belt, early: +8% Sea Ward, +5% Tide Gain, +50% Knockback Resistance.'),
+        item_body('venom_necklace', 'Necklace, Reef: +5% Sea Creature Chance; sea creatures that hit you are poisoned.'),
+        item_body('gloom_cloak', 'Cloak, Abyss: +10% Sea Ward, +3% Sea Creature Chance; nearby sea creatures glow.'),
+        item_body('manta_bracelet', 'Bracelet, Tempest: 10% shorter cooldowns, +6% Sea Ward; sneak in the air to glide.'),
     ])
     page(dp, 'stats', 'Stats & Enchants', [msg(txt(
         (('Sea Creature Chance', 'dark_aqua'), (': chance a catch is a sea creature (max 60%).', 'gray')),

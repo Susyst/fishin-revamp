@@ -149,6 +149,16 @@ Item('leviathan_fang', 'minecraft:infested_cobblestone', 'Leviathan Fang', 'lege
 Item('trident_shard', 'minecraft:infested_stone', 'Trident Shard', 'legendary', 'BOSS DROP',
      desc=['A piece of a god\'s trident, lost', 'in the Leviathan\'s belly. Crafts', 'the Squall Trident.'], glint=True)
 
+# v0.7: drops of the second boss in each tier
+Item('mossback_shell', 'minecraft:infested_stone_bricks', 'Mossback Shell', 'rare', 'BOSS DROP',
+     desc=['A plate of Old Mossback\'s shell,', 'still green with moss. Crafts the', 'Mossback Belt.'], glint=False)
+Item('venom_spine', 'minecraft:reinforced_deepslate', 'Venom Spine', 'epic', 'BOSS DROP',
+     desc=['It still stings if you hold it', 'wrong. Crafts the Venomfin Necklace.'], glint=True)
+Item('gloom_lure', 'minecraft:infested_cracked_stone_bricks', 'Gloom Lure', 'epic', 'BOSS DROP',
+     desc=['Gloomjaw\'s lantern. It glows when', 'you are not looking at it.', 'Crafts the Gloom Cloak.'], glint=True)
+Item('manta_wing', 'minecraft:infested_deepslate', 'Manta Wing', 'legendary', 'BOSS DROP',
+     desc=['A wingtip from Thunderhide.', 'It crackles when it moves.', 'Crafts the Manta Wing Bracelet.'], glint=True)
+
 # Poseidon (endgame)
 Item('poseidon_crest', 'minecraft:infested_mossy_stone_bricks', "Poseidon's Crest", 'mythic', 'BOSS DROP',
      desc=['The seal of the sea god, struck', 'in sunken gold. Only Poseidon', 'drops it. Crafts his gear.'], glint=True)
@@ -160,12 +170,15 @@ Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', s
 
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
                   'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice',
-                  'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard', 'poseidon_crest', 'tidal_essence']
+                  'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard', 'poseidon_crest', 'tidal_essence',
+                  'mossback_shell', 'venom_spine', 'gloom_lure', 'manta_wing']
 # ingredient bases that are blocks a player could place
 PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void',
                    'storm_core': 'minecraft:barrier', 'leviathan_scale': 'minecraft:light',
                    'leviathan_fang': 'minecraft:infested_cobblestone', 'trident_shard': 'minecraft:infested_stone',
-                   'poseidon_crest': 'minecraft:infested_mossy_stone_bricks', 'tidal_essence': 'minecraft:infested_chiseled_stone_bricks'}
+                   'poseidon_crest': 'minecraft:infested_mossy_stone_bricks', 'tidal_essence': 'minecraft:infested_chiseled_stone_bricks',
+                   'mossback_shell': 'minecraft:infested_stone_bricks', 'venom_spine': 'minecraft:reinforced_deepslate',
+                   'gloom_lure': 'minecraft:infested_cracked_stone_bricks', 'manta_wing': 'minecraft:infested_deepslate'}
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -528,6 +541,15 @@ equipment('leviathan_pendant', 'Leviathan Pendant', 'legendary', 'neck', {'scc':
           ['A Leviathan scale on a', 'storm-core chain.'])
 equipment('storm_belt', 'Storm Belt', 'legendary', 'belt', {'trc': 5, 'sw': 8}, ['It hums before thunder.'],
           ['+50% Knockback Resistance.'], {'kb': 1})
+# v0.7: one piece from each new boss
+equipment('mossback_belt', 'Mossback Belt', 'rare', 'belt', {'sw': 8, 'tg': 5}, ['Old Mossback never moved for', 'anyone. Now you don\'t either.'],
+          ['+50% Knockback Resistance.'], {'kb': 1})
+equipment('venom_necklace', 'Venomfin Necklace', 'epic', 'neck', {'scc': 5}, ['A ring of spines on a cord.'],
+          ['Sea creatures that hit you are', 'poisoned for 3 seconds.'], {'venom': 1})
+equipment('gloom_cloak', 'Gloom Cloak', 'epic', 'cloak', {'sw': 10, 'scc': 3}, ['Lined with the glow of a lure.'],
+          ['Sea creatures within 16 blocks', 'glow, even through walls.'], {'glow': 1})
+equipment('manta_bracelet', 'Manta Wing Bracelet', 'legendary', 'brace', {'cdr': 10, 'sw': 6}, ['It lifts a little in the wind.'],
+          ['Hold sneak in the air to glide', 'down slowly.'], {'glide': 1})
 
 EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
 

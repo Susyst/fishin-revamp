@@ -54,7 +54,7 @@ SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef
 # creatures that share one skin (the Wave Warden comes in one strength per rod tier)
 SKIN_ALIAS = {f'wave_warden_{n}': 'wave_warden' for n in range(1, 5)}
 SKIN_HEADS.update({f'wave_warden_{n}': 'wave_warden_face' for n in range(1, 5)})
-HEAD_ONLY = {'brine_squid', 'thunder_squid', 'maelstrom_kraken'}     # the 3D head model is the whole creature
+HEAD_ONLY = {'brine_squid', 'thunder_squid', 'maelstrom_kraken', 'mossback_hatchling'}     # the 3D head model is the whole creature
 # guardian-based creatures: an invisible guardian carries a display model that turns with it
 BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body',
         'tempest_eel': 'tempest_eel_body'}
@@ -135,6 +135,9 @@ creature('boarding_pirate', 'Boarding Pirate', 'zombie', 16, 'minion', dmg=3, sp
          equip={'head': prop('pirate_bandana'), 'chest': dyed('chestplate', 0x7A1F1F), 'legs': dyed('leggings', 0x3B2A1E)},
          flags={'melee'}, bestiary=False)
 creature('coral_guard', 'Coral Guard', 'guardian', 20, 'minion', dmg=3, flags={'melee'}, bestiary=False)
+# v0.7 Old Mossback's young: small, quick and snappy
+creature('mossback_hatchling', 'Mossback Hatchling', 'zombie', 12, 'minion', dmg=3, speed=0.27,
+         equip={'head': prop('hatchling_head')}, extra='IsBaby:1b,', flags={'melee'}, bestiary=False)
 # ---- Abyss (Abyssal Rod)
 creature('deep_lurker', 'Deep Lurker', 'zombie', 45, 't3', dmg=7, speed=0.25,
          equip={'chest': dyed('chestplate', 0x1A2233), 'legs': dyed('leggings', 0x141A28), 'feet': dyed('boots', 0x0E121C)},
@@ -1097,6 +1100,7 @@ def loot_tables(dp):
                         pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.05)]
     L['boarding_pirate'] = [pool([item('sea_salt')], 0.3), pool([vitem('gold_nugget', (1, 3))], 0.5)]
     L['coral_guard'] = [pool([vitem('prismarine_shard', (1, 2))], 0.5)]
+    L['mossback_hatchling'] = [pool([vitem('turtle_scute')], 0.15), pool([item('tangled_kelp')], 0.3)]
     # ---- Abyss
     L['deep_lurker'] = [pool([vitem('glow_ink_sac', (1, 3))]), pool([item('ench_ink')], 0.2),
                         pool([vitem('prismarine_crystals', (1, 2))], 0.4),
