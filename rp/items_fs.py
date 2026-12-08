@@ -316,15 +316,30 @@ def rod(main, acc, hand, line, hook, cast=False):
 # ---------------------------------------------------------------- armour: vanilla iron silhouettes + tier trims
 SHOREA = ('#0C2A2A', '#1E5450', '#2F7E72', '#4FA894', '#86D2B8', '#D2F5E6')
 TIDEA = ('#0A1430', '#16285E', '#24468E', '#3C68BC', '#72A0E4', '#C8E0FF')
+LUM = {
+    'drift': ['#4A3A28', '#7E6A4E', '#B0A080', '#DCD0B0', '#FFF8E8'],
+    'stone': ['#2E3640', '#56626E', '#8A98A4', '#C2CED6', '#F4FAFF'],
+    'coral': ['#6A0E2A', '#B02048', '#F0507A', '#FF9AB4', '#FFE8F0'],
+    'void': ['#3A0E6A', '#6A1EB0', '#A63AE8', '#E080FF', '#FFE0FF'],
+    'storm': ['#0A2A6A', '#1650B8', '#3A8CF0', '#90C8FF', '#F0F8FF'],
+    'gold': ['#5A3204', '#A86A0C', '#E8A820', '#FFE060', '#FFFAD0'],
+    'cyan': ['#0E4A6A', '#1486A8', '#2CC8D8', '#8AF6F0', '#E8FFFF'],
+    'silver': ['#3A3A5A', '#7A7AA0', '#B8BCD8', '#E6EAFF', '#FFFFFF'],
+    'kelp': ['#0E3A1C', '#1E6A2E', '#3AA048', '#7EE07A', '#DAFFD0'],
+    'teal': ['#06403E', '#0E7A70', '#1EB8A0', '#70F0D8', '#E0FFF8'],
+    'ice': ['#0C3A5E', '#1A6EA0', '#4AAEDC', '#A8E6FA', '#F4FFFF'],
+    'sun': ['#7A2A04', '#C25A0C', '#F09A1C', '#FFD050', '#FFFCE0'],
+    'ink': ['#140A24', '#2A1848', '#46286E', '#6C4A9A', '#B49ADC'],
+}
 LUMV = ['#2A0E5A', '#5A1EA0', '#8A3AD8', '#C080FF', '#F0D8FF']
 LUMS = ['#0A2A6A', '#1650B8', '#3A8CF0', '#90C8FF', '#F0F8FF']
-ARMOUR = {   # set: (main ramp, trim (o,a,b,c,g), gem hex)
-    'shoreline': (('#2E2214', '#6E5434', '#9A7A4C', '#C4A46A', '#E6CC94', '#FFF4D8'), TEALG[:4] + ('#FFFFFF',), '#FF9EAE'),
-    'reef': (CORAL, ('#2E2A24', '#A89C88', '#D8CCB4', '#FFF6E0', '#FFFFFF'), '#3FD8C8'),
-    'abyssal': (('#08060E',) + tuple(LUMV), CYAN, '#A8FFF0'),
-    'tempest': (('#08060E',) + tuple(LUMS), GOLD, '#FFF6CC'),
-    'poseidon': (TEALG[:1] + ('#0E4A54', '#1E7A80', '#2EAE9E', '#6EE0CC', '#D8FFF6'), GOLD, '#FFFFFF'),
-    'mythbound': (SILVER, GOLD, VIOLET[3]),
+ARMOUR = {   # set: (main ramp o,1..5, trim (o,a,b,c,g), gem hex) - luminous ramps to match the weapons
+    'shoreline': (('#08060E',) + tuple(LUM['drift']), ('#08060E',) + tuple(LUM['teal'][1:4]) + ('#FFFFFF',), '#FF9EAE'),
+    'reef': (('#08060E',) + tuple(LUM['coral']), ('#08060E',) + tuple(LUM['drift'][2:5]) + ('#FFFFFF',), '#3FF0D0'),
+    'abyssal': (('#08060E',) + tuple(LUM['void']), ('#08060E',) + tuple(LUM['cyan'][1:4]) + ('#FFFFFF',), '#A8FFF0'),
+    'tempest': (('#08060E',) + tuple(LUM['storm']), ('#08060E',) + tuple(LUM['gold'][1:4]) + ('#FFFFFF',), '#FFF6CC'),
+    'poseidon': (('#08060E',) + tuple(LUM['teal']), ('#08060E',) + tuple(LUM['gold'][1:4]) + ('#FFFFFF',), '#FFFFFF'),
+    'mythbound': (('#08060E',) + tuple(LUM['silver']), ('#08060E',) + tuple(LUM['gold'][1:4]) + ('#FFFFFF',), '#C060FF'),
 }
 TRIM = {   # piece: rows of trim letters laid over the gradient-mapped vanilla piece (a b c = trim ramp, g = gem)
     'helmet': ['', '', '', '', '......cc', '.......', '.......g', '....bbbbbbb', '....a', '....a', '....a'],
@@ -443,21 +458,6 @@ BLADE = ['', '..............5', '............454', '...........4c3', '..........
 # near-black outlines.  Shapes are built from diagonal bands: s = x + y (across the item), d = x - y (along it).
 OL = '#08060E'
 DK = {'h': ['#0C0C16', '#1C1C2C', '#2E2E44'], 'a': ['#14142A', '#262840', '#3C3E5C', '#5A5E80', '#8088A8']}
-LUM = {
-    'drift': ['#4A3A28', '#7E6A4E', '#B0A080', '#DCD0B0', '#FFF8E8'],
-    'stone': ['#2E3640', '#56626E', '#8A98A4', '#C2CED6', '#F4FAFF'],
-    'coral': ['#6A0E2A', '#B02048', '#F0507A', '#FF9AB4', '#FFE8F0'],
-    'void': ['#3A0E6A', '#6A1EB0', '#A63AE8', '#E080FF', '#FFE0FF'],
-    'storm': ['#0A2A6A', '#1650B8', '#3A8CF0', '#90C8FF', '#F0F8FF'],
-    'gold': ['#5A3204', '#A86A0C', '#E8A820', '#FFE060', '#FFFAD0'],
-    'cyan': ['#0E4A6A', '#1486A8', '#2CC8D8', '#8AF6F0', '#E8FFFF'],
-    'silver': ['#3A3A5A', '#7A7AA0', '#B8BCD8', '#E6EAFF', '#FFFFFF'],
-    'kelp': ['#0E3A1C', '#1E6A2E', '#3AA048', '#7EE07A', '#DAFFD0'],
-    'teal': ['#06403E', '#0E7A70', '#1EB8A0', '#70F0D8', '#E0FFF8'],
-    'ice': ['#0C3A5E', '#1A6EA0', '#4AAEDC', '#A8E6FA', '#F4FFFF'],
-    'sun': ['#7A2A04', '#C25A0C', '#F09A1C', '#FFD050', '#FFFCE0'],
-    'ink': ['#140A24', '#2A1848', '#46286E', '#6C4A9A', '#B49ADC'],
-}
 
 
 def _g():
@@ -645,6 +645,45 @@ def build_v2():
         out[n] = im
     return out
 
+# ---------------------------------------------------------------- v0.8.4 equipment in the luminous look
+NECK2 = ['', '', '', '', '', '', '.......AA', '.......MM', '......MMMM', '.....MMWGMM', '.....MMGGMM', '......MMMM', '.......MM']
+EQ2 = {   # set: (lum main, lum accent, gem, cloth ramp dark->light)
+    'tidepool': ('teal', 'drift', '#FF9EAE', ['#06201E', '#0C3A36', '#145450', '#1E6E68', '#2A8A80']),
+    'reefguard': ('coral', 'gold', '#3FF0D0', ['#200612', '#3A0C20', '#561430', '#701E40', '#8A2A50']),
+    'gloomtide': ('void', 'cyan', '#5EF2E0', ['#0C0618', '#180E2C', '#241640', '#302054', '#3E2A6A']),
+    'stormwrack': ('storm', 'gold', '#FFE060', ['#060C20', '#0C1838', '#142450', '#1C3268', '#264080']),
+    'sovereign': ('gold', 'teal', '#FFFFFF', ['#06201E', '#0C3A36', '#145450', '#1E6E68', '#2A8A80']),
+}
+
+
+def _conv(rows, table):
+    g = _g()
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if x < 16 and ch in table:
+                g[y][x] = table[ch]
+    return g
+
+
+def equip2(kind, main, acc, gem, cloth):
+    r = L(main, gem, acc, hand=cloth, W='#FFFFFF')
+    if kind == 'neck':
+        im = lum_render(_conv(NECK2, {'A': 'A', 'M': 'M', 'G': 'G', 'W': 'W'}), r)
+        px = im.load()
+        chain = [(3, 1), (3, 2), (4, 3), (4, 4), (5, 5), (6, 6), (12, 1), (12, 2), (11, 3), (11, 4), (10, 5), (9, 6)]
+        for k, (x, y) in enumerate(chain):
+            px[x, y] = H(LUM[acc][3 if k % 2 else 1])
+        return im
+    if kind == 'brace':
+        g = _conv(BRACE, {**{d: 'M' for d in '12345'}, 'a': 'A', 'b': 'A', 'c': 'A', 'g': 'G'})
+    elif kind == 'belt':
+        g = _conv(BELT, {**{d: 'M' for d in '12345'}, 'h': 'J', 'i': 'J', 'j': 'J', 'a': 'A', 'b': 'A', 'c': 'A'})
+        _put(g, [(3, 7), (12, 7)], 'G')
+    else:
+        g = _conv(CLOAK, {**{d: 'M' for d in '12345'}, 'h': 'J', 'i': 'J', 'j': 'J', 'g': 'G'})
+    return lum_render(g, r)
+
+
 def build():
     for group in (TRIDENTS, PIKES, SWORDS):
         for n, (rows, p) in group.items():
@@ -661,7 +700,7 @@ def build():
     T['tidewalker_boots'] = armour_piece('boots', TIDEA, GOLD, '#FFFFFF')
     for s, cols in EQUIP.items():
         for k in ('neck', 'cloak', 'belt', 'brace'):
-            T[f'{s}_{k}'] = equip_piece(k, *cols)
+            T[f'{s}_{k}'] = equip2(k, *EQ2[s])
     for n, (main, trim) in CHESTS.items():
         T[n] = sprite(CHEST, pal(main, trim[:4] + (CHEST_GEM.get(n, trim[4]),), WOOD))
     from art import gmap, vanilla, C
