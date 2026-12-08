@@ -234,10 +234,11 @@ class Tests:
         self.wait(3)
         bx0 = self.s.count('data get entity Angler Pos[0] 10')
         self.cmd('player Angler use once')
-        self.wait(6)
+        self.wait(4)
+        res = self.q('if data entity Angler active_effects[{id:"minecraft:resistance"}]')
         bx = self.s.count('data get entity Angler Pos[0] 10')
         self.check('lord of the sea: blinks forward', bx is not None and bx0 is not None and bx - bx0 >= 50, f'x10 {bx0} -> {bx}')
-        self.check('lord of the sea: gives Resistance I', self.q('if entity Angler[nbt={active_effects:[{id:"minecraft:resistance"}]}]'))
+        self.check('lord of the sea: gives Resistance I', res)
         hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
         self.check('lord of the sea: hurts a sea creature where you land', hp is not None and hp < 3000, f'health x10 3000 -> {hp}')
         # ---- Squall Trident: hold right click
