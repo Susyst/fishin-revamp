@@ -1,4 +1,5 @@
 """Rod weapons: right click fires a particle lash that hits every mob along its line."""
+import math
 import sys_vfx as V
 from core import js, t, sel
 from sys_base import OBJECTIVES
@@ -36,6 +37,7 @@ def build(dp):
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"reef"}}] run return run function ip:weapon/reef',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"gloom"}}] run return run function ip:weapon/gloom',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"poseidon"}}] run return run function ip:weapon/poseidon',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run return run function ip:weapon/blink',
         'execute unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return 0',
         'execute if score @s ip.lcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.5 0.5',
         'tag @s add ip.atk',
@@ -275,12 +277,11 @@ def build(dp):
 def endgame(dp):
     """Undertow (blink sword) and the Squall Trident (homing rapid fire). Both are capped on bosses."""
     brine = V.PAL['brine']
-    # ---------------------------------------------------------------- Undertow: Rip Current
+    # ---------------------------------------------------------------- Lord of the Sea: Will of the Sea (v0.8.1)
     dp.fn('weapon/blink', [
-        'execute if score @s ip.bcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.4 0.6',
-        'scoreboard players set @s ip.bcd 12',
-        'particle minecraft:bubble_pop ~ ~1 ~ 0.3 0.6 0.3 0.05 20 force @a[distance=..48]',
-        'execute positioned ~ ~1 ~ run function ip:vfx/burst/brine',
+        'execute if score @s ip.bcd matches 1.. run return 0',
+        'scoreboard players set @s ip.bcd 10',
+        'particle minecraft:splash ~ ~1 ~ 0.4 0.6 0.4 0.1 24 force @a[distance=..48]',
         'playsound minecraft:item.trident.riptide_2 player @a ~ ~ ~ 0.8 1.5',
         # walk the look direction from the eyes in half blocks; stop before anything the body won't fit through
         'scoreboard players set #steps ip.t 16',
@@ -299,9 +300,18 @@ def endgame(dp):
         'execute positioned ^ ^ ^0.5 positioned ~ ~-1.6 ~ unless function ip:weapon/blink_clear run return fail',
         'return 1',
     ])
+    wave = []
+    for k in range(4):
+        side = round(0.55 * math.sin(k * math.pi / 2), 2)
+        hgt = round(-0.9 + 0.25 * math.cos(k * math.pi / 2), 2)
+        wave.append(f'execute if score #wv ip.t matches {k} run particle minecraft:glow ^{side} ^{hgt} ^ 0.02 0.02 0.02 0 2 force @a[distance=..48]')
+        wave.append(f'execute if score #wv ip.t matches {k} run particle {V.dct(brine["core"], brine["main"], 1.0)} ^{-side} ^{hgt} ^ 0.02 0.02 0.02 0 1 force @a[distance=..48]')
     dp.fn('weapon/blink_ray', [
-        f'particle {V.dct(brine["core"], brine["main"], 1.2)} ~ ~-0.6 ~ 0.15 0.3 0.15 0 3 force @a[distance=..48]',
-        'particle minecraft:bubble ~ ~-0.6 ~ 0.2 0.3 0.2 0.02 2 force @a[distance=..48]',
+        'scoreboard players operation #wv ip.t = #steps ip.t',
+        'scoreboard players operation #wv ip.t %= #4 ip.var',
+    ] + wave + [
+        'particle minecraft:splash ~ ~-1.4 ~ 0.25 0.05 0.25 0 3 force @a[distance=..48]',
+        'particle minecraft:bubble ~ ~-1.2 ~ 0.2 0.2 0.2 0.02 1 force @a[distance=..48]',
         'scoreboard players remove #steps ip.t 1',
         'execute if score #steps ip.t matches ..0 run return run tp @s ~ ~-1.6 ~',
         # stop HERE (not at the blocked step) when the next half block won't fit the body
@@ -320,8 +330,8 @@ def endgame(dp):
         'tag @e[tag=ip.lashed] remove ip.lashed',
         'tag @s remove ip.atk',
         'execute unless score @s ip.hcd matches 1.. run function ip:weapon/blink_heal',
-        'function ip:vfx/shock/brine',
-        'execute positioned ~ ~0.8 ~ run function ip:vfx/big/brine',
+        'effect give @s minecraft:resistance 2 0 true',
+        'particle minecraft:glow ~ ~0.4 ~ 1.4 0.2 1.4 0 24 force @a[distance=..48]',
         'particle minecraft:splash ~ ~0.5 ~ 2.2 0.3 2.2 0.3 60 force @a[distance=..48]',
         'playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1 0.8',
         'playsound minecraft:entity.generic.splash player @a ~ ~ ~ 0.8 1.2',
@@ -329,17 +339,15 @@ def endgame(dp):
     dp.fn('weapon/blink_hit', [
         'tag @s add ip.lashed',
         'scoreboard players add #hits ip.t 1',
-        'scoreboard players set #d ip.t 150',
-        # bosses only take a quarter of the burst
-        'execute if entity @s[tag=ip.boss] run scoreboard players set #d ip.t 75',
+        # 10 damage to everything where you land (sea creatures 2.5x, land mobs 40%, as for every fishing weapon)
+        'scoreboard players set #d ip.t 67',     # weapon/apply adds half again: 10
         'function ip:weapon/apply',
-        'execute positioned ~ ~1 ~ run function ip:vfx/burst/brine',
+        'particle minecraft:splash ~ ~1 ~ 0.4 0.5 0.4 0.1 12 force @a[distance=..48]',
     ])
     dp.fn('weapon/blink_heal', [
-        'scoreboard players set @s ip.hcd 40',
+        # Instant Health I heals 2 hearts, so once a second: 1 heart per blink at the 0.5s cooldown
+        'scoreboard players set @s ip.hcd 20',
         'effect give @s minecraft:instant_health 1 0 true',
-        'effect give @s minecraft:absorption 5 0 true',
-        'function ip:vfx/helix/heal',
     ])
 
     # ---------------------------------------------------------------- Squall Trident: Squall Volley

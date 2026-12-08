@@ -125,7 +125,7 @@ def stats(dp):
 
     # set bonuses
     sets = []
-    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None), ('tempest', None), ('poseidon', None)]:
+    for setid, effect in [('shoreline', None), ('reef', None), ('abyssal', None), ('tempest', None), ('poseidon', None)] + ([('mythbound', None)] if MYTHIC_SEA else []):
         cond = ' '.join(f'if items entity @s {ARMOR_SLOT[p]} {sel(setid + "_" + p)}' for p in ARMOR_SLOT)
         sets += [f'scoreboard players set #full ip.t 0',
                  f'execute {cond} run scoreboard players set #full ip.t 1']
@@ -171,6 +171,13 @@ def stats(dp):
         'effect give @s minecraft:dolphins_grace 3 0 true',
     ])
     dp.fn('stats/set_poseidon_off', ['tag @s remove ip.set_poseidon'])
+    if MYTHIC_SEA:
+        # Three Seas: 15% less from sea creatures and bosses (util/sea_hit), regeneration in water
+        dp.fn('stats/set_mythbound_on', [
+            'tag @s add ip.set_mythbound',
+            'execute if predicate ip:in_water unless predicate ip:has_regen run effect give @s minecraft:regeneration 5 0 true',
+        ])
+        dp.fn('stats/set_mythbound_off', ['tag @s remove ip.set_mythbound'])
     dp.predicate('has_regen', {'type': 'minecraft:entity_properties', 'entity': 'this',
                                'predicate': {'minecraft:effects': {'minecraft:regeneration': {}}}})
     dp.predicate('in_rain', {'type': 'minecraft:all_of', 'terms': [
@@ -317,7 +324,7 @@ def equipment(dp):
     m = ['function ip:stats/calc']
     for k, _, _ in st_names:
         m.append(f'execute store result storage ip:tmp st.{k} int 1 run scoreboard players get @s ip.{k}')
-    for k in ['tide', 'c_vit', 'c_hunt', 'c_shell', 'c_cur', 'c_fort', 'hotd']:
+    for k in ['tide', 'c_vit', 'c_hunt', 'c_shell', 'c_cur', 'c_fort', 'hotd', 'msun', 'mcoil']:
         m.append(f'execute store result storage ip:tmp st.{k} int 1 run scoreboard players get @s ip.{k}')
     m.append('function ip:menu/stats_m with storage ip:tmp st')
     dp.fn('menu/stats', m)
@@ -326,9 +333,8 @@ def equipment(dp):
         sign = '-' if k == 'cdr' else '+'
         parts.append(f'{{"text":"{name}: ","color":"gray"}},{{"text":"{sign}$({k})%\\n","color":"{col}"}}')
     stats_text = '[' + ','.join(parts) + ',{"text":"\\nTide: ","color":"gray"},{"text":"$(tide)/1000\\n","color":"aqua"}]'
-    calls_text = ('[{"text":"Callings of the Sea\\n","color":"light_purple","bold":true},'
-                  '{"text":"Vitality $(c_vit)/5   Hunt $(c_hunt)/5   Shell $(c_shell)/5\\nCurrent $(c_cur)/5   Fortune $(c_fort)/5\\n","color":"gray","bold":false},'
-                  '{"text":"Hearts of the Deep $(hotd)/5","color":"gray","bold":false}]')
+    calls_text = ('[{"text":"Mythic Gifts\\n","color":"light_purple","bold":true},'
+                  '{"text":"Hearts of the Deep $(hotd)/5\\nSwallowed Suns $(msun)/5\\nRunes of the Coil $(mcoil)/5","color":"gray","bold":false}]')
     dp.fn('menu/stats_m', [
         '$dialog show @s {type:"minecraft:multi_action",title:{text:"My Fishing Stats",color:"dark_aqua",bold:true},'
         'body:[{type:"minecraft:plain_message",width:260,contents:' + stats_text + '},'
@@ -379,11 +385,44 @@ def callings(dp):
         'loot give @s loot ip:items/heart_of_deep',
         f'tellraw @s {js([t("❤ ", "red"), t("You already have 5 Hearts of the Deep. It was given back.", "gray")])}',
     ])
+    # v0.8.1: Swallowed Sun (Timingila) and Rune of the Coil (Hringorm), 5 each
+    for iid, sc, name, msg in (('swallowed_sun', 'msun', 'Swallowed Suns', '+4% Attack Speed, +10% Mining Speed. '),
+                               ('coil_rune', 'mcoil', 'Runes of the Coil', '+2 Armor. ')):
+        dp.adv(f'calling/{sc}', {
+            'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
+                'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': iid}}}}}}},
+            'rewards': {'function': f'ip:calling/{sc}'}})
+        dp.fn(f'calling/{sc}', [
+            f'advancement revoke @s only ip:calling/{sc}',
+            f'execute if score @s ip.{sc} matches 5.. run return run function ip:calling/{sc}_full',
+            f'scoreboard players add @s ip.{sc} 1',
+            'function ip:gear/callings_apply',
+            'playsound minecraft:entity.player.levelup player @s ~ ~ ~ 1 0.7',
+            f'tellraw @s [{js(t("✦ ", "gold"))},{js(t(msg, "gold"))},{{"score":{{"name":"@s","objective":"ip.{sc}"}},"color":"gold"}},{js(t(f"/5 {name}.", "gray"))}]',
+        ])
+        dp.fn(f'calling/{sc}_full', [
+            f'loot give @s loot ip:items/{iid}',
+            f'tellraw @s {js([t("✦ ", "gold"), t(f"You already have 5 {name}. It was given back.", "gray")])}',
+        ])
     # apply attribute modifiers when the levels change (or after death)
     dp.fn('gear/callings_apply', [
         'scoreboard players operation #v ip.t = @s ip.hotd',
         'execute unless score #v ip.t = @s ip.vitap run function ip:gear/vit_apply',
+        'execute unless score @s ip.msun = @s ip.sunap run function ip:gear/sun_apply',
+        'execute unless score @s ip.mcoil = @s ip.coilap run function ip:gear/coil_apply',
     ])
+    dp.fn('gear/sun_apply', [
+        'scoreboard players add @s ip.msun 0',
+        'scoreboard players operation @s ip.sunap = @s ip.msun',
+        'attribute @s minecraft:attack_speed modifier remove ip:swallowed_sun',
+        'attribute @s minecraft:block_break_speed modifier remove ip:swallowed_sun',
+    ] + [f'execute if score @s ip.msun matches {n} run attribute @s minecraft:attack_speed modifier add ip:swallowed_sun {round(0.04 * n, 2)} add_multiplied_base' for n in range(1, 6)]
+      + [f'execute if score @s ip.msun matches {n} run attribute @s minecraft:block_break_speed modifier add ip:swallowed_sun {round(0.1 * n, 2)} add_multiplied_base' for n in range(1, 6)])
+    dp.fn('gear/coil_apply', [
+        'scoreboard players add @s ip.mcoil 0',
+        'scoreboard players operation @s ip.coilap = @s ip.mcoil',
+        'attribute @s minecraft:armor modifier remove ip:coil_rune',
+    ] + [f'execute if score @s ip.mcoil matches {n} run attribute @s minecraft:armor modifier add ip:coil_rune {2 * n} add_value' for n in range(1, 6)])
     dp.fn('gear/vit_apply', [
         'scoreboard players operation @s ip.vitap = #v ip.t',
         'attribute @s minecraft:max_health modifier remove ip:sea_hearts',
@@ -705,6 +744,8 @@ def deaths(dp):
     dp.fn('player/died', [
         'scoreboard players set @s ip.deaths 0',
         'scoreboard players set @s ip.vitap -1',
+        'scoreboard players set @s ip.sunap -1',
+        'scoreboard players set @s ip.coilap -1',
         'scoreboard players set @s ip.curap -1',
         'scoreboard players set @s ip.ssap -1',
         # drop set bonuses properly (removes their attribute modifiers too); stats/calc re-adds them
@@ -712,6 +753,7 @@ def deaths(dp):
         'execute if entity @s[tag=ip.set_reef] run function ip:stats/set_reef_off',
         'execute if entity @s[tag=ip.set_abyssal] run function ip:stats/set_abyssal_off',
         'execute if entity @s[tag=ip.set_tempest] run function ip:stats/set_tempest_off',
+        'execute if entity @s[tag=ip.set_mythbound] run function ip:stats/set_mythbound_off',
         'execute if entity @s[tag=ip.set_poseidon] run function ip:stats/set_poseidon_off',
         # v0.8: died in the Mythic Sea (nothing dropped: keep_inventory is on there); sent home after the respawn
     ] + (['execute if entity @s[tag=ip.inmyth] run function ip:mythic/died'] if MYTHIC_SEA else []) + [

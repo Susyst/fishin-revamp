@@ -745,6 +745,18 @@ def tempest_layers():
     LAYERS[('humanoid_leggings', 'tempest')] = gmap(eq('humanoid_leggings/iron'), TEMPR)
 
 
+MYTHR = ramp('#0A0614', '#1E1236', '#3A1E5A', '#5E3A8A', '#C08A2E', '#F2E0A8')
+
+
+def mythic_layers():
+    from PIL import Image as _I
+
+    def eq(path):
+        return _I.open(f'{VTEX}/entity/equipment/{path}.png').convert('RGBA')
+    LAYERS[('humanoid', 'mythbound')] = gmap(eq('humanoid/iron'), MYTHR)
+    LAYERS[('humanoid_leggings', 'mythbound')] = gmap(eq('humanoid_leggings/iron'), MYTHR)
+
+
 POSR = ramp('#06222A', '#0E4A54', '#1E8A8E', '#3FCFC0', '#FFD54A', '#FFF6D0')
 GOLDR = ramp('#3A2404', '#7A5410', '#C08A2E', '#F2C14E', '#FFE29A', '#FFFFFF')
 
@@ -928,6 +940,7 @@ def build():
     abyss_layers()
     tempest()
     tempest_layers()
+    mythic_layers()
     poseidon()
     poseidon_layers()
     roster()

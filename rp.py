@@ -15,11 +15,11 @@ import props  # noqa: E402
 from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
 FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'}
-HANDHELD = {'undertow', 'squall_trident', 'poseidon_trident', 'barnacle_pike', 'abyssal_pike', 'sovereign_pike',
+HANDHELD = {'undertow', 'lord_of_the_sea', 'squall_trident', 'poseidon_trident', 'barnacle_pike', 'abyssal_pike', 'sovereign_pike',
             'reefspine_trident', 'gloomtide_trident', 'coral_polespear', 'driftwood_trident'}
 RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod', 'poseidon_rod', 'mythcaller_rod'}
 CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
-ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest', 'poseidon', 'poseidon_crown']
+ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest', 'poseidon', 'poseidon_crown', 'mythbound']
 
 
 class RP:
@@ -433,7 +433,7 @@ def items(rp):
     # v0.7.3: 32x32 painted sprites replace the old 16x16 ones where they exist (already finished, no stylize pass)
     import items_hd
     import items as _it
-    T.update({n: im for n, im in items_hd.build().items() if n in T or n in _it.ITEMS})
+    T.update({n: im for n, im in items_hd.build().items() if n in T or n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS)})
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:
@@ -467,7 +467,8 @@ def items(rp):
         bases.setdefault(it.base, []).append(it.id)
     op_only = {'command_block', 'chain_command_block', 'repeating_command_block', 'structure_block', 'structure_void',
                'test_block', 'test_instance_block', 'debug_stick', 'jigsaw', 'barrier', 'light', 'petrified_oak_slab',
-               'reinforced_deepslate', 'budding_amethyst', 'bedrock', 'spawner', 'end_portal_frame'}
+               'reinforced_deepslate', 'budding_amethyst', 'bedrock', 'spawner', 'end_portal_frame', 'trial_spawner',
+               'vault', 'frogspawn'}
     for base, ids in sorted(bases.items()):
         short = base.split(':')[1]
         if len(ids) == 1 and ids[0] in T and (short in op_only or short.startswith('infested_')):
@@ -503,6 +504,8 @@ def box_models(rp):
     allm.update(props.poseidon_props())
     import props2
     allm.update(props2.build())
+    import props3
+    allm.update(props3.build())
     for name, bm in allm.items():
         sub = 'prop' if name not in ('sea_chest', 'great_sea_chest', 'will_of_ocean', 'tidal_cache') else 'chest'
         tex = f'ip:item/{sub}/{name}'

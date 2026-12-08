@@ -46,7 +46,8 @@ MAIN_BUTTONS = [
     ('Shoreline Gear', 'gear1', 'green'), ('Reef Gear', 'gear2', 'blue'),
     ('Abyss Gear', 'gear3', 'dark_purple'), ('Tempest Gear', 'gear4', 'gold'),
     ('Tempest Weapons', 'endgame', 'light_purple'),
-    ('Poseidon Gear', 'gear5', 'aqua'), ('Rod Weapons & Movement', 'weapons', 'red'),
+    ('Poseidon Gear', 'gear5', 'aqua'), ('The Mythic Sea', 'mythic', 'light_purple'),
+    ('Rod Weapons & Movement', 'weapons', 'red'),
     ('Equipment Sets', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
     ('Bosses', 'bosses', 'red'),
@@ -98,7 +99,7 @@ def build(dp):
         (('Killing sea creatures', 'aqua'), (' raises it more: +60 Shoreline, +75 Reef,', 'gray')),
         '  +90 Abyss, +105 Tempest, +180 rare creatures, +22 per Brine Squid.',
         (('Tide Tonic:', 'aqua'), (' drink for +150 Tide (one a minute).', 'gray')),
-        (('Tide Gain:', 'aqua'), (' rods, Shell Necklace, Kelp Cloak, Tide Pearls, Deep Pull.', 'gray')),
+        (('Tide Gain:', 'aqua'), (' rods, the Tideborn Pearl and Deep Pull.', 'gray')),
         '',
         (('Low', 'gray'), (' 0  →  ', 'dark_gray'), ('Rising', 'aqua'), (' 250  →  ', 'dark_gray'), ('High', 'blue'),
          (' 500  →  ', 'dark_gray'), ('Surging', 'dark_aqua'), (' 750  →  ', 'dark_gray'), ('FULL', 'gold', True), (' 1000', 'dark_gray')),
@@ -188,6 +189,21 @@ def build(dp):
         item_body('sovereign_pike', "Poseidon's Crest top-right, 2 Tidal Essence down the diagonal. Crest Breaker: 9 blocks, 36 damage, Drenches and throws mobs back."),
         item_body('poseidon_trident', "Crest on top, Tidal Essence + Trident + Tidal Essence, Tidal Essence below. Wrath of the Sea (RIGHT CLICK): 3 spectral tridents that call lightning where they hit. Tidal Wave (SNEAK + RIGHT CLICK): a 14 block wave that hits, knocks back and Drenches every mob. Bosses take a third."),
     ])
+    page(dp, 'mythic', 'The Mythic Sea (Tier 6)', [
+        msg(txt('Beat Poseidon to become Mythbound, then craft the Mythcaller Rod.',
+                'A Full Tide with it in an ocean pulls you (and anyone within',
+                '16 blocks) down into the Mythic Sea to fight one of three',
+                'Mythics: Kerys, Timingila or Hringorm. Win, and a whirlpool',
+                'takes you home. Items are kept if you die there.',
+                'Every Mythic always drops its gift and 3-5 of its material,',
+                'and 1 time in 3 a part of Lord of the Sea.')),
+        item_body('mythcaller_rod', "Poseidon's Rod in the middle, Tidal Essence on top, Enchanted Prismarine and a Crest below."),
+        item_body('heart_of_deep', 'From Kerys. +1 permanent heart, up to 5.'),
+        item_body('swallowed_sun', 'From Timingila. +4% Attack Speed and +10% Mining Speed for good, up to 5.'),
+        item_body('coil_rune', 'From Hringorm. +2 Armor for good, up to 5.'),
+        item_body('mythbound_chestplate', 'Mythbound Armor: Kerys Ink-Beaks, Gilded Tusks and Hringorm Rune-Scales, with Tidal Essence. Three Seas (full set): sea creatures and bosses deal 15% less, and you regenerate in water.'),
+        item_body('lord_of_the_sea', 'Blade of Timingila on top, Coilstone of Hringorm in the middle, Hilt of Kerys below. Will of the Sea (RIGHT CLICK): blink 8 blocks on a wave, 10 damage where you land, heal 1 heart, Resistance I. 0.5s cooldown.'),
+    ])
     page(dp, 'weapons', 'Polespears & Movement', [
         msg(txt((('RIGHT CLICK', 'yellow', True), (' thrusts, hitting every mob in a line.', 'gray')),
                 (('LEFT CLICK', 'yellow', True), (' is a long reach strike that pierces the line.', 'gray')),
@@ -242,7 +258,7 @@ def build(dp):
         item_body('sea_chest', 'Materials, enchanted materials, Sea Salt, books, and a 6% chance at an early weapon.'),
         item_body('great_sea_chest', 'Better books, movement items, upgrades, and a 12% chance at a weapon.'),
         item_body('will_of_ocean', 'Top books, chest-only items (Tidewalker Boots, Kraken Ink), a 30% chance at a Tempest weapon.'),
-        item_body('tidal_cache', 'From the Wave Warden: Booster Pearls, chest-only books, top materials.'),
+        item_body('tidal_cache', 'From the Wave Warden: top materials, books, a Great Sea Chest, sometimes an Abyssal Coffer.'),
         item_body('tidewalker_boots', 'Chest-only: sneak to walk on water.'),
         item_body('kraken_ink', 'Chest-only: a cloud that blinds and Drenches mobs.'),
     ])
@@ -259,7 +275,7 @@ def build(dp):
                 (('Wave Warden: ', 'aqua', True), ('back off from its small ring; when the wide ring of foam', 'gray')),
                 'rolls out, the safe spot (green) is right next to it.',
                 '',
-                (('Booster Pearls', 'light_purple', True), (': set up to 3 into one item.', 'gray')),
+                (('Tideborn Pearl', 'light_purple', True), (': set up to 3 into one item.', 'gray')),
                 'Hold the pearl in your main hand and the gear in your off hand, then',
                 'right click. They stay in the item for good.')),
     ] + [item_body(f'boost_{k}', v[3] + (' (weapons, rods, tools)' if v[4] else ' (any gear)'))
