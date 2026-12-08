@@ -135,7 +135,7 @@ def build(dp):
         msg(txt('Blow a conch to change the sea for the whole server for 5 minutes.',
                 'Only one conch rules at a time: the newest one wins.',
                 'Each conch has a 10 minute cooldown.')),
-        item_body('calm_conch', '4 Enchanted Raw Cod around a Nautilus Shell. Clear skies, +20% Tide Gain and +5% Treasure Chance.'),
+        item_body('calm_conch', '4 Enchanted Raw Cod around a Nautilus Shell. Clear skies, +20% Tide Gain.'),
         item_body('moon_conch', '4 Enchanted Ink Sacs around a Nautilus Shell. Midnight, +5% Sea Creature Chance, rare creatures twice as often, and Abyss creatures bite more.'),
         item_body('storm_conch', "2 Brinebeard's Hooks and 2 Reef Scales around a Nautilus Shell. A thunderstorm, and the Tide fills twice as fast."),
     ])
@@ -288,8 +288,8 @@ def build(dp):
         '  under it), Breach (it comes up under you; it is stunned after) and below',
         '  half health, Storm Call (lightning rings under everyone). Touching the',
         '  body hurts. Drops Leviathan Scales, and rarely a Fang or Trident Shard.',
-        (('Poseidon', 'red', True), (' (Altar of Poseidon, 1000 HP, half damage), the last boss. See the', 'gray')),
-        '  Altar page. Bring friends or a full Tempest set.',
+        (('Poseidon', 'red', True), (' (1000 HP, half damage), the last boss. Once you beat the Leviathan,', 'gray')),
+        '  1 in 4 Stormcaller bosses is him; Poseidon\'s Rod finds him most. Bring friends and a full set.',
         '',
         (('If everyone leaves for a minute, the boss swims away.', 'dark_gray'),),
     ))])
@@ -319,15 +319,15 @@ def build(dp):
         dp.adv(f'bestiary/{cid}', {'criteria': {'k': {'trigger': 'minecraft:player_killed_entity', 'conditions': {
             'entity': {'type': 'minecraft:entity_properties', 'entity': 'this',
                        'predicate': {'minecraft:entity_tags': {'any_of': [f'ip.c_{cid}']}}}}}}})
-    boss_tips = {'brinebeard': ('1 in 5 sea creature catches with a Driftwood Rod', "2-4 Brinebeard's Hooks, Enchanted Raw Cod, chests, books",
+    boss_tips = {'brinebeard': ('1 in 5 sea creature catches with a Driftwood Rod', "2-4 Brinebeard's Hooks, Enchanted Raw Cod, books",
                                 'Dodge Anchor Drop, then hit him while his anchor is stuck.'),
-                 'matriarch': ('1 in 5 sea creature catches with a Coral Rod', 'Living Coral Heart, Reef Scales, books, Callings (rare)',
+                 'matriarch': ('1 in 5 sea creature catches with a Coral Rod', 'Living Coral Heart, Reef Scales, books',
                                'Stay out of the spike circles. After the Coral Wall falls she is exhausted.'),
                  'siren_queen': ('1 in 5 sea creature catches with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
                                  'Hold sneak while she sings, then hit her hard while she is Breathless.'),
                  'leviathan': ('1 in 5 sea creature catches with a Stormcaller Rod', 'Leviathan Scales, Storm Cores, Leviathan Fang and Trident Shard (rare), books',
                                'Its whole body can be hit. After a Breach it lies stunned: double damage.'),
-                 'poseidon': ('A Trident Offering at the Altar of Poseidon', "Poseidon's Crest, Tidal Essence, Crown of Poseidon (rare), books, chests",
+                 'poseidon': ("1 in 4 Stormcaller bosses once the Leviathan is beaten; most of Poseidon's Rod's", "Poseidon's Crest, Tidal Essence, Crown of Poseidon (rare), books",
                               'Kill the servants to break his tide shield. Hit him hard while he is Spent.')}
     for bid, b in BOSSES.items():
         w, d, tip = b['tip'] if 'tip' in b else boss_tips[bid]

@@ -311,7 +311,7 @@ def equipment(dp):
     dp.fn('menu/show', ['$dialog show @s $(dlg)'])
 
     # the My Stats dialog
-    st_names = [('scc', 'Sea Creature Chance', 'dark_aqua'), ('tg', 'Tide Gain', 'aqua'), ('trc', 'Treasure Chance', 'gold'),
+    st_names = [('scc', 'Sea Creature Chance', 'dark_aqua'), ('tg', 'Tide Gain', 'aqua'),
                 ('sw', 'Sea Ward', 'blue'), ('ss', 'Sea Slayer', 'red'), ('sz', 'Struggle Zone', 'green'),
                 ('cdr', 'Rod Weapon Cooldown', 'light_purple')]
     m = ['function ip:stats/calc']
@@ -606,7 +606,7 @@ def kraken(dp):
 
 # ====================================================================== Conches (server-wide)
 CONCHES = {
-    'calm': (1, 'Calm Conch', 'Calm Seas', 'yellow', '+20% Tide Gain and +5% Treasure Chance for everyone',
+    'calm': (1, 'Calm Conch', 'Calm Seas', 'yellow', '+20% Tide Gain for everyone',
              ['weather clear 300s']),
     'moon': (2, 'Moon Conch', 'Moonrise', 'light_purple', '+5% Sea Creature Chance, rare creatures twice as often',
              ['time set midnight']),
