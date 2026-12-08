@@ -368,14 +368,14 @@ def build(outdir):
         'execute store result score #qn iptest if entity @e[type=minecraft:item_display,tag=ip.qb]',
         'execute store result score #qp iptest run scoreboard players get @e[type=minecraft:husk,tag=t_q,limit=1] ip.qpend',
         'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
-        *check_score('squall: the first bolt has hit by now', '#h', 'iptest', '..95'),
+        *check_score('squall: the first bolt has hit by now', '#h', 'iptest', '..99'),
         *info('squall bolts in flight', '#qn', 'iptest'),
         *info('squall banked damage', '#qp', 'iptest'),
     ], wait=24)
     t.step('squall_d', [
         'execute store result score #h iptest run data get entity @e[type=minecraft:husk,tag=t_q,limit=1] Health',
-        # three 7-damage bolts inside one 10-tick hurt window still deal all 21 damage
-        *check_score('squall bolts home in and every bolt counts', '#h', 'iptest', '74..76'),
+        # three bolts inside one 10-tick hurt window still deal all their damage (v0.8: 40% on a land mob, 25 -> 10)
+        *check_score('squall bolts home in and every bolt counts', '#h', 'iptest', '88..92'),
         *check('squall bolts are gone after hitting', 'unless entity @e[type=minecraft:item_display,tag=ip.qb]'),
         *check('squall banked damage was all dealt', 'unless entity @e[tag=ip.qpend]'),
         'kill @e[type=minecraft:husk,tag=t_q]',
@@ -437,18 +437,16 @@ def build(outdir):
     t.step('pearl_a', [
         f'item replace entity {STAND} weapon.mainhand with minecraft:air',
         f'item replace entity {STAND} weapon.offhand with minecraft:diamond_sword',
-        pearl('sharp'),
-        *check('pearl: Sharp sets into a sword', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"sharp",bn:"1"}}}}]'),
-        pearl('vital'), pearl('guard'), pearl('tide'),
-        *check('pearl: three pearls fit', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp2:"vital",bp3:"guard",bn:"3"}}}}]'),
-        *check('pearl: a fourth is refused', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp3:"tide"}}}}]'),
+        # v0.8: the Tideborn Pearl is the only one left
+        pearl('tideborn'),
+        *check('pearl: Tideborn sets into a sword', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"tideborn",bn:"1"}}}}]'),
+        pearl('tideborn'), pearl('tideborn'), pearl('tideborn'),
+        *check('pearl: three pearls fit', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp3:"tideborn",bn:"3"}}}}]'),
         f'item replace entity {STAND} weapon.offhand with minecraft:leather_helmet',
-        pearl('sharp'),
-        *check('pearl: Sharp does not set into armor', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bst:"1"}}}}]'),
-        pearl('guard'),
-        *check('pearl: Guard sets into armor', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"guard"}}}}]'),
+        pearl('tideborn'),
+        *check('pearl: Tideborn sets into armor', f'if items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bp1:"tideborn"}}}}]'),
         f'item replace entity {STAND} weapon.offhand with minecraft:stick',
-        pearl('vital'),
+        pearl('tideborn'),
         *check('pearl: non-gear is refused', f'unless items entity {STAND} weapon.offhand *[minecraft:custom_data~{{ip:{{bst:"1"}}}}]'),
         f'item replace entity {STAND} weapon.offhand with minecraft:air',
     ], wait=1)
