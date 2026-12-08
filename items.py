@@ -270,7 +270,7 @@ for cid, cname, cdesc in CALLINGS:
 CHESTS = [('sea_chest', 'Sea Chest', 'uncommon', 'Fishing materials, enchanted', 'materials and books.'),
           ('great_sea_chest', 'Great Sea Chest', 'rare', 'Custom fishing enchants, movement', 'items and sometimes a weapon.'),
           ('will_of_ocean', 'Abyssal Coffer', 'legendary', 'Top books, chest-only items and', 'often a Tempest weapon.'),
-          ('tidal_cache', 'Tidal Cache', 'epic', 'Booster Pearls, chest-only enchants', 'and the spoils of a Tidal Wave.')]
+          ('tidal_cache', 'Tidal Cache', 'epic', 'Top materials, books and the', 'spoils of a Tidal Wave.')]
 for cid, cname, crar, d1, d2 in CHESTS:
     Item(cid, MISC_BASE, cname, crar, 'TREASURE', stack=16, model='chest',
          desc=['Right click to open.', 'Contains: ' + d1, d2],

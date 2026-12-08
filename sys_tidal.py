@@ -494,7 +494,7 @@ def cache_loot(dp):
         p([w(book('bountiful', 1), 3), w(book('bountiful', 2), 1),
            w(book('seastride', 1), 3), w(book('seastride', 2), 2), w(book('anglers_call', 5), 1),
            w(book('tidebreaker', 5), 1), w(book('sunken_riches', 3), 2)], rolls=2),
-        p([w(item('heart_of_deep'), 3), w(item('ench_prismarine', (1, 3)), 4), w(item('ench_ink', (1, 3)), 4),
+        p([w(item('ench_prismarine', (1, 3)), 4), w(item('ench_ink', (1, 3)), 4),
            w(item('prismarine_core'), 3), w(item('glow_gland', (1, 2)), 3), w(item('storm_core'), 1),
            w(vitem('diamond', (2, 5)), 3), w(vitem('heart_of_the_sea'), 1), w(item('great_sea_chest'), 2)], rolls=2),
         p([item('will_of_ocean')], chance=0.05)]})

@@ -129,13 +129,13 @@ creature('barnacle_brute', 'Barnacle Brute', 'zombie', 70, 'rare', dmg=6, speed=
          equip={'head': prop('barnacle_crown'), 'chest': dyed('chestplate', 0x4D5D53),
                 'legs': dyed('leggings', 0x3E4A43), 'feet': dyed('boots', 0x2F3833)},
          flags={'melee', 'fling'}, rare=True,
-         lore=dict(where='Rare Shoreline catch (Struggle)', drops='Enchanted Raw Cod, Sea Chests, Shark Teeth, books',
+         lore=dict(where='Rare Shoreline catch (Struggle)', drops='Enchanted Raw Cod, Tangled Kelp, Shark Teeth, books',
                    tip='When the red circle appears, get out before it fills.'))
 creature('reef_knight', 'Reef Knight', 'zombie', 110, 'rare', dmg=7, speed=0.25, scale=1.2, kb=0.4,
          equip={'head': prop('coral_helm'), 'mainhand': held('trident'), 'chest': dyed('chestplate', 0xC9506B),
                 'legs': dyed('leggings', 0xA8405A), 'feet': dyed('boots', 0x7A2E42)},
          flags={'melee', 'fling'}, rare=True,
-         lore=dict(where='Rare Reef catch (Struggle)', drops='Enchanted Raw Salmon, Great Sea Chests, books',
+         lore=dict(where='Rare Reef catch (Struggle)', drops='Enchanted Raw Salmon, Reef Scales, Prismarine Cores, books',
                    tip='Step out of the red line before it charges. It is open for 2s after.'))
 # boss minions (no Tide, small drops)
 creature('boarding_pirate', 'Boarding Pirate', 'zombie', 16, 'minion', dmg=3, speed=0.25,
@@ -149,7 +149,7 @@ creature('mossback_hatchling', 'Mossback Hatchling', 'zombie', 12, 'minion', dmg
 creature('deep_lurker', 'Deep Lurker', 'zombie', 45, 't3', dmg=7, speed=0.25,
          equip={'chest': dyed('chestplate', 0x1A2233), 'legs': dyed('leggings', 0x141A28), 'feet': dyed('boots', 0x0E121C)},
          flags={'melee', 'fling'},
-         lore=dict(where='Abyss (Abyssal Rod)', drops='Glow Ink, Enchanted Ink, Glow Gland, Ink Flay (rare)',
+         lore=dict(where='Abyss (Abyssal Rod)', drops='Glow Ink, Enchanted Ink, Glow Gland, Abyssal Pike (rare)',
                    tip='It sinks out of sight, then strikes where the dark ring is. Step out of it.'))
 creature('siren', 'Siren', 'zombie', 35, 't3', dmg=4, speed=0.22,
          equip={'chest': dyed('chestplate', 0x2C6F7A), 'legs': dyed('leggings', 0x23585F)},
@@ -162,7 +162,7 @@ creature('angler', 'Angler', 'guardian', 32, 't3', dmg=5, flags={'melee'},
 creature('bellringer', 'Drowned Bellringer', 'zombie', 180, 'rare', dmg=9, speed=0.21, scale=1.45, kb=0.7,
          equip={'chest': dyed('chestplate', 0x39424A), 'legs': dyed('leggings', 0x2C343B), 'feet': dyed('boots', 0x20262B)},
          flags={'melee', 'fling'}, rare=True,
-         lore=dict(where='Rare Abyss catch (Struggle)', drops='Enchanted Prismarine, Great Sea Chests, Ink Flay, Glow Glands',
+         lore=dict(where='Rare Abyss catch (Struggle)', drops='Enchanted Prismarine, Glow Glands, Abyssal Pike (rare)',
                    tip='When the bell rings, get out of the big circle before it fills.'))
 # Siren Queen minions (sing too, weaker)
 creature('siren_thrall', 'Siren Thrall', 'zombie', 20, 'minion', dmg=3, speed=0.24,
@@ -185,7 +185,7 @@ creature('tempest_eel', 'Tempest Eel', 'guardian', 48, 't4', dmg=6, flags={'mele
                    tip='It leaves charged water behind. Stay out of the rings it drops.'))
 creature('maelstrom_kraken', 'Maelstrom Kraken', 'zombie', 280, 'rare', dmg=11, speed=0.2, scale=2.0, kb=0.85,
          equip={'head': prop('kraken_head')}, flags={'melee', 'fling'}, rare=True,
-         lore=dict(where='Rare Tempest catch (Struggle)', drops='Storm Cores, Great Sea Chests, Stormlash, Trident Shards (rare)',
+         lore=dict(where='Rare Tempest catch (Struggle)', drops='Storm Cores, Enchanted Ink, Undertow (rare), Trident Shards (rare)',
                    tip='Sidestep the three tentacle lines; run out of the whirlpool ring.'))
 
 # v0.6 Tidal Wave: the elite that rides in on the last wave, one strength per rod tier
@@ -196,7 +196,7 @@ for _n in range(1, 5):
              scale=1.7, kb=0.9, equip={'mainhand': held('trident')}, flags={'melee', 'fling', 'warden'}, rare=True,
              bestiary=(_n == 1),
              lore=dict(where='The last wave of a Tidal Wave (rare catch at Tide 3+)',
-                       drops='A Tidal Cache, Booster Pearls, chest-only books',
+                       drops='A Tidal Cache, Enchanted Raw Cod, books',
                        tip='Back off from the small ring. When the wide ring of foam rolls out, get in close.'))
 
 # v0.8: the Tide Sovereign, the Warden's crowned elder (waves fished by an angler who has beaten Poseidon)
@@ -207,7 +207,7 @@ for _n in range(1, 5):
              scale=1.95, kb=0.95, equip={'mainhand': held('trident')}, flags={'melee', 'fling', 'warden', 'sovereign'},
              rare=True, bestiary=(_n == 1),
              lore=dict(where='The last wave of a Tidal Wave, once you have beaten Poseidon',
-                       drops='A Tidal Cache, a Booster Pearl, Relic Shards',
+                       drops='A Tidal Cache, Relic Shards',
                        tip='Like the Warden, plus Crown Surge: step out of the gold rings under your feet.'))
 
 KILL_TIERS = {'t1': 60, 't1s': 22, 't2': 75, 't3': 90, 't4': 105, 'rare': 180}   # v0.6.1: x1.5

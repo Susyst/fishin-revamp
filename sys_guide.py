@@ -99,7 +99,7 @@ def build(dp):
         (('Killing sea creatures', 'aqua'), (' raises it more: +60 Shoreline, +75 Reef,', 'gray')),
         '  +90 Abyss, +105 Tempest, +180 rare creatures, +22 per Brine Squid.',
         (('Tide Tonic:', 'aqua'), (' drink for +150 Tide (one a minute).', 'gray')),
-        (('Tide Gain:', 'aqua'), (' rods, Shell Necklace, Kelp Cloak, Tide Pearls, Deep Pull.', 'gray')),
+        (('Tide Gain:', 'aqua'), (' rods, the Tideborn Pearl and Deep Pull.', 'gray')),
         '',
         (('Low', 'gray'), (' 0  →  ', 'dark_gray'), ('Rising', 'aqua'), (' 250  →  ', 'dark_gray'), ('High', 'blue'),
          (' 500  →  ', 'dark_gray'), ('Surging', 'dark_aqua'), (' 750  →  ', 'dark_gray'), ('FULL', 'gold', True), (' 1000', 'dark_gray')),
@@ -258,7 +258,7 @@ def build(dp):
         item_body('sea_chest', 'Materials, enchanted materials, Sea Salt, books, and a 6% chance at an early weapon.'),
         item_body('great_sea_chest', 'Better books, movement items, upgrades, and a 12% chance at a weapon.'),
         item_body('will_of_ocean', 'Top books, chest-only items (Tidewalker Boots, Kraken Ink), a 30% chance at a Tempest weapon.'),
-        item_body('tidal_cache', 'From the Wave Warden: Booster Pearls, chest-only books, top materials.'),
+        item_body('tidal_cache', 'From the Wave Warden: top materials, books, a Great Sea Chest, sometimes an Abyssal Coffer.'),
         item_body('tidewalker_boots', 'Chest-only: sneak to walk on water.'),
         item_body('kraken_ink', 'Chest-only: a cloud that blinds and Drenches mobs.'),
     ])
@@ -275,7 +275,7 @@ def build(dp):
                 (('Wave Warden: ', 'aqua', True), ('back off from its small ring; when the wide ring of foam', 'gray')),
                 'rolls out, the safe spot (green) is right next to it.',
                 '',
-                (('Booster Pearls', 'light_purple', True), (': set up to 3 into one item.', 'gray')),
+                (('Tideborn Pearl', 'light_purple', True), (': set up to 3 into one item.', 'gray')),
                 'Hold the pearl in your main hand and the gear in your off hand, then',
                 'right click. They stay in the item for good.')),
     ] + [item_body(f'boost_{k}', v[3] + (' (weapons, rods, tools)' if v[4] else ' (any gear)'))
