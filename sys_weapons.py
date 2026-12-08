@@ -630,8 +630,10 @@ def endgame(dp):
         'function ip:weapon/squall_owner',
         'tag @e[type=#ip:mob,distance=..1.6,sort=nearest,limit=1] add ip.pfirst',
         'execute as @e[type=#ip:mob,distance=..3] at @s run function ip:weapon/pbolt_bank',
-        'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..2] run function ip:boss/leviathan/squall_body',
+        # v0.8.5: a bolt that lands on a boss's body box strikes the boss (once, even if it was near the hitbox too)
+        'execute positioned ~-0.8 ~-0.8 ~-0.8 as @e[type=minecraft:interaction,tag=ip.lhit,dx=0.6,dy=0.6,dz=0.6,limit=1] run function ip:weapon/pbolt_part',
         'tag @e[tag=ip.pfirst] remove ip.pfirst',
+        'tag @e[tag=ip.pbhit] remove ip.pbhit',
         'function ip:weapon/pbolt_fx',
         'kill @s',
     ])
@@ -642,7 +644,13 @@ def endgame(dp):
         'particle minecraft:electric_spark ~ ~0.4 ~ 0.5 0.2 0.5 0.3 5 force @a[distance=..48]',
         'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 0.8 1.2',
     ])
+    dp.fn('weapon/pbolt_part', [
+        'scoreboard players operation #lo ip.t = @s ip.owner',
+        'execute as @e[tag=ip.boss,tag=!ip.pbhit] if score @s ip.uid = #lo ip.t run tag @s add ip.pfirst',
+        'execute as @e[tag=ip.boss,tag=!ip.pbhit] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/pbolt_bank',
+    ])
     dp.fn('weapon/pbolt_bank', [
+        'tag @s add ip.pbhit',
         'scoreboard players set #d ip.t 80',
         'execute if entity @s[tag=ip.pfirst] run scoreboard players set #d ip.t 140',
         'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
