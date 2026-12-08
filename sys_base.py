@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.8.1'
+PACK_VERSION = '0.8.2'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
@@ -200,6 +200,7 @@ def build(dp):
         'execute if score @s ip.fincd matches 1.. run scoreboard players remove @s ip.fincd 1',
         'execute if score @s ip.ripcd matches 1.. run scoreboard players remove @s ip.ripcd 1',
         'execute if score @s ip.bcd matches 1.. run scoreboard players remove @s ip.bcd 1',
+        'execute if score @s ip.hcd matches 1 if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run effect give @s minecraft:instant_health 1 0 true',
         'execute if score @s ip.hcd matches 1.. run scoreboard players remove @s ip.hcd 1',
         'execute if score @s ip.qcd matches 1.. run scoreboard players remove @s ip.qcd 1',
         'execute if score @s ip.pcd matches 1.. run scoreboard players remove @s ip.pcd 1',

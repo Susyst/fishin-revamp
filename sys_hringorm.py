@@ -56,7 +56,7 @@ BOSSES['hringorm'] = dict(
     name='Hringorm', title='The Coil Beneath', hp=HP, color='blue',
     phases=['The Cold Deep', 'Rune Tide', 'The Tail Bites the Head'], phase2=60,
     own_intro=True, own_dying=True, own_remove=True,
-    tip=('Full Tide in the ocean with the Mythcaller Rod (Mythbound)', 'Rune of the Coil, Hringorm Rune-Scales, Coilstone of Hringorm (1 in 3)',
+    tip=('Boss catches with the Mythcaller Rod (Mythbound), anywhere', 'Rune of the Coil, Hringorm Rune-Scales, Coilstone of Hringorm (1 in 3)',
          'In the Coil, cross its body at the green lane before the red circle fills. Hit it hard after a Breach.'))
 FLOATERS.add('hringorm')
 V.BOSS_PAL['hringorm'] = 'rune'

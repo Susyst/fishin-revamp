@@ -22,12 +22,12 @@ HP = 1000
 BOSSES.update({
     'kerys': dict(name='Kerys', title='The Many-Armed', hp=HP, color='light_purple',
                   phases=['The Strait', 'Six Heads'], phase2=50,
-                  tip=('Full Tide in the ocean with the Mythcaller Rod (Mythbound)',
+                  tip=('Boss catches with the Mythcaller Rod (Mythbound), anywhere',
                        'Heart of the Deep, Kerys Ink-Beaks, Hilt of Kerys (1 in 3)',
                        'Stand between the red lanes of her Sweep. Leave the ink circles. Hit her when she drags.')),
     'timingila': dict(name='Timingila', title='The Whale-King', hp=HP, color='gold',
                       phases=['The Golden Wheel', 'The Swallowed Sun'], phase2=50,
-                      tip=('Full Tide in the ocean with the Mythcaller Rod (Mythbound)',
+                      tip=('Boss catches with the Mythcaller Rod (Mythbound), anywhere',
                            'Swallowed Sun, Gilded Tusks, Blade of Timingila (1 in 3)',
                            'Dodge the Swallow, then strike its open maw. Stand between the Golden Rings.')),
 })

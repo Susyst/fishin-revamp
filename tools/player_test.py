@@ -202,12 +202,12 @@ class Tests:
         dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy","ip.sea"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
                                f'Health:{hp}f,attributes:[{{id:"minecraft:max_health",base:{hp}d}}]}}')
         # ---- v0.8 tridents: the Reefspine and Gloomtide tridents throw homing tridents
-        for wid in ('reefspine_trident', 'gloomtide_trident'):
+        for wid in ('driftwood_trident', 'reefspine_trident', 'gloomtide_trident'):
             self.reset(x=x0)
             self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300), 'scoreboard players set Angler ip.qcd 0')
             self.give(wid)
             self.wait(6)
-            self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z + 1}')
+            self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z}')
             self.wait(3)
             self.cmd('player Angler use continuous')
             self.wait(20)
@@ -401,6 +401,26 @@ class Tests:
             l = self.score('Angler', sc) or 0
             self.check(f'{iid}: counts a level', l == l0 + 1, f'{l0} -> {l}')
             self.check(f'{iid}: raises {attr}', a is not None and a0 is not None and a >= a0 + gain, f'x100 {a0} -> {a}')
+
+    def t_give_gear(self):
+        # the operator test kit: every piece of armour and every equipment set lands in the chests
+        # on the land west of the dock (where the weapon tests stand), away from the dock water
+        gx, gy = 188.5, Y
+        self.reset(x=gx)
+        self.cmd('execute as Angler run function ip:admin/give_gear')
+        self.wait(10)
+        for iid in ('reef_chestplate', 'poseidon_helmet', 'mythbound_boots', 'tidepool_neck', 'sovereign_brace', 'lord_of_the_sea',
+                    'barnacle_pike', 'coral_polespear', 'sovereign_pike'):
+            ok = False
+            for dx in (2, 3, 4):
+                for dz in range(-5, 6):
+                    if self.q(f'positioned {gx + dx} {int(gy)} {Z + dz} align xyz if items block ~ ~ ~ container.* *[minecraft:custom_data~{{ip:{{id:"{iid}"}}}}]'):
+                        ok = True
+                        break
+                if ok:
+                    break
+            self.check(f'give_gear: {iid} is in the chests', ok)
+        self.cmd(f'fill {int(gx) - 6} {gy - 1} {int(Z) - 6} {int(gx) + 6} {gy + 1} {int(Z) + 6} minecraft:air replace minecraft:chest')
 
     def t_chests(self):
         for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):
@@ -668,7 +688,7 @@ class Tests:
 
     def run(self):
         steps = [self.t_setup, self.t_almanac, self.t_lashes, self.t_endgame, self.t_riptide, self.t_bubble, self.t_conches,
-                 self.t_equipment, self.t_callings, self.t_chests, self.t_upgrades, self.t_fishing, self.t_death_cleanup,
+                 self.t_equipment, self.t_callings, self.t_give_gear, self.t_chests, self.t_upgrades, self.t_fishing, self.t_death_cleanup,
                  lambda: self.t_boss('driftwood_rod', 'brinebeard', 1),
                  lambda: self.t_boss('coral_rod', 'matriarch', 2),
                  lambda: self.t_boss('abyssal_rod', 'siren_queen', 3),
