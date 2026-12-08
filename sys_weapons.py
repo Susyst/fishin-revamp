@@ -3,10 +3,13 @@ import math
 import sys_vfx as V
 from core import js, t, sel
 from sys_base import OBJECTIVES
+from sys_fx import life
 
 # blink / heal / squall cooldowns, squall alternation, damage a mob has banked from tridents and whose it is
 OBJECTIVES.update({'ip.bcd': 'dummy', 'ip.hcd': 'dummy', 'ip.qcd': 'dummy', 'ip.qn': 'dummy',
                    'ip.qpend': 'dummy', 'ip.qown': 'dummy', 'ip.pcd': 'dummy', 'ip.wcd': 'dummy', 'ip.wvid': 'dummy'})
+
+life(9, 'ip:weapon/crest_tick')   # Lord of the Sea's following wave
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
 LASHES = {
@@ -300,18 +303,12 @@ def endgame(dp):
         'execute positioned ^ ^ ^0.5 positioned ~ ~-1.6 ~ unless function ip:weapon/blink_clear run return fail',
         'return 1',
     ])
-    wave = []
-    for k in range(4):
-        side = round(0.55 * math.sin(k * math.pi / 2), 2)
-        hgt = round(-0.9 + 0.25 * math.cos(k * math.pi / 2), 2)
-        wave.append(f'execute if score #wv ip.t matches {k} run particle minecraft:glow ^{side} ^{hgt} ^ 0.02 0.02 0.02 0 2 force @a[distance=..48]')
-        wave.append(f'execute if score #wv ip.t matches {k} run particle {V.dct(brine["core"], brine["main"], 1.0)} ^{-side} ^{hgt} ^ 0.02 0.02 0.02 0 1 force @a[distance=..48]')
+    # v0.8.2: the wave follows you. Every half block of the path leaves a crest that breaks a moment later,
+    # from where you started toward where you land, so the water seems to chase you. Nothing at the landing spot.
     dp.fn('weapon/blink_ray', [
         'scoreboard players operation #wv ip.t = #steps ip.t',
-        'scoreboard players operation #wv ip.t %= #4 ip.var',
-    ] + wave + [
-        'particle minecraft:splash ~ ~-1.4 ~ 0.25 0.05 0.25 0 3 force @a[distance=..48]',
-        'particle minecraft:bubble ~ ~-1.2 ~ 0.2 0.2 0.2 0.02 1 force @a[distance=..48]',
+        'scoreboard players operation #wv ip.t %= #2 ip.var',
+        'execute if score #wv ip.t matches 0 positioned ~ ~-1.5 ~ run function ip:weapon/wave_crest',
         'scoreboard players remove #steps ip.t 1',
         'execute if score #steps ip.t matches ..0 run return run tp @s ~ ~-1.6 ~',
         # stop HERE (not at the blocked step) when the next half block won't fit the body
@@ -331,10 +328,32 @@ def endgame(dp):
         'tag @s remove ip.atk',
         'execute unless score @s ip.hcd matches 1.. run function ip:weapon/blink_heal',
         'effect give @s minecraft:resistance 2 0 true',
-        'particle minecraft:glow ~ ~0.4 ~ 1.4 0.2 1.4 0 24 force @a[distance=..48]',
-        'particle minecraft:splash ~ ~0.5 ~ 2.2 0.3 2.2 0.3 60 force @a[distance=..48]',
         'playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1 0.8',
-        'playsound minecraft:entity.generic.splash player @a ~ ~ ~ 0.8 1.2',
+    ])
+    # one crest of the following wave: waits its turn (ip.cd1 ticks), rises, then breaks into foam
+    dp.fn('weapon/wave_crest', [
+        'summon minecraft:item_display ~ ~ ~ {Tags:["ip.fx","ip.fx_life","ip.new"]}',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.k 9',
+        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.age 0',
+        'execute store result score @e[type=minecraft:item_display,tag=ip.new] ip.cd1 run scoreboard players get #steps ip.t',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.cd1 *= #-1 ip.var',
+        'scoreboard players add @e[type=minecraft:item_display,tag=ip.new] ip.cd1 18',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.cd1 /= #2 ip.var',
+        'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
+    ])
+    dp.fn('weapon/crest_tick', [
+        'scoreboard players operation #wa ip.t = @s ip.age',
+        'scoreboard players operation #wa ip.t -= @s ip.cd1',
+        'execute if score #wa ip.t matches ..-1 run return 0',
+        # rising crest: a curl of sea water
+        f'execute if score #wa ip.t matches 0..1 run particle {V.dct(brine["main"], brine["core"], 1.4)} ~ ~0.6 ~ 0.35 0.25 0.35 0 6 force @a[distance=..48]',
+        'execute if score #wa ip.t matches 0 run particle minecraft:bubble_column_up ~ ~0.3 ~ 0.3 0.1 0.3 0.05 4 force @a[distance=..48]',
+        # it breaks: spray falls back and foam is left on the water
+        'execute if score #wa ip.t matches 2 run particle minecraft:splash ~ ~0.9 ~ 0.4 0.2 0.4 0.25 14 force @a[distance=..48]',
+        'execute if score #wa ip.t matches 2 run particle minecraft:falling_water ~ ~1 ~ 0.4 0.1 0.4 0 4 force @a[distance=..48]',
+        f'execute if score #wa ip.t matches 3..5 run particle {V.dct(0xFFFFFF, 0xCFEFF2, 0.9)} ~ ~0.15 ~ 0.45 0.05 0.45 0 3 force @a[distance=..48]',
+        'execute if score #wa ip.t matches 2 if predicate ip:chance_quarter run playsound minecraft:entity.generic.splash player @a[distance=..32] ~ ~ ~ 0.35 1.4',
+        'execute if score #wa ip.t matches 6.. run kill @s',
     ])
     dp.fn('weapon/blink_hit', [
         'tag @s add ip.lashed',
@@ -342,7 +361,7 @@ def endgame(dp):
         # 10 damage to everything where you land (sea creatures 2.5x, land mobs 40%, as for every fishing weapon)
         'scoreboard players set #d ip.t 67',     # weapon/apply adds half again: 10
         'function ip:weapon/apply',
-        'particle minecraft:splash ~ ~1 ~ 0.4 0.5 0.4 0.1 12 force @a[distance=..48]',
+        'particle minecraft:damage_indicator ~ ~1 ~ 0.3 0.3 0.3 0.1 3 force @a[distance=..48]',
     ])
     dp.fn('weapon/blink_heal', [
         # Instant Health I heals 2 hearts, so once a second: 1 heart per blink at the 0.5s cooldown

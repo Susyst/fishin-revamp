@@ -291,9 +291,9 @@ def instruments(dp):
 
 def admin(dp):
     """Operator test helpers: /function ip:admin/..."""
-    gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'SWORD', 'TRIDENT', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
-                  'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE')
-    mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE', 'SUMMON', 'BOOSTER PEARL')
+    gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'POLESPEAR', 'SWORD', 'TRIDENT', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
+                  'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE', 'CHARM', 'HORN')
+    mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE', 'SUMMON', 'BOOSTER PEARL', 'SWORD PART')
     # ~100 items don't fit in an inventory: fill a row of chests in front of you (27 per chest, one gap between)
     for name, kinds, dist in (('give_gear', gear_kinds, 3), ('give_materials', mat_kinds, 5)):
         ids = [i for i, it in ITEMS.items() if it.kind in kinds and i not in NO_LOOT]

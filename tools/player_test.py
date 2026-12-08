@@ -407,7 +407,8 @@ class Tests:
         self.reset()
         self.cmd('execute as Angler at @s run function ip:admin/give_gear')
         self.wait(10)
-        for iid in ('reef_chestplate', 'poseidon_helmet', 'mythbound_boots', 'tidepool_neck', 'sovereign_brace', 'lord_of_the_sea'):
+        for iid in ('reef_chestplate', 'poseidon_helmet', 'mythbound_boots', 'tidepool_neck', 'sovereign_brace', 'lord_of_the_sea',
+                    'barnacle_pike', 'coral_polespear', 'sovereign_pike'):
             ok = False
             for dx in (2, 3, 4):
                 for dz in range(-5, 6):
