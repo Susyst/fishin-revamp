@@ -126,7 +126,8 @@ def build(dp):
         'execute store result storage ip:tmp dmg.amt float 0.1 run scoreboard players get #d ip.t',
         'function ip:util/dmg_by_player with storage ip:tmp dmg',
     ])
-    # v0.8: fishing weapons are made for the sea: 40% on land mobs, 2.5x on sea creatures (1.5x on bosses)
+    # v0.8: fishing weapons are made for the sea: 40% on land mobs, 2.5x on sea creatures (bosses keep their
+    # usual damage, so fights stay long)
     dp.fn('weapon/land_malus', [
         'scoreboard players operation #d ip.t *= #2 ip.var',
         'scoreboard players operation #d ip.t /= #5 ip.var',
@@ -134,8 +135,6 @@ def build(dp):
     dp.fn('weapon/sea_bonus', [
         'execute unless entity @s[tag=ip.boss] run scoreboard players operation #d ip.t *= #5 ip.var',
         'execute unless entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
-        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t *= #3 ip.var',
-        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
         'scoreboard players set #m ip.t 100',
         'scoreboard players operation #m ip.t += #ss ip.t',
         'scoreboard players operation #d ip.t *= #m ip.t',

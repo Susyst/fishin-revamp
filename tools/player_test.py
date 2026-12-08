@@ -333,17 +333,18 @@ class Tests:
         self.check('Tidepool Charm adds Sea Ward', sw == base + 3, f'{base} -> {sw}')
         for piece in ('cloak', 'belt', 'brace'):
             self.give(f'tidepool_{piece}')
+            self.wait(4)
             self.cmd('player Angler use once')
-            self.wait(8)
+            self.wait(12)
         self.wait(14)
-        self.check('all 4 Tidepool pieces turn on the set bonus', self.q('if entity Angler[tag=ip.eqs1]'))
+        self.check('all 4 Tidepool pieces turn on the set bonus', self.q('if entity @a[name=Angler,tag=ip.eqs1]'))
         for n in (2, 3, 4, 5):
             self.cmd(f'execute as Angler run trigger ip.menu set {n}')
             self.wait(6)
         self.wait(14)
         self.check('unequip from the menu gives the pieces back', self.count('tidepool_neck') == 1 and self.count('tidepool_brace') == 1)
         sw2 = self.score('Angler', 'ip.sw') or 0
-        self.check('unequip removes the stat and the set bonus', sw2 == base and not self.q('if entity Angler[tag=ip.eqs1]'), f'{sw} -> {sw2}')
+        self.check('unequip removes the stat and the set bonus', sw2 == base and not self.q('if entity @a[name=Angler,tag=ip.eqs1]'), f'{sw} -> {sw2}')
         # armour sets give Sea Ward
         self.reset()
         sw0 = self.score('Angler', 'ip.sw') or 0
