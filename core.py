@@ -2,6 +2,8 @@
 import json
 import re
 
+# v0.8 Mythic Waters (Mythcaller Rod, the Mythic Sea dimension, the Mythic bosses): off until it is finished
+MYTHIC_SEA = False
 NS = 'ip'
 
 

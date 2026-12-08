@@ -946,6 +946,34 @@ def tempest_props():
         B(-2.4, -6.6, -4.4, -1.2, -4.0, -3.8, KELP_LT), B(-0.6, -7.4, -4.4, 0.6, -4.0, -3.8, KELP_LT),
         B(1.2, -6.2, -4.4, 2.4, -4.0, -3.8, KELP_LT),
     ], seed=181)
+    # ---- v0.8 Tide Sovereign: the Warden's crowned elder. A pale sea-glass face, a white-gold helm, a five-point
+    # crown of gold set with glowing sea-glass, a foam wave curling behind it and a beard of pearl-white foam
+    sface = face_mat(['#7FB8B0', '#6AA39C', '#94CCC4'], [
+        '........', '.gg..gg.', '.ew..we.', '........', '...nn...', '.ffffff.', '.fmmmmf.', '..ffff..'],
+        {'g': '#F2C14E', 'e': '#5FF2E0', 'w': '#FFFFFF', 'n': '#4E8A82', 'm': '#0E2A30', 'f': '#E8FFFF'})
+    splate = metal('#C8D6E0', '#EEF6FA', '#FFFFFF', rivet='#9AB0BE')
+    sgold = metal('#9A6A12', '#E0A93A', '#FFE9A8', rivet='#7A5410')
+    sglass = noise(['#5FF2E0', '#8FF8EC', '#3FD6C6'])
+    sfoam = noise(['#F0FFFF', '#D8F8FF', '#FFFFFF'])
+    crown = []
+    for (x, z, h) in [(-3.2, -4.7, 2.8), (-1.6, -4.9, 3.8), (0.0, -5.0, 5.0), (1.6, -4.9, 3.8), (3.2, -4.7, 2.8)]:
+        crown.append(B(x - 0.55, 4.6, z, x + 0.55, 4.6 + h, z + 1.0, sgold))
+        crown.append(B(x - 0.45, 4.6 + h, z + 0.05, x + 0.45, 5.5 + h, z + 0.95, sglass, light=15))
+    M['tide_sovereign_face'] = head('tide_sovereign_face', [
+        B(-4, -4, -4, 4, 4, 4, sface),
+        B(-4.6, 1.4, -4.6, 4.6, 4.6, 4.6, splate),
+        B(-4.8, -4.4, -2.6, -4.0, 1.4, 4.6, splate), B(4.0, -4.4, -2.6, 4.8, 1.4, 4.6, splate),
+        B(-4.0, -4.6, 3.8, 4.0, 1.4, 4.8, splate),
+        # the gold circlet with a sea-glass jewel over the brow
+        B(-4.8, 3.6, -4.8, 4.8, 4.8, 4.8, sgold),
+        B(-0.8, 2.6, -5.0, 0.8, 4.0, -4.7, sglass, light=15),
+        # the wave behind the crown, curling forward
+        B(-1.2, 4.8, 1.0, 1.2, 8.0, 4.8, sfoam, light=10),
+        B(-1.2, 8.0, -0.6, 1.2, 9.6, 3.6, sglass, light=12),
+        # a beard of pearl-white foam
+        B(-2.6, -7.0, -4.4, -1.2, -4.0, -3.8, sfoam), B(-0.7, -8.2, -4.4, 0.7, -4.0, -3.8, sfoam),
+        B(1.2, -6.6, -4.4, 2.6, -4.0, -3.8, sfoam),
+    ] + crown, seed=191)
     return M
 
 

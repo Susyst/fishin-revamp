@@ -787,6 +787,26 @@ def poseidon():
         put(im, [(15, 0)], '#FFFFFF')
         put(im, [(4, 11), (5, 10)], '#2FA8A0')
         T['poseidon_rod' + ('_cast' if cast else '')] = im
+    # v0.8 Relic Shard: a broken corner of an ancient tablet, gold-rimmed, a glowing rune cut into it
+    T['relic_shard'] = ascii_sprite([
+        '................',
+        '.......o........',
+        '......oGo.......',
+        '.....oGgGo......',
+        '....oGgssGo.....',
+        '...oGgsAssGo....',
+        '..oGgssAsssGo...',
+        '..oGsAAAAAssGo..',
+        '.oGgssAsAssssGo.',
+        '.oGsssAsAsssssGo',
+        'oGgssssssssssGo.',
+        'oGsssssssssGoo..',
+        'oGGGsssssGGo....',
+        '.ooGGGGGGoo.....',
+        '...ooooooo......',
+        '................'], {'o': '#2A1A04', 'G': '#C08A2E', 'g': '#FFE29A', 's': '#3A4A6E', 'A': '#5FF2E0'})
+    put(T['relic_shard'], [(7, 1), (13, 9)], '#FFFFFF')
+    put(T['relic_shard'], [(5, 10), (9, 12), (11, 8)], '#56688F')
     # armour: iron shapes, deep sea-teal that turns to gold where the light hits
     for p in ('helmet', 'chestplate', 'leggings', 'boots'):
         T[f'poseidon_{p}'] = gmap(vanilla(f'item/iron_{p}'), POSR)

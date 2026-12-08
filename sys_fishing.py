@@ -2,7 +2,7 @@
 import json
 import os
 import sys_vfx as V
-from core import NS, js, t, snbt, score_cond
+from core import MYTHIC_SEA, NS, js, t, snbt, score_cond
 from items import ITEMS
 
 FULL = 1000
@@ -36,7 +36,8 @@ def hook(dp):
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"3"}}}}] run scoreboard players set #rt ip.t 3',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"4"}}}}] run scoreboard players set #rt ip.t 4',
             f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"5"}}}}] run scoreboard players set #rt ip.t 5',
-        ])
+        ] + ([f'execute if items entity @s {slot} *[minecraft:custom_data~{{ip:{{rod:"6"}}}}] run scoreboard players set #rt ip.t 6']
+             if MYTHIC_SEA else []))
     dp.fn('fish/hook_tick', [
         'function ip:fish/cur_tick',
         'execute unless entity @s[tag=ip.held] run function ip:fish/bite_watch',
@@ -55,6 +56,7 @@ def hook(dp):
         'scoreboard players operation #tide ip.t = @s ip.tide',
         'scoreboard players set #sg ip.t 0',
         'execute if score @s ip.sg matches 1.. run scoreboard players set #sg ip.t 1',
+        'function ip:mythic/wave_odds',
     ])
     dp.fn('fish/stage', [
         'scoreboard players set #stage ip.t 0',
@@ -70,7 +72,8 @@ def hook(dp):
         # Full Tide: the boss of this rod's tier
         'execute if score #tide ip.t matches 1000.. run return run scoreboard players set @s ip.out 3',
         # v0.6 Tidal Wave: 0.7% of casts from Tide stage 3 up, one wave in the world at a time
-        'execute if score #stage ip.t matches 3 unless score #wave ip.var matches 1.. if score @s ip.r2 matches 993.. run return run scoreboard players set @s ip.out 8',
+        # v0.8: tiers 1 and 4 cleared each make waves ~15% more likely (#wv = the lowest roll that wins)
+        'execute if score #stage ip.t matches 3 unless score #wave ip.var matches 1.. if score @s ip.r2 >= #wv ip.t run return run scoreboard players set @s ip.out 8',
         # sea creature chance in per-mille, capped at 60%
         'scoreboard players operation #c ip.t = #stage ip.t',
         'scoreboard players operation #c ip.t *= #2 ip.var',
@@ -196,16 +199,26 @@ def bite(dp):
 # ---- currents: the pack times every bite itself
 # Vanilla counts its lure and bite timers only while the bobber is inside water, and a datapack can't
 # read them. So once a bobber settles on open water the pack pins it a hair above the surface (vanilla's
-# timers stop), rolls its own wait, swims a yellow wake in from 4 blocks over the last 2 seconds, and
+# timers stop), rolls its own wait, swims a yellow wake in from 6 blocks over the last 3 seconds, and
 # bites (red) exactly when the wake arrives. Reeling in during the bite rolls the fishing loot table at
 # a marker that followed the bobber, flings the catch to the player and runs the same catch logic.
-APPROACH = 40          # ticks the wake takes to swim in (0.1 blocks a tick, like vanilla's)
+APPROACH = 60          # ticks the wake takes to swim in (0.1 blocks a tick, like vanilla's)
+NIBBLES = (24, 11)     # the bobber twitches twice as the fish closes in (fw values)
 BITE_WINDOW = 30       # ticks to reel in after the bite
 WAKE = 0xFFD54A        # yellow
 WAKE_NEAR = 0xFFF06A   # bright yellow, the last half second (only the bite is red)
 BITE_RED = 0xFF3030
 OBJ = {'ip.fin': 'dummy', 'ip.wy': 'dummy', 'ip.fw': 'dummy', 'ip.bw': 'dummy', 'ip.fred': 'dummy',
        'ip.hbite': 'dummy', 'ip.vcatch': 'dummy', 'ip.fru': 'minecraft.used:minecraft.fishing_rod'}
+
+
+def wake_disp(tag, model, bb, tf):
+    """A wake light (streak or orb) summoned at the new wake marker, following it smoothly."""
+    return ('execute at @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] run summon minecraft:item_display ~ ~0.1 ~ '
+            '{Tags:["ip.wglow","' + tag + '","ip.new"],billboard:"' + bb + '",item_display:"none",brightness:{sky:15,block:15},'
+            'view_range:1.5f,teleport_duration:2,item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"ip:'
+            + model + '","minecraft:custom_model_data":{colors:[' + str(WAKE) + ']}}},transformation:{left_rotation:[0f,0f,0f,1f],'
+            'right_rotation:[0f,0f,0f,1f],' + tf + '}}')
 
 
 def currents(dp):
@@ -263,7 +276,11 @@ def currents(dp):
         # it drifted off the water (or hooked something): let vanilla have it back
         'execute unless block ~ ~-0.6 ~ minecraft:water run return run function ip:fish/cur_release',
         'execute if score @s ip.bw matches 1.. run return run function ip:fish/cur_biting',
-        'execute store result entity @s Pos[1] double 0.01 run scoreboard players get @s ip.wy',
+        'scoreboard players operation #y ip.t = @s ip.wy',
+        # v0.7.1 build-up: two nibbles (a quick dip and a plop) before the real bite
+        *[f'execute if score @s ip.fw matches {n - 1}..{n} run scoreboard players remove #y ip.t 14' for n in NIBBLES],
+        *[f'execute if score @s ip.fw matches {n} run playsound minecraft:entity.fishing_bobber.splash neutral @a ~ ~ ~ 0.25 1.7' for n in NIBBLES],
+        'execute store result entity @s Pos[1] double 0.01 run scoreboard players get #y ip.t',
         # bobbers keep their gravity whatever NoGravity says: drop the speed it builds up, or it sinks
         'data modify entity @s Motion set value [0.0d,0.0d,0.0d]',
         'scoreboard players remove @s ip.fw 1',
@@ -313,16 +330,25 @@ def currents(dp):
         'function ip:fish/wglow_kill',
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.wake","ip.new"]}',
         'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] store result entity @s Rotation[0] float 1 run random value 0..359',
-        'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] at @s rotated ~ 0 run tp @s ^ ^ ^4',
+        'scoreboard players set #try ip.t 4',
+        'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] at @s run function ip:fish/cur_wake_place',
         'scoreboard players operation @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] ip.owner = #o ip.t',
-        'execute at @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] run summon minecraft:item_display ~ ~0.1 ~ {Tags:["ip.wglow","ip.new"],'
-        'billboard:"fixed",item_display:"none",brightness:{sky:15,block:15},view_range:1.5f,teleport_duration:2,'
-        f'item:{{id:"minecraft:music_disc_far",count:1,components:{{"minecraft:item_model":"ip:fx_streak","minecraft:custom_model_data":{{colors:[{WAKE}]}}}}}},'
-        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,-0.9f],scale:[0.42f,0.42f,1.8f]}}',
+        # the fish: a bright yellow light just under the surface, trailing a ribbon of light (display
+        # entities, so the wake shows even with particles turned down)
+        wake_disp('ip.wsk', 'fx_streak', 'fixed', 'translation:[0f,0f,-1.2f],scale:[0.5f,0.5f,2.4f]'),
+        wake_disp('ip.worb', 'fx_glow_soft', 'center', 'translation:[0f,0f,0f],scale:[0.75f,0.75f,0.75f]'),
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] ip.owner = #o ip.t',
         'tag @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] remove ip.new',
         'tag @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] remove ip.new',
-        'execute on origin at @s run playsound minecraft:block.bubble_column.upwards_ambient player @s ~ ~ ~ 0.5 1.6',
+        'execute on origin at @s run playsound minecraft:block.bubble_column.upwards_ambient player @s ~ ~ ~ 0.6 1.6',
+    ])
+    # as the new wake marker, at the bobber: 6 blocks out over open water, turning 90 degrees per try
+    dp.fn('fish/cur_wake_place', [
+        'scoreboard players remove #try ip.t 1',
+        'execute rotated as @s rotated ~ 0 if block ^ ^-0.5 ^6 minecraft:water if block ^ ^0.5 ^6 #ip:open_air run return run tp @s ^ ^ ^6',
+        'execute if score #try ip.t matches ..0 rotated as @s rotated ~ 0 run return run tp @s ^ ^ ^3',
+        'execute rotated as @s run tp @s ~ ~ ~ ~90 ~',
+        'function ip:fish/cur_wake_place',
     ])
     dp.fn('fish/cur_wake', [
         'tag @s add ip.hcur',
@@ -330,17 +356,20 @@ def currents(dp):
         'scoreboard players operation #fw ip.t = @s ip.fw',
         'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t at @s facing entity @e[type=minecraft:fishing_bobber,tag=ip.hcur,limit=1] feet rotated ~ 0 run function ip:fish/cur_wake_m',
         'tag @s remove ip.hcur',
-        # a soft ripple of light on the bobber, three times as it comes
-        *[f'execute if score @s ip.fw matches {n} run ' + g for n in (30, 20) for g in V.glow('shore', 77, WAKE, 0.08)],
-        *[f'execute if score @s ip.fw matches 10 run ' + g for g in V.glow('shore', 77, WAKE_NEAR, 0.08)],
+        # a soft ripple of light on the bobber, three times as it comes, louder each time
+        *[f'execute if score @s ip.fw matches {n} run ' + g for n in (45, 30) for g in V.glow('shore', 77, WAKE, 0.08)],
+        *[f'execute if score @s ip.fw matches 15 run ' + g for g in V.glow('shore', 77, WAKE_NEAR, 0.08)],
+        *[f'execute if score @s ip.fw matches {n} on origin at @s run playsound minecraft:entity.fish.swim player @s ~ ~ ~ {v} {p}'
+          for n, v, p in ((45, 0.35, 1.1), (30, 0.55, 1.25), (15, 0.8, 1.4))],
     ])
-    # as the wake marker, facing the bobber: glide the ribbon after it
+    # as the wake marker, facing the bobber: glide the light after it
     dp.fn('fish/cur_wake_m', [
         'tp @s ^ ^ ^0.1',
         'scoreboard players operation #tk ip.t = #fw ip.t',
         'scoreboard players operation #tk ip.t %= #2 ip.var',
-        'execute as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run tp @s ^ ^0.1 ^0.1 facing ^ ^0.1 ^2',
-        f'execute if score #fw ip.t matches 10 as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run data modify entity @s item.components."minecraft:custom_model_data".colors[0] set value {WAKE_NEAR}',
+        'execute as @e[type=minecraft:item_display,tag=ip.wsk] if score @s ip.owner = #o ip.t run tp @s ^ ^0.1 ^0.1 facing ^ ^0.1 ^2',
+        'execute as @e[type=minecraft:item_display,tag=ip.worb] if score @s ip.owner = #o ip.t run tp @s ^ ^0.12 ^0.1',
+        f'execute if score #fw ip.t matches 15 as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run data modify entity @s item.components."minecraft:custom_model_data".colors[0] set value {WAKE_NEAR}',
         'execute unless block ~ ~-0.5 ~ minecraft:water run return 0',
         # the wake head: churned water and a few bubbles under the light
         'particle minecraft:fishing ~ ~0.05 ~ 0.05 0 0.05 0.01 2 normal @a[distance=..48]',
@@ -584,7 +613,7 @@ def tide(dp):
         'playsound minecraft:block.conduit.activate player @s ~ ~ ~ 1 0.8',
         'playsound minecraft:ambient.underwater.loop.additions.ultra_rare player @s ~ ~ ~ 1 1',
         # Poseidon's Rod: Strength II for 10 seconds
-        'execute if score @s ip.rodt matches 5 run effect give @s minecraft:strength 10 1',
+        'execute if score @s ip.rodt matches 5.. run effect give @s minecraft:strength 10 1',
     ])
     # kill rewards
     from sys_creatures import KILL_TIERS
@@ -709,6 +738,10 @@ def hud(dp):
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"5"}}] run return run function ip:hud/tide',
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"5"}}] run return run function ip:hud/tide',
+    ] + ([
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"6"}}] run return run function ip:hud/tide',
+        'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"6"}}] run return run function ip:hud/tide',
+    ] if MYTHIC_SEA else []) + [
         'execute if score @s ip.hud matches 1.. run function ip:hud/tide',
     ])
     dp.fn('hud/tide', [

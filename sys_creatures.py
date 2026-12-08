@@ -50,10 +50,14 @@ SKIN_HEADS = {'sea_walker': 'sea_walker_face', 'barnacle_brute': 'barnacle_brute
               'siren_thrall': 'siren_thrall_face', 'storm_rider': 'storm_rider_face'}
 SKINNED = {'sea_walker', 'ink_spitter', 'drowned_diver', 'barnacle_brute', 'reef_knight', 'boarding_pirate',
            'deep_lurker', 'siren', 'bellringer', 'siren_thrall', 'storm_rider',
-           'wave_warden_1', 'wave_warden_2', 'wave_warden_3', 'wave_warden_4'}
+           'wave_warden_1', 'wave_warden_2', 'wave_warden_3', 'wave_warden_4',
+           'tide_sovereign_1', 'tide_sovereign_2', 'tide_sovereign_3', 'tide_sovereign_4'}
 # creatures that share one skin (the Wave Warden comes in one strength per rod tier)
 SKIN_ALIAS = {f'wave_warden_{n}': 'wave_warden' for n in range(1, 5)}
 SKIN_HEADS.update({f'wave_warden_{n}': 'wave_warden_face' for n in range(1, 5)})
+# v0.8: the Tide Sovereign replaces the Warden once its angler has beaten Poseidon
+SKIN_ALIAS.update({f'tide_sovereign_{n}': 'tide_sovereign' for n in range(1, 5)})
+SKIN_HEADS.update({f'tide_sovereign_{n}': 'tide_sovereign_face' for n in range(1, 5)})
 HEAD_ONLY = {'brine_squid', 'thunder_squid', 'maelstrom_kraken', 'mossback_hatchling'}     # the 3D head model is the whole creature
 # guardian-based creatures: an invisible guardian carries a display model that turns with it
 BODY = {'reef_stalker': 'reef_stalker_body', 'coral_guard': 'coral_guard_body', 'angler': 'angler_body',
@@ -191,6 +195,17 @@ for _n in range(1, 5):
              lore=dict(where='The last wave of a Tidal Wave (rare catch at Tide 3+)',
                        drops='A Tidal Cache, Booster Pearls, chest-only books',
                        tip='Back off from the small ring. When the wide ring of foam rolls out, get in close.'))
+
+# v0.8: the Tide Sovereign, the Warden's crowned elder (waves fished by an angler who has beaten Poseidon)
+SOV_HP = {1: 210, 2: 330, 3: 480, 4: 620}
+SOV_DMG = {1: 9, 2: 12, 3: 15, 4: 18}
+for _n in range(1, 5):
+    creature(f'tide_sovereign_{_n}', 'Tide Sovereign', 'zombie', SOV_HP[_n], 'rare', dmg=SOV_DMG[_n], speed=0.23,
+             scale=1.95, kb=0.95, equip={'mainhand': held('trident')}, flags={'melee', 'fling', 'warden', 'sovereign'},
+             rare=True, bestiary=(_n == 1),
+             lore=dict(where='The last wave of a Tidal Wave, once you have beaten Poseidon',
+                       drops='A Tidal Cache, a Booster Pearl, Relic Shards',
+                       tip='Like the Warden, plus Crown Surge: step out of the gold rings under your feet.'))
 
 KILL_TIERS = {'t1': 60, 't1s': 22, 't2': 75, 't3': 90, 't4': 105, 'rare': 180}   # v0.6.1: x1.5
 ABYSS = ['deep_lurker', 'siren', 'angler']
@@ -1051,7 +1066,8 @@ EVERYDAY = {
     'minion': [[_v('experience_bottle', 1, 3), _v('iron_nugget', (1, 3), 3), _v('gold_nugget', (1, 3), 2), _v('arrow', (2, 4), 2)], 0.25],
 }
 RARE_TIER = {'barnacle_brute': 't2', 'reef_knight': 't2', 'bellringer': 't3', 'maelstrom_kraken': 't4',
-             'wave_warden_1': 't1', 'wave_warden_2': 't2', 'wave_warden_3': 't3', 'wave_warden_4': 't4'}
+             'wave_warden_1': 't1', 'wave_warden_2': 't2', 'wave_warden_3': 't3', 'wave_warden_4': 't4',
+             'tide_sovereign_1': 't2', 'tide_sovereign_2': 't3', 'tide_sovereign_3': 't4', 'tide_sovereign_4': 't4'}
 BOSS_EVERYDAY = {
     'brinebeard': [_ev([_v('emerald', (3, 6))], 1.0), _ev([_v('gold_ingot', (2, 4))], 1.0),
                    _ev([_v('golden_apple', 1, 3), _v('name_tag', 1, 2), _v('saddle', 1, 1), _v('diamond', 1, 2)], 0.5)],
@@ -1153,6 +1169,11 @@ def loot_tables(dp):
                                  pool(mats[n], rolls=2),
                                  pool([book('treasure_sense', min(3, n)), book('chest_magnet', 1 + n // 3),
                                        book('bountiful', 1 + n // 3), book('seastride', 1 + n // 3)], 0.3 + 0.1 * n)]
+        # the Sovereign: the Warden's spoils, a pearl every time, and a Mythic Relic Shard
+        L[f'tide_sovereign_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARLS]),
+                                    pool(mats[n], rolls=3), pool([item('relic_shard')], 0.3 + 0.1 * n),
+                                    pool([book('treasure_sense', min(3, n + 1)), book('chest_magnet', 1 + (n + 1) // 3),
+                                          book('bountiful', 1 + (n + 1) // 3), book('seastride', 2)], 0.5 + 0.1 * n)]
     # caught with the Abyssal Rod (tag ip.bounty): the first drop rolls once more
     bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
               'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}

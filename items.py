@@ -1,6 +1,6 @@
 import re
 """Every custom item in v0.3: base item, name, rarity, lore, stats and components."""
-from core import (t, line, BLANK, COL, RARITY_LABEL, VANILLA_RARITY, NS, roman)
+from core import (t, line, BLANK, COL, RARITY_LABEL, VANILLA_RARITY, NS, roman, MYTHIC_SEA)
 
 MISC_BASE = 'minecraft:music_disc_far'   # non-ingredient items (no recipes use music discs)
 
@@ -164,6 +164,12 @@ Item('poseidon_crest', 'minecraft:infested_mossy_stone_bricks', "Poseidon's Cres
      desc=['The seal of the sea god, struck', 'in sunken gold. Only Poseidon', 'drops it. Crafts his gear.'], glint=True)
 Item('tidal_essence', 'minecraft:infested_chiseled_stone_bricks', 'Tidal Essence', 'mythic', 'BOSS DROP',
      desc=['The whole tide, held still in a', 'drop. Only Poseidon drops it.', 'Crafts his gear.'], glint=False)
+# v0.8 Mythic Waters materials (each on its own unobtainable block, so recipes tell them apart)
+Item('relic_shard', 'minecraft:budding_amethyst', 'Relic Shard', 'mythic', 'MATERIAL',
+     desc=['A piece of a tablet older than', 'Poseidon, carved with every', 'sea\'s name. From the Tide', 'Sovereign and Mythic bosses.'], glint=False)
+if MYTHIC_SEA:
+    Item('hringorm_scale', 'minecraft:bedrock', 'Hringorm Rune-Scale', 'mythic', 'BOSS DROP',
+         desc=['A scale as wide as a shield,', 'its rune still burning cold.', 'Only Hringorm drops it.'], glint=False)
 Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', stack=1,
      desc=['Throw it into the Conduit of a', 'finished Altar of Poseidon to', 'call him up. The Almanac shows', 'how to build the altar.'],
      glint=True)
@@ -171,14 +177,17 @@ Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', s
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
                   'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice',
                   'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard', 'poseidon_crest', 'tidal_essence',
-                  'mossback_shell', 'venom_spine', 'gloom_lure', 'manta_wing']
+                  'mossback_shell', 'venom_spine', 'gloom_lure', 'manta_wing', 'relic_shard'] + (['hringorm_scale'] if MYTHIC_SEA else [])
 # ingredient bases that are blocks a player could place
 PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void',
                    'storm_core': 'minecraft:barrier', 'leviathan_scale': 'minecraft:light',
                    'leviathan_fang': 'minecraft:infested_cobblestone', 'trident_shard': 'minecraft:infested_stone',
                    'poseidon_crest': 'minecraft:infested_mossy_stone_bricks', 'tidal_essence': 'minecraft:infested_chiseled_stone_bricks',
                    'mossback_shell': 'minecraft:infested_stone_bricks', 'venom_spine': 'minecraft:reinforced_deepslate',
-                   'gloom_lure': 'minecraft:infested_cracked_stone_bricks', 'manta_wing': 'minecraft:infested_deepslate'}
+                   'gloom_lure': 'minecraft:infested_cracked_stone_bricks', 'manta_wing': 'minecraft:infested_deepslate',
+                   'relic_shard': 'minecraft:budding_amethyst'}
+if MYTHIC_SEA:
+    PLACEABLE_BASES['hringorm_scale'] = 'minecraft:bedrock'
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -301,6 +310,17 @@ Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHI
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
                  line(('Full Tide bosses: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
+
+# v0.8 tier 6: only a Mythbound angler (one who has beaten Poseidon) calls up the Mythic bosses, and only in the ocean
+if MYTHIC_SEA:
+    Item('mythcaller_rod', 'minecraft:fishing_rod', 'Mythcaller Rod', 'mythic', 'FISHING ROD', stack=1, model='rod',
+         stats={'scc': 30, 'tg': 50, 'sz': 50}, data={'rod': '6'},
+         desc=['Poseidon\'s own line, rewound', 'with the tide he left behind.', 'Full Tide gives you Strength II', 'for 10 seconds.'],
+         extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
+                     line(('Full Tide in the ocean: ', 'gray'), ('a Mythic boss', 'light_purple')),
+                     line(('  (Mythbound anglers only)', 'dark_gray')),
+                     line(('Full Tide elsewhere: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
+         comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # =============================================================== rod weapons
 def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_lines, data, desc, extra_ench=None,

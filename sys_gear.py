@@ -1,7 +1,7 @@
 """Player stats, armor set bonuses, the 4 equipment slots, Callings of the Sea, upgrades,
 movement items, Kraken Ink and the server-wide Conches."""
 import sys_vfx as V
-from core import NS, js, t, sel, sel_kv
+from core import NS, js, t, sel, sel_kv, MYTHIC_SEA
 from items import ITEMS, EQUIPMENT_IDS, CALLINGS, EQ_SLOT_NAMES
 from sys_base import OBJECTIVES
 
@@ -54,6 +54,10 @@ def stats(dp):
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"4"}}] run function ip:stats/add/stormcaller_rod',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"5"}}] run function ip:stats/add/poseidon_rod',
         'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"5"}}] run function ip:stats/add/poseidon_rod',
+    ] + ([
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rod:"6"}}] run function ip:stats/add/mythcaller_rod',
+        'execute if score @s ip.rodt matches 0 if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{rod:"6"}}] run function ip:stats/add/mythcaller_rod',
+    ] if MYTHIC_SEA else []) + [
         # the Crown of Poseidon: Conduit Power everywhere
         'execute if items entity @s armor.head *[minecraft:custom_data~{ip:{id:"crown_of_poseidon"}}] run effect give @s minecraft:conduit_power 15 0 true',
         # the Stormcaller doubles its Sea Creature Chance while a Storm Conch rules the sea
@@ -721,6 +725,8 @@ def deaths(dp):
         'execute if entity @s[tag=ip.set_abyssal] run function ip:stats/set_abyssal_off',
         'execute if entity @s[tag=ip.set_tempest] run function ip:stats/set_tempest_off',
         'execute if entity @s[tag=ip.set_poseidon] run function ip:stats/set_poseidon_off',
+        # v0.8: died in the Mythic Sea (nothing dropped: keep_inventory is on there); sent home after the respawn
+    ] + (['execute if entity @s[tag=ip.inmyth] run function ip:mythic/died'] if MYTHIC_SEA else []) + [
         # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',

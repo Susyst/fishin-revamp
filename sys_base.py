@@ -1,8 +1,8 @@
 """Load, tick, scoreboards, player setup and shared utilities."""
 import json
-from core import NS, js, t
+from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.7.0'
+PACK_VERSION = '0.7.1'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
@@ -57,6 +57,7 @@ def build(dp):
         'schedule function ip:tick_slow 20t replace',
         # every pack recipe shows in the recipe book from the start (also for players online during a /reload)
         'execute as @a run function ip:player/recipes',
+    ] + (['function ip:mythic/load'] if MYTHIC_SEA else []) + [   # v0.8: is the Mythic Sea loaded? (needs a restart)
     ]
     dp.fn('load', lines)
     recs = sorted(p.split('/')[-1][:-5] for p in dp.files if p.startswith('data/ip/recipe/'))
@@ -81,6 +82,10 @@ def build(dp):
         'scoreboard players operation #t5 ip.var = #tick ip.var',
         'scoreboard players operation #t5 ip.var %= #5 ip.var',
         'execute as @a[tag=!ip.init] run function ip:player/init',
+    ] + ([  # v0.8 Mythic Sea trips and arenas
+        'execute as @e[type=minecraft:marker,tag=ip.mtrip] at @s run function ip:mythic/trip_tick',
+        'execute as @e[type=minecraft:marker,tag=ip.marena] at @s run function ip:mythic/arena_tick',
+    ] if MYTHIC_SEA else []) + [
         'execute as @a at @s run function ip:player/tick',
         'execute as @e[type=minecraft:fishing_bobber,tag=!ip.hk] run function ip:fish/hook_init',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s run function ip:fish/hook_tick',
@@ -140,8 +145,9 @@ def build(dp):
         'execute as @e[tag=ip.sc,tag=!ip.boss] at @s run function ip:creature/tick_slow',
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick_slow',
         'execute as @e[tag=ip.lpart] run function ip:boss/leviathan/orphan',
+        'execute as @e[tag=ip.hpart] run function ip:boss/leviathan/orphan',
         'execute as @e[type=minecraft:marker,tag=ip.palt] run function ip:boss/poseidon/orphan',
-    ])
+    ] + (['function ip:mythic/slow'] if MYTHIC_SEA else []))
 
     # ------------------------------------------------------------ player
     dp.fn('player/init', [
@@ -172,6 +178,7 @@ def build(dp):
     ])
     dp.fn('player/tick', [
         'execute if score @s ip.deaths matches 1.. run function ip:player/died',
+    ] + (['execute if score #t10 ip.var matches 0 if entity @s[tag=ip.mback] run function ip:mythic/back_check'] if MYTHIC_SEA else []) + [
         'execute if score @s ip.menu matches 1.. run function ip:menu/dispatch',
         # right click with a rod weapon (carrot on a stick base)
         'execute if score @s ip.rodu matches 1.. run function ip:weapon/use',
@@ -234,13 +241,14 @@ def build(dp):
         'execute if score @s ip.hud matches 1.. run scoreboard players remove @s ip.hud 1',
         # rejoin: cancel a struggle that was running when they left
         'execute if score @s ip.leave matches 1.. run function ip:player/rejoin',
+        'function ip:mythic/player_slow',
     ])
     dp.fn('player/rejoin', [
         'scoreboard players set @s ip.leave 0',
         'function ip:player/rp_check',
         'function ip:player/recipes',
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
-    ])
+    ] + (['execute if dimension ip:mythic_sea run function ip:mythic/rejoin'] if MYTHIC_SEA else []))
 
     # ------------------------------------------------------------ input predicates
     dp.predicate('sneak_key', {'type': 'minecraft:entity_properties', 'entity': 'this',

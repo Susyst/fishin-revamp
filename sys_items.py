@@ -119,6 +119,10 @@ def recipes(dp, almanac_stack):
     # ---- Poseidon: the offering is made from Leviathan drops; his gear from his own Crest and Tidal Essence
     shaped(dp, 'trident_offering', [' S ', 'LTL', ' L '], {'S': 'trident_shard', 'L': 'leviathan_scale', 'T': 'minecraft:trident'}, 'trident_offering')
     shaped(dp, 'poseidon_rod', ['  E', ' EC', 'E S'], {'E': 'tidal_essence', 'C': 'poseidon_crest', 'S': 'minecraft:string'}, 'poseidon_rod')
+    # v0.8: Poseidon's Rod rewound with his own tide
+    if 'mythcaller_rod' in ITEMS:
+        shaped(dp, 'mythcaller_rod', ['E E', 'PRP', 'PCP'], {'E': 'tidal_essence', 'P': 'ench_prismarine', 'R': 'poseidon_rod',
+                                                         'C': 'poseidon_crest'}, 'mythcaller_rod')
     PZ = {'E': 'tidal_essence', 'C': 'poseidon_crest'}
     shaped(dp, 'poseidon_helmet', ['ECE', 'E E'], PZ, 'poseidon_helmet')
     shaped(dp, 'poseidon_chestplate', ['E E', 'ECE', 'EEE'], PZ, 'poseidon_chestplate')
@@ -292,8 +296,19 @@ def admin(dp):
     gear_kinds = ('FISHING ROD', 'ROD WEAPON', 'SWORD', 'TRIDENT', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS', 'NECKLACE',
                   'CLOAK', 'BELT', 'BRACELET', 'CONCH', 'MOVEMENT', 'THROWABLE')
     mat_kinds = ('MATERIAL', 'BOSS DROP', 'FOOD', 'CONSUMABLE', 'UPGRADE', 'TROPHY', 'CALLING OF THE SEA', 'TREASURE', 'SUMMON', 'BOOSTER PEARL')
-    for name, kinds in (('give_gear', gear_kinds), ('give_materials', mat_kinds)):
-        dp.fn(f'admin/{name}', [f'loot give @s loot {NS}:items/{i}' for i, it in ITEMS.items() if it.kind in kinds])
+    # ~100 items don't fit in an inventory: fill a row of chests in front of you (27 per chest, one gap between)
+    for name, kinds, dist in (('give_gear', gear_kinds, 3), ('give_materials', mat_kinds, 5)):
+        ids = [i for i, it in ITEMS.items() if it.kind in kinds and i not in NO_LOOT]
+        cmds = []
+        for c in range(0, len(ids), 27):
+            k = c // 27
+            at = f'execute at @s rotated ~ 0 positioned ^{-2 * k} ^ ^{dist} align xyz run'
+            cmds += [f'{at} setblock ~ ~ ~ minecraft:chest',
+                     f'{at} data remove block ~ ~ ~ Items']
+            cmds += [f'{at} loot insert ~ ~ ~ loot {NS}:items/{i}' for i in ids[c:c + 27]]
+        n = (len(ids) + 26) // 27
+        cmds.append(f'tellraw @s {js([t("[Item Progression] ", "dark_aqua"), t(f"{len(ids)} items placed in {n} chests in front of you.", "aqua")])}')
+        dp.fn(f'admin/{name}', cmds)
     # builds a finished Altar of Poseidon (underwater) in front of you, for testing
     from sys_poseidon import ALTAR
     dp.fn('admin/build_altar', [

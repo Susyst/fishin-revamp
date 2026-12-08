@@ -16,7 +16,7 @@ from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
 FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'}
 HANDHELD = {'undertow', 'squall_trident', 'poseidon_trident'}
-RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod', 'poseidon_rod'}
+RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod', 'poseidon_rod', 'mythcaller_rod'}
 CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
 ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest', 'poseidon', 'poseidon_crown']
 
@@ -426,7 +426,7 @@ def items(rp):
         bases.setdefault(it.base, []).append(it.id)
     op_only = {'command_block', 'chain_command_block', 'repeating_command_block', 'structure_block', 'structure_void',
                'test_block', 'test_instance_block', 'debug_stick', 'jigsaw', 'barrier', 'light', 'petrified_oak_slab',
-               'reinforced_deepslate'}
+               'reinforced_deepslate', 'budding_amethyst', 'bedrock', 'spawner', 'end_portal_frame'}
     for base, ids in sorted(bases.items()):
         short = base.split(':')[1]
         if len(ids) == 1 and ids[0] in T and (short in op_only or short.startswith('infested_')):

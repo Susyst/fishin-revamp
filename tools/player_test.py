@@ -100,7 +100,7 @@ class Tests:
     # ------------------------------------------------------------ fishing
     def cast(self, who='Angler', aim=WATER_AIM, r=None):
         """Cast, optionally force the bobber's rolls (r1, r2, r3), and wait for the !!! bite alert."""
-        self.cmd('scoreboard players set #bite pt 0', 'scoreboard players set #minmy pt 0',
+        self.cmd('scoreboard players set #bite pt 0', 'scoreboard players set #minmy pt 0', 'scoreboard players set #wake pt 0',
                  f'player {who} look at {aim}', f'player {who} use once')
         if not self.until(self.owns(who), 8):
             return 'no bobber'
@@ -438,6 +438,8 @@ class Tests:
         self.reset()
         self.clean_world()
         if self.fish('normal catch', 'driftwood_rod', (999, 999, 999)):
+            wake = self.score('#wake', 'pt') or 0
+            self.check('v0.7.1: the yellow wake swims in for about 3 s before the bite', 40 <= wake <= 70, f'{wake} ticks')
             tide = self.score('Angler', 'ip.tide') or 0
             self.check('normal catch: Tide goes up by at least 40 (v0.6.1)', tide >= 40, f'tide {tide}')
         # v0.6.1: the Tide Tonic adds 150 Tide

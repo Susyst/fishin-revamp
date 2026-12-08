@@ -46,6 +46,9 @@ PAL = {
     'venom': dict(core=0xFFE8FA, main=0xFF4FB8, deep=0x7A1050, acc=0xC8FF4A),
     'gloom': dict(core=0xE8FFF8, main=0x3FF2C0, deep=0x08262A, acc=0xFFF27A),
     'manta': dict(core=0xFFFFFF, main=0x9C8CFF, deep=0x241A6B, acc=0x7FF2FF),
+    # v0.8 Mythic Waters: Hringorm's cold rune-light, and the venom its runes leave in the water
+    'rune': dict(core=0xF0FFFF, main=0x6FE8FF, deep=0x12306A, acc=0xA8FFD8),
+    'runevenom': dict(core=0xF2FFE8, main=0x7DFF8A, deep=0x0F4A2A, acc=0x6FE8FF),
 }
 PAL_ID = {name: i + 1 for i, name in enumerate(PAL)}
 TIER_PAL = {'t1': 'shore', 't1s': 'shore', 't2': 'reef', 't3': 'abyss', 't4': 'tempest',

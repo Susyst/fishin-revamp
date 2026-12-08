@@ -7,6 +7,7 @@ do (casting, reeling, right clicks, attacks) goes through the real game code.
 
 It also records what happened each tick so the Python side can check it afterwards:
   #bite pt        ticks a !!! bite marker existed       #warn pt   ticks a boss warning circle existed
+  #wake pt        ticks the yellow bite wake existed
   #phase2 pt      1 once any boss reached phase 2       #minmy pt  lowest bobber Y speed x1000 in water
   <bot> pt.maxy   highest Y x100                        <bot> pt.minhp  lowest health x10
 """
@@ -58,6 +59,7 @@ def main(out):
     ]) + '\n')
     write(base, 'data/ipbot/function/tick.mcfunction', '\n'.join([
         'execute if entity @e[type=minecraft:text_display,tag=ip.bite] run scoreboard players add #bite pt 1',
+        'execute if entity @e[type=minecraft:item_display,tag=ip.worb] run scoreboard players add #wake pt 1',
         'execute if entity @e[tag=ip.fx_warn] run scoreboard players add #warn pt 1',
         'execute if entity @e[tag=ip.boss,scores={ip.phase=1..}] run scoreboard players set #phase2 pt 1',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s if block ~ ~ ~ minecraft:water run function ipbot:bobber',

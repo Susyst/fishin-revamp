@@ -438,20 +438,20 @@ def build(dp):
         'execute as @a[tag=ip.atk,limit=1] run scoreboard players operation #ss ip.t = @s ip.ss',
         'scoreboard players set #tb ip.t 0',
         'execute at @s run particle minecraft:crit ~ ~0.7 ~ 0.3 0.3 0.3 0.2 8 force @a[distance=..32]',
-        'execute as @e[tag=ip.b_leviathan] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/apply',
+        'execute as @e[tag=ip.boss] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/apply',
         'tag @a[tag=ip.atk] remove ip.atk',
     ])
     dp.fn('boss/leviathan/lash_body', [
         'scoreboard players operation #lo ip.t = @s ip.owner',
-        'execute as @e[tag=ip.b_leviathan,tag=!ip.lashed] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/hit',
+        'execute as @e[tag=ip.boss,tag=!ip.lashed] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/hit',
     ])
     dp.fn('boss/leviathan/blink_body', [
         'scoreboard players operation #lo ip.t = @s ip.owner',
-        'execute as @e[tag=ip.b_leviathan,tag=!ip.lashed] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/blink_hit',
+        'execute as @e[tag=ip.boss,tag=!ip.lashed] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/blink_hit',
     ])
     dp.fn('boss/leviathan/squall_body', [
         'scoreboard players operation #lo ip.t = @s ip.owner',
-        'execute as @e[tag=ip.b_leviathan] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/squall_bank',
+        'execute as @e[tag=ip.boss] if score @s ip.uid = #lo ip.t at @s run function ip:weapon/squall_bank',
     ])
 
     # ---------------------------------------------------------------- death and cleanup
@@ -486,7 +486,7 @@ def build(dp):
     dp.fn('boss/leviathan/orphan', [
         'scoreboard players operation #o ip.t = @s ip.owner',
         'scoreboard players set #f ip.t 0',
-        'execute as @e[tag=ip.b_leviathan] if score @s ip.uid = #o ip.t run scoreboard players set #f ip.t 1',
+        'execute as @e[tag=ip.boss] if score @s ip.uid = #o ip.t run scoreboard players set #f ip.t 1',
         'execute if score #f ip.t matches 0 run kill @s',
     ])
 

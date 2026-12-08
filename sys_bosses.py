@@ -5,7 +5,7 @@ phases change at set health and show on the boss bar, big attacks leave an Openi
 and everyone who hit the boss gets their own loot.
 """
 import sys_vfx as V
-from core import js, t
+from core import js, t, MYTHIC_SEA
 from sys_base import OBJECTIVES
 from sys_fx import payload, projectile, life, summon_display, DISPLAY_ITEM, IDENT, PROJ_PAL
 from sys_creatures import BOSS_EVERYDAY, summon_cmd, prop, dyed, NO_DROPS, pool, item, book, vitem, skin, INVISIBLE
@@ -320,7 +320,9 @@ def common(dp):
     by_tier = {}
     for bid, tier in TIER_OF.items():
         by_tier.setdefault(tier, []).append(bid)
-    sft = []
+    # v0.8: a Mythbound angler with the Mythcaller Rod, hooked in an ocean: a Mythic boss (in the Mythic Sea)
+    sft = ['execute if score #hrod ip.t matches 6.. if biome ~ ~ ~ #minecraft:is_ocean '
+           'if entity @a[tag=ip.me,advancements={ip:bestiary/poseidon=true}] if function ip:mythic/call run return 1'] if MYTHIC_SEA else []
     for tier in sorted(by_tier):
         sel = '..1' if tier == 1 else (str(tier) if tier < max(by_tier) else f'{tier}..')
         own = by_tier[tier]
@@ -435,6 +437,7 @@ def common(dp):
         'execute if score @s ip.age matches 1 run function ip:boss/intro_title',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/intro_tick',
         'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/intro_tick',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/intro_tick' for bid, b in BOSSES.items() if b.get('own_intro')] + [
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/cine/{bid}_intro' for bid in BOSSES] + [
         'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
         'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
@@ -466,8 +469,19 @@ def common(dp):
         'execute store result score #h ip.t run data get entity @s Health 10',
         'execute if entity @s[tag=ip.open] if score #h ip.t < @s ip.hp run function ip:boss/double_dmg',
         'execute if entity @s[tag=ip.b_poseidon] if score #h ip.t < @s ip.hp run function ip:boss/poseidon/guard_dmg',
+        # v0.8 Mythic bosses keep half of every hit, like Poseidon
+        'execute if entity @s[tag=ip.mythic] if score #h ip.t < @s ip.hp run function ip:boss/mythic_guard',
         'scoreboard players operation @s ip.hp = #h ip.t',
         'execute if score @s ip.phase matches 0 run function ip:boss/phase_check',
+    ])
+    dp.fn('boss/mythic_guard', [
+        'scoreboard players operation #lost ip.t = @s ip.hp',
+        'scoreboard players operation #lost ip.t -= #h ip.t',
+        'scoreboard players operation #h ip.t = @s ip.hp',
+        'scoreboard players operation #lost ip.t /= #2 ip.var',
+        'execute if score #lost ip.t matches ..0 run scoreboard players set #lost ip.t 1',
+        'scoreboard players operation #h ip.t -= #lost ip.t',
+        'execute store result entity @s Health float 0.1 run scoreboard players get #h ip.t',
     ])
     dp.fn('boss/double_dmg', [
         'scoreboard players operation #lost ip.t = @s ip.hp',
@@ -524,6 +538,7 @@ def common(dp):
         'execute if entity @s[tag=ip.b_siren_queen] run particle minecraft:note ~ ~2.5 ~ 0.8 0.5 0.8 1 2 force @a[distance=..48]',
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/dying_tick',
         'execute if entity @s[tag=ip.b_poseidon] run particle minecraft:splash ~ ~3 ~ 1.5 2 1.5 0.3 30 force @a[distance=..48]',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/dying_tick' for bid, b in BOSSES.items() if b.get('own_dying')] + [
         'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run function ip:vfx/boss_burst',
         'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run function ip:vfx/boss_burst',
@@ -539,8 +554,10 @@ def common(dp):
               'function ip:vfx/boss_spawn', 'function ip:vfx/helix/gold']
     for bid in BOSSES:
         finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
-    finish += ['execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
+    finish += (['execute if entity @s[tag=ip.mythic] run function ip:mythic/boss_done'] if MYTHIC_SEA else []) + [
+               'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
                'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
+               ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/remove' for bid, b in BOSSES.items() if b.get('own_remove')] + [
                'execute on passengers run kill @s', 'function ip:creature/silent_kill']
     dp.fn('boss/finish', finish)
     for bid, b in BOSSES.items():
@@ -574,8 +591,10 @@ def common(dp):
         'function ip:boss/cleanup',
         # give the angler their Full Tide back
         'execute as @a if score @s ip.pid = #o ip.t run function ip:boss/refund',
+    ] + (['execute if entity @s[tag=ip.mythic] run function ip:mythic/boss_left'] if MYTHIC_SEA else []) + [
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
         'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
+    ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/remove' for bid, b in BOSSES.items() if b.get('own_remove')] + [
         'execute on passengers run kill @s',
         'function ip:creature/silent_kill',
     ])

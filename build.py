@@ -20,6 +20,10 @@ import sys_weapons
 import sys_guide
 import sys_vfx
 import sys_tidal
+from core import MYTHIC_SEA
+if MYTHIC_SEA:
+    import sys_hringorm    # registers the Mythic boss before the boss framework is built
+import sys_mythic
 
 from sys_base import PACK_VERSION as VERSION   # one place: sys_base.PACK_VERSION
 
@@ -38,6 +42,9 @@ def build_datapack():
     sys_weapons.build(dp)
     sys_guide.build(dp)
     sys_tidal.build(dp)
+    if MYTHIC_SEA:
+        sys_hringorm.build(dp)
+    sys_mythic.build(dp)
     sys_vfx.build(dp)        # after every module has registered its labels
     sys_fx.build(dp)
     sys_base.build(dp)       # last: writes every objective registered by the other modules

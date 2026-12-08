@@ -776,13 +776,55 @@ def wave_warden():
     return s.im
 
 
+def tide_sovereign():
+    """v0.8 Tide Sovereign: white-gold plate over the Warden's build, a gold-trimmed royal mantle of foam and sea-glass,
+    a glowing crowned-wave sigil on the chest and gold greaves with sea-glass studs."""
+    s = Skin(191)
+    plate = m_plates('#DCE8EE', '#AFC2CE', '#FFFFFF', rows=3)
+    s.fill('body', plate)
+    s.fill('arm', plate)
+    s.fill('arm', plate, faces=('top',))
+    s.fill('leg', m_metal('#C8D6E0', '#9AB0BE', '#FFFFFF'))
+    gold, gold_d, glass, glass_d, foam = '#F2C14E', '#9A6A12', '#5FF2E0', '#2FB8A8', '#F0FFFF'
+    # the royal mantle: foam over the shoulders with a gold hem
+    s.around('body', 0, lambda k, f, u: foam if (k + u) % 3 else '#D8F8FF')
+    s.around('body', 1, lambda k, f, u: gold if k % 2 else gold_d)
+    s.around('arm', 0, lambda k, f, u: foam)
+    s.around('arm', 1, lambda k, f, u: gold)
+    # the sigil: a crown over a wave, in glowing sea-glass
+    for u, v in ((2, 3), (4, 3), (6, 3), (2, 4), (3, 4), (4, 4), (5, 4), (6, 4)):
+        s.set('body', 'front', min(u, 7), v, gold)
+    for u, v in ((1, 6), (2, 5), (3, 6), (4, 7), (5, 6), (6, 5), (7, 6)):
+        s.set('body', 'front', u, v, glass)
+    for u, v in ((2, 6), (5, 7)):
+        s.set('body', 'front', u, v, glass_d)
+    # a gold belt with a sea-glass clasp, and a sea-glass sash down the back
+    s.around('body', 9, lambda k, f, u: gold if k % 3 else gold_d)
+    s.set('body', 'front', 3, 9, glass)
+    s.set('body', 'front', 4, 9, glass)
+    for v in range(2, 9):
+        s.set('body', 'back', 3, v, glass_d)
+        s.set('body', 'back', 4, v, glass)
+    # gold gauntlets and greaves, each with a glowing stud
+    s.fill('arm', m_metal('#C08A2E', '#7A5410', '#FFE9A8'), v0=8)
+    s.set('arm', 'front', 1, 9, glass)
+    s.set('arm', 'front', 2, 9, glass)
+    s.fill('leg', m_metal('#C08A2E', '#7A5410', '#FFE9A8'), v0=7)
+    s.around('leg', 7, lambda k, f, u: gold_d)
+    s.set('leg', 'front', 1, 9, glass)
+    s.fill('leg', m_noise('#3A2404', '#5A3A0E'), faces=('bottom',))
+    s.drips('body', 3, '#BFEFF8', foam, faces=('back',), max_len=3)
+    s.light(rim=0.9)
+    return s.im
+
+
 SKINS = {
     'sea_walker': sea_walker, 'ink_spitter': ink_spitter, 'drowned_diver': drowned_diver,
     'barnacle_brute': barnacle_brute, 'reef_knight': reef_knight, 'boarding_pirate': boarding_pirate,
     'brinebeard': brinebeard,
     'deep_lurker': deep_lurker, 'siren': siren, 'siren_thrall': siren_thrall, 'bellringer': bellringer,
     'siren_queen': siren_queen, 'storm_rider': storm_rider, 'poseidon': poseidon,
-    'wave_warden': wave_warden,
+    'wave_warden': wave_warden, 'tide_sovereign': tide_sovereign,
 }
 
 

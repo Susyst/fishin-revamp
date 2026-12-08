@@ -18,8 +18,10 @@ V.streak_preset(68, 3.2, 0.9, grow=3, hold=2, fade=8)
 
 payload(28, 'ip:tidal/pay_slam')
 payload(29, 'ip:tidal/pay_ring')
+payload(39, 'ip:tidal/pay_crown')
 PAYLOAD_PAL[28] = 'tidal'
 PAYLOAD_PAL[29] = 'tidal'
+PAYLOAD_PAL[39] = 'gold'
 
 # the rod-tier creatures a wave is made of (three kinds per tier)
 WAVE_MOBS = {1: ['sea_walker', 'ink_spitter', 'brine_squid'],
@@ -51,7 +53,10 @@ def wave(dp):
         'scoreboard players operation #wt ip.t = #hrod ip.t',
         'execute if score #wt ip.t matches ..0 run scoreboard players set #wt ip.t 1',
         'execute if score #wt ip.t matches 5.. run scoreboard players set #wt ip.t 4',
+        # v0.8: the boss tiers this angler has cleared make the wave stronger
+        'function ip:mythic/cleared',
         'execute as @e[type=minecraft:marker,tag=ip.tnew] run function ip:tidal/init',
+        'function ip:tidal/buff_msg',
         f'tellraw @a {js(head + [t(" is rising around ", "gray"), {"selector": "@s", "color": "aqua"}, t("! Three waves and a Wave Warden are coming.", "gray")])}',
         'execute as @a at @s run playsound minecraft:entity.elder_guardian.curse hostile @s ~ ~ ~ 0.6 0.6',
         *title_all(64, head, [t('Hold your ground: 3 waves, then the Warden', 'aqua')]),
@@ -70,7 +75,16 @@ def wave(dp):
         'scoreboard players set @s ip.tph 0',
         'scoreboard players set @s ip.cd1 60',
         'scoreboard players set @s ip.alone 0',
-    ])
+    ] + [f'execute if score #c{n} ip.t matches 1 run tag @s add ip.wc{n}' for n in range(1, 7)])
+    # tells the angler what their cleared tiers add (run as the angler)
+    parts = {1: '+15% wave chance', 2: '+1 Cache roll', 3: 'double wave loot', 4: '+15% chance, +1 Cache roll',
+             5: 'the Tide Sovereign', 6: 'Mythic Waves'}
+    bm = ['execute unless score #c1 ip.t matches 1 unless score #c2 ip.t matches 1 unless score #c3 ip.t matches 1 '
+          'unless score #c4 ip.t matches 1 unless score #c5 ip.t matches 1 run return 0',
+          f'tellraw @s {js([t("🌊 ", "aqua"), t("Your cleared boss tiers strengthen this wave:", "gray")])}']
+    bm += [f'execute if score #c{n} ip.t matches 1 run tellraw @s {js([t("  ✦ ", "dark_aqua"), t(f"Tier {n}: ", "gray"), t(w, "aqua")])}'
+           for n, w in parts.items()]
+    dp.fn('tidal/buff_msg', bm)
 
     # ---- every tick, as the wave marker, at it
     dp.fn('tidal/tick', [
@@ -157,10 +171,20 @@ def wave(dp):
         for i, cid in enumerate(mobs):
             one.append(f'execute if score #hrod ip.t matches {tier} if score #sr ip.t matches {i} run {summon_cmd(cid)}')
     one += ['tag @e[tag=ip.new] add ip.wmob',
+            # v0.8 tier 3 cleared: wave creatures drop their loot twice
+            'execute if entity @s[tag=ip.wc3] as @e[tag=ip.new] run function ip:tidal/x2_loot',
             'execute as @e[tag=ip.new] run function ip:creature/setup',
             'execute rotated ~ -90 run function ip:tidal/column']
     dp.fn('tidal/spawn_one', one)
-    warden = [f'execute if score #hrod ip.t matches {n} run {summon_cmd(f"wave_warden_{n}")}' for n in range(1, 5)]
+    x2 = []
+    for cid in sorted({c for ms in WAVE_MOBS.values() for c in ms}):
+        x2.append(f'execute if entity @s[tag=ip.c_{cid}] run return run data modify entity @s DeathLootTable set value "ip:creatures/x2/{cid}"')
+        dp.loot(f'creatures/x2/{cid}', {'type': 'minecraft:entity', 'pools': [
+            {'rolls': 2, 'entries': [{'type': 'minecraft:loot_table', 'value': f'ip:creatures/{cid}'}]}]})
+    dp.fn('tidal/x2_loot', x2)
+    # v0.8 tier 5 cleared (Poseidon): the Tide Sovereign comes instead of the Warden
+    warden = [f'execute unless entity @s[tag=ip.wc5] if score #hrod ip.t matches {n} run {summon_cmd(f"wave_warden_{n}")}' for n in range(1, 5)]
+    warden += [f'execute if entity @s[tag=ip.wc5] if score #hrod ip.t matches {n} run {summon_cmd(f"tide_sovereign_{n}")}' for n in range(1, 5)]
     wname = V.grad('★ WAVE WARDEN ★', 0xF4FFFF, 0x2FC8F0, bold=True)
     warden += ['tag @e[tag=ip.new] add ip.wmob',
                'execute as @e[tag=ip.new] run function ip:creature/setup',
@@ -169,8 +193,13 @@ def wave(dp):
                'playsound minecraft:entity.warden.emerge hostile @a ~ ~ ~ 1.4 1.2',
                'function ip:vfx/pillar/tidal', 'function ip:vfx/shock/tidal', 'function ip:tidal/crest',
                'execute rotated ~ -90 run function ip:tidal/column',
-               V.label('tidal_warden', wname)]
+               'execute unless entity @s[tag=ip.wc5] run function ip:vfx/label/tidal_warden',
+               'execute if entity @s[tag=ip.wc5] run function ip:vfx/label/tidal_sovereign',
+               'execute if entity @s[tag=ip.wc5] run function ip:vfx/pillar/gold']
+    V.label('tidal_warden', wname)
     dp.fn('tidal/spawn_warden', warden)
+    sname = V.grad('♛ TIDE SOVEREIGN ♛', 0xFFF6C8, 0x2FC8F0, bold=True)
+    V.label('tidal_sovereign', sname)
     # every 5 ticks while a wave is out: is it cleared?
     dp.fn('tidal/check', [
         'execute if entity @e[tag=ip.wmob] run return 0',
@@ -185,6 +214,9 @@ def wave(dp):
         'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.wown',
         f'tellraw @a {js([t("🌊 ", "aqua"), {"selector": "@a[tag=ip.wown]", "color": "aqua"}, t(" broke the Tidal Wave!", "gray")])}',
         f'execute as @a[tag=ip.wown] at @s run function ip:tidal/reward',
+        # v0.8 tiers 2 and 4 cleared: an extra roll of Tidal Cache loot each
+        'execute if entity @s[tag=ip.wc2] as @a[tag=ip.wown] run loot give @s loot ip:chests/tidal_cache',
+        'execute if entity @s[tag=ip.wc4] as @a[tag=ip.wown] run loot give @s loot ip:chests/tidal_cache',
         'tag @a remove ip.wown',
         'playsound minecraft:ui.toast.challenge_complete hostile @a[distance=..64] ~ ~ ~ 1 1',
         'function ip:vfx/pillar/tidal', 'function ip:vfx/big/tidal', 'function ip:tidal/crest',
@@ -224,6 +256,9 @@ def wave(dp):
         'execute unless entity @a[distance=..14,gamemode=!spectator,gamemode=!creative] run return 0',
         'scoreboard players set @s ip.cd1 0',
         'scoreboard players operation #u ip.t = @s ip.uid',
+        # v0.8 the Tide Sovereign: every third attack is Crown Surge
+        'execute if entity @s[tag=ip.sovereign] run scoreboard players add @s ip.cd2 1',
+        'execute if entity @s[tag=ip.sovereign] if score @s ip.cd2 matches 3.. run return run function ip:tidal/crown_surge',
         'execute if entity @s[tag=ip.walt] run return run function ip:tidal/warden_ring',
         'function ip:tidal/warden_slam',
     ])
@@ -242,6 +277,27 @@ def wave(dp):
         f'tellraw @a[distance=..20] {js([t("Wave Warden: ", "dark_aqua", bold=True), t("Drown in the undertow!", "aqua")])}',
         'playsound minecraft:entity.elder_guardian.ambient hostile @a ~ ~ ~ 1.4 0.8',
         'function ip:vfx/charge/tidal',
+    ])
+    # gold rings under every player near it fill; when they do, a column of crowned water bursts up
+    dp.fn('tidal/crown_surge', [
+        'scoreboard players set @s ip.cd2 0',
+        'execute as @a[distance=..18,gamemode=!spectator,gamemode=!creative,limit=4,sort=nearest] at @s run function ip:fx/circle {s:5.0,s100:500,d:28,p:39}',
+        f'tellraw @a[distance=..20] {js([t("Tide Sovereign: ", "gold", bold=True), t("Kneel beneath the crown of the sea!", "aqua")])}',
+        'playsound minecraft:block.beacon.power_select hostile @a ~ ~ ~ 1.4 0.6',
+        'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1 1.2',
+        'function ip:vfx/charge/gold',
+    ])
+    dp.fn('tidal/pay_crown', [
+        'scoreboard players set #base ip.t 90',
+        'execute if entity @e[tag=ip.atkm,tag=ip.c_tide_sovereign_2] run scoreboard players set #base ip.t 120',
+        'execute if entity @e[tag=ip.atkm,tag=ip.c_tide_sovereign_3] run scoreboard players set #base ip.t 150',
+        'execute if entity @e[tag=ip.atkm,tag=ip.c_tide_sovereign_4] run scoreboard players set #base ip.t 190',
+        'function ip:util/hit_radius {r:2.6}',
+        'execute as @a[distance=..2.6,gamemode=!spectator,gamemode=!creative] run function ip:util/knock_up',
+        'execute rotated ~ -90 run function ip:tidal/column',
+        'function ip:vfx/pillar/gold',
+        'playsound minecraft:entity.player.splash.high_speed hostile @a ~ ~ ~ 1.6 0.7',
+        'playsound minecraft:block.bell.resonate hostile @a ~ ~ ~ 0.8 1.4',
     ])
     slam = ['scoreboard players set #base ip.t 70']
     ring = ['scoreboard players set #base ip.t 55']
