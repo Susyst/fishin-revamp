@@ -337,9 +337,8 @@ if MYTHIC_SEA:
          stats={'scc': 30, 'tg': 50, 'sz': 50}, data={'rod': '6'},
          desc=['Poseidon\'s own line, rewound', 'with the tide he left behind.', 'Full Tide gives you Strength II', 'for 10 seconds.'],
          extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                     line(('Full Tide in the ocean: ', 'gray'), ('a Mythic boss', 'light_purple')),
-                     line(('  (Mythbound anglers only)', 'dark_gray')),
-                     line(('Full Tide elsewhere: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
+                     line(('Bosses (1 in 5 creatures): ', 'gray'), ('a Mythic boss', 'light_purple')),
+                     line(('  (Mythbound anglers; otherwise tier 4)', 'dark_gray'))],
          comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # =============================================================== rod weapons
@@ -420,13 +419,13 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
 
 
 endgame_weapon('driftwood_trident', 'Driftwood Trident', 4, 1.4,
-               ability('Driftwood Toss', 'RIGHT CLICK', 'Throws a trident straight ahead', 'for 6 damage. Hold right click to', 'throw about 2 a second.', 'Bosses take half.'),
+               ability('Driftwood Toss', 'RIGHT CLICK', 'A heavy straight throw for 6', 'damage. It goes through the first', 'mob, knocks it back and hits one', 'more. About 2 a second.', 'Bosses take half.'),
                {'ew': 'drift'}, ['Whittled from a washed-up mast.'], rarity='uncommon')
 endgame_weapon('reefspine_trident', 'Reefspine Trident', 6, 1.5,
-               ability('Reefspine Toss', 'RIGHT CLICK', 'Throws a coral trident that bends', 'toward the nearest mob for 9', 'damage. Hold right click to throw', 'about 3 a second. Bosses take half.'),
+               ability('Coral Splinter', 'RIGHT CLICK', 'A coral trident that bends toward', 'the nearest mob for 9 damage.', 'Splinters jump to the 2 nearest', 'other mobs for half. About 3 a', 'second. Bosses take half.'),
                {'ew': 'reef'}, ['Grown, not forged.'], rarity='rare')
 endgame_weapon('gloomtide_trident', 'Gloomtide Trident', 8, 1.6,
-               ability('Gloom Volley', 'RIGHT CLICK', 'Throws a dark trident that homes', 'in on the nearest mob for 12', 'damage. Hold right click to throw', 'about 4 a second. Bosses take half.'),
+               ability('Ink Burst', 'RIGHT CLICK', 'A slow dark trident that bursts', 'into ink where it lands: 13', 'damage to everything within 3', 'blocks, and slows them. About 2 a', 'second. Bosses take half.'),
                {'ew': 'gloom'}, ['Its tines never quite reflect', 'anything.'], rarity='epic')
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
                ability('Squall Volley', 'RIGHT CLICK', 'Throws twin spectral tridents that', 'curve into the nearest mob ahead', 'for 8 damage each. Hold right click', 'to throw 10 a second. Bosses only', 'take half.'),
@@ -437,7 +436,7 @@ endgame_weapon('poseidon_trident', 'Trident of Poseidon', 16, 1.4,
                {'ew': 'poseidon'}, ['Poseidon\'s own trident, mended', 'with his Crest.'])
 if MYTHIC_SEA:
     endgame_weapon('lord_of_the_sea', 'Lord of the Sea', 9, 0.6,
-                   ability('Will of the Sea', 'RIGHT CLICK', 'Blink 8 blocks forward on a', 'wave. Everything where you land', 'takes 10 damage. You heal 1', 'heart and get Resistance I.', '0.5s cooldown.'),
+                   ability('Will of the Sea', 'RIGHT CLICK', 'Blink 10 blocks forward; a wave', 'breaks behind you. Everything', 'within 6 blocks of where you land', 'takes 10 damage. Tide Shield: 2', 'hearts of Absorption and', 'Resistance I for 5s, then heals', '2 hearts. Up to 4 casts a second.'),
                    {'ew': 'blink'}, ['Forged from all three Mythics:', 'the hilt of Kerys, the blade of', 'Timingila, the coil of Hringorm.'],
                    kind='SWORD')
 

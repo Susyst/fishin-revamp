@@ -283,11 +283,11 @@ def endgame(dp):
     # ---------------------------------------------------------------- Lord of the Sea: Will of the Sea (v0.8.1)
     dp.fn('weapon/blink', [
         'execute if score @s ip.bcd matches 1.. run return 0',
-        'scoreboard players set @s ip.bcd 10',
-        'particle minecraft:splash ~ ~1 ~ 0.4 0.6 0.4 0.1 24 force @a[distance=..48]',
+        # v0.8.2: works like a Hyperion: about 4 casts a second
+        'scoreboard players set @s ip.bcd 4',
         'playsound minecraft:item.trident.riptide_2 player @a ~ ~ ~ 0.8 1.5',
         # walk the look direction from the eyes in half blocks; stop before anything the body won't fit through
-        'scoreboard players set #steps ip.t 16',
+        'scoreboard players set #steps ip.t 20',
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.bfrom"]}',
         'execute anchored eyes positioned ^ ^ ^ run function ip:weapon/blink_ray',
         # safety net: if any part of the body ended up in a block, go back where you started
@@ -322,12 +322,14 @@ def endgame(dp):
         'scoreboard players set #tb ip.t 0',
     ] + [f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:tidebreaker",levels:{n}}}]] run scoreboard players set #tb ip.t {n}' for n in range(1, 6)] + [
         'scoreboard players operation #ss ip.t = @s ip.ss',
-        'execute as @e[type=#ip:mob,distance=..5,tag=!ip.lashed] at @s run function ip:weapon/blink_hit',
-        'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..5] run function ip:boss/leviathan/blink_body',
+        'execute as @e[type=#ip:mob,distance=..6,tag=!ip.lashed] at @s run function ip:weapon/blink_hit',
+        'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..6] run function ip:boss/leviathan/blink_body',
         'tag @e[tag=ip.lashed] remove ip.lashed',
         'tag @s remove ip.atk',
         'execute unless score @s ip.hcd matches 1.. run function ip:weapon/blink_heal',
-        'effect give @s minecraft:resistance 2 0 true',
+        # the implosion: one burst where you land (no wave there; the wave stays on the path)
+        'execute if score #hits ip.t matches 1.. run particle minecraft:explosion ~ ~1 ~ 0.6 0.4 0.6 0 2 force @a[distance=..48]',
+        'execute if score #hits ip.t matches 1.. run playsound minecraft:entity.generic.explode player @a ~ ~ ~ 0.45 1.4',
         'playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1 0.8',
     ])
     # one crest of the following wave: waits its turn (ip.cd1 ticks), rises, then breaks into foam
@@ -337,7 +339,7 @@ def endgame(dp):
         'scoreboard players set @e[type=minecraft:item_display,tag=ip.new] ip.age 0',
         'execute store result score @e[type=minecraft:item_display,tag=ip.new] ip.cd1 run scoreboard players get #steps ip.t',
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.cd1 *= #-1 ip.var',
-        'scoreboard players add @e[type=minecraft:item_display,tag=ip.new] ip.cd1 18',
+        'scoreboard players add @e[type=minecraft:item_display,tag=ip.new] ip.cd1 22',
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new] ip.cd1 /= #2 ip.var',
         'tag @e[type=minecraft:item_display,tag=ip.new] remove ip.new',
     ])
@@ -364,9 +366,12 @@ def endgame(dp):
         'particle minecraft:damage_indicator ~ ~1 ~ 0.3 0.3 0.3 0.1 3 force @a[distance=..48]',
     ])
     dp.fn('weapon/blink_heal', [
-        # Instant Health I heals 2 hearts, so once a second: 1 heart per blink at the 0.5s cooldown
-        'scoreboard players set @s ip.hcd 20',
-        'effect give @s minecraft:instant_health 1 0 true',
+        # the shield: 2 hearts of Absorption and Resistance I for 5 seconds; when it ends, you heal
+        # (ip.hcd counts it down; sys_base heals at 1)
+        'scoreboard players set @s ip.hcd 100',
+        'effect give @s minecraft:absorption 5 0 true',
+        'effect give @s minecraft:resistance 5 0 true',
+        'playsound minecraft:item.armor.equip_netherite player @s ~ ~ ~ 0.6 1.4',
     ])
 
     # ---------------------------------------------------------------- Squall Trident: Squall Volley
@@ -401,10 +406,10 @@ def endgame(dp):
     ])
     dp.fn('weapon/gloom', [
         'execute if score @s ip.qcd matches 1.. run return 0',
-        'scoreboard players set @s ip.qcd 5',
+        'scoreboard players set @s ip.qcd 9',
         'scoreboard players operation #o ip.t = @s ip.pid',
-        'scoreboard players set #qd ip.t 80',
-        'scoreboard players set #qh ip.t 2',
+        'scoreboard players set #qd ip.t 90',
+        'scoreboard players set #qh ip.t 3',
         'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
         'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 0.9',
     ])
@@ -452,9 +457,10 @@ def endgame(dp):
         # after a short throw it bends toward the nearest mob (about 25 degrees a tick)
         'execute if score @s ip.cd2 matches 1 if score @s ip.age matches 3.. positioned ^ ^ ^2.5 if entity @e[type=#ip:drenchable,distance=..12] facing entity @n[type=#ip:drenchable,distance=..12] eyes positioned ^ ^ ^0.4 run rotate @s facing ~ ~ ~',
         'execute if score @s ip.cd2 matches 2 if score @s ip.age matches 2.. positioned ^ ^ ^1 if entity @e[type=#ip:drenchable,distance=..14] facing entity @n[type=#ip:drenchable,distance=..14] eyes positioned ^ ^ ^0.5 run rotate @s facing ~ ~ ~',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:mob,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=#ip:mob,dx=0,dy=0,dz=0,tag=!ip.qhitd] at @s run return run function ip:weapon/squall_hit',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] at @s run return run function ip:weapon/squall_hit_body',
         'execute rotated as @s unless block ^ ^ ^0.6 #ip:passable run return run function ip:weapon/squall_fizzle',
+        'execute if score @s ip.cd2 matches 3 rotated as @s run return run tp @s ^ ^ ^0.8',
         'execute unless entity @s[tag=ip.orb] rotated as @s run tp @s ^ ^ ^1.1',
         'execute if entity @s[tag=ip.orb] rotated as @s run tp @s ^ ^ ^0.75',
         'execute if entity @s[tag=ip.orb] run particle minecraft:bubble_pop ~ ~ ~ 0.12 0.12 0.12 0.01 2 force @a[distance=..48]',
@@ -469,14 +475,48 @@ def endgame(dp):
     dp.fn('weapon/trail_drift', V.glow('kelp', 60, 'main', orient=True))
     dp.fn('weapon/trail_orb', V.glow('shore', 64, 'main', orient=True))
     dp.fn('weapon/squall_fizzle', [
+        'execute if score @s ip.cd2 matches 3 run function ip:weapon/squall_owner',
+        'execute if score @s ip.cd2 matches 3 run scoreboard players operation #qd ip.t = @s ip.cd1',
+        'execute if score @s ip.cd2 matches 3 run return run function ip:weapon/gloom_burst',
+        'execute if score @s ip.cd2 matches 0 run tag @e[tag=ip.qhitd,distance=..40] remove ip.qhitd',
         'particle minecraft:splash ~ ~ ~ 0.2 0.2 0.2 0.1 8 force @a[distance=..48]',
         'kill @s',
     ])
+    # v0.8.2: every trident hits its own way
+    #   Driftwood (mode 0): a heavy throw that goes through the first mob and knocks it back
+    #   Reefspine (mode 1): bends in, and a coral splinter jumps to the 2 nearest other mobs for half
+    #   Gloomtide (mode 3): a slow throw that bursts into ink: everything within 3 is hit and slowed
+    #   Squall    (mode 2): rapid twin homing tridents
     dp.fn('weapon/squall_hit', [
         'function ip:weapon/squall_owner',
         'scoreboard players operation #qd ip.t = @s ip.cd1',
-        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
+        'execute if score @s ip.cd2 matches 3 run return run function ip:weapon/gloom_burst',
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,tag=!ip.qhitd,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
+        'execute if score @s ip.cd2 matches 0 run return run function ip:weapon/drift_through',
+        'execute if score @s ip.cd2 matches 1 positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[type=#ip:mob,dx=0,dy=0,dz=0,sort=nearest,limit=1] add ip.qhitd',
+        'execute if score @s ip.cd2 matches 1 run scoreboard players operation #qd ip.t /= #2 ip.var',
+        'execute if score @s ip.cd2 matches 1 as @e[type=#ip:drenchable,distance=..5,tag=!ip.qhitd,sort=nearest,limit=2] at @s run function ip:weapon/reef_splinter',
+        'execute if score @s ip.cd2 matches 1 run tag @e[tag=ip.qhitd,distance=..8] remove ip.qhitd',
         'function ip:weapon/squall_pop',
+    ])
+    dp.fn('weapon/drift_through', [
+        'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,tag=!ip.qhitd,sort=nearest,limit=1] run tag @s add ip.qhitd',
+        'execute rotated as @s as @e[tag=ip.qhitd,distance=..2,tag=!ip.boss] at @s run tp @s ^ ^ ^0.6',
+        'particle minecraft:crit ~ ~ ~ 0.2 0.2 0.2 0.2 6 force @a[distance=..48]',
+        'playsound minecraft:item.trident.hit player @a ~ ~ ~ 0.6 0.9',
+        'scoreboard players add @s ip.anim 1',
+        'execute if score @s ip.anim matches 2.. run function ip:weapon/squall_fizzle',
+    ])
+    dp.fn('weapon/reef_splinter', [
+        'function ip:weapon/squall_bank',
+        f'particle {V.dct(V.PAL["reef"]["main"], V.PAL["reef"]["core"], 0.9)} ~ ~1 ~ 0.3 0.4 0.3 0 6 force @a[distance=..48]',
+    ])
+    dp.fn('weapon/gloom_burst', [
+        'execute as @e[type=#ip:mob,distance=..3] at @s run function ip:weapon/squall_bank',
+        'effect give @e[type=#ip:mob,distance=..3,tag=!ip.boss] minecraft:slowness 3 1',
+        'particle minecraft:squid_ink ~ ~ ~ 1.2 0.6 1.2 0.05 40 force @a[distance=..48]',
+        'playsound minecraft:entity.glow_squid.squirt player @a ~ ~ ~ 1 0.7',
+        'kill @s',
     ])
     dp.fn('weapon/squall_hit_body', [
         'function ip:weapon/squall_owner',
@@ -564,7 +604,6 @@ def endgame(dp):
         'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~-11 ~ run function ip:weapon/pbolt_spawn',
         'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~ ~ run function ip:weapon/pbolt_spawn',
         'execute anchored eyes positioned ^ ^-0.2 ^0.9 rotated ~11 ~ run function ip:weapon/pbolt_spawn',
-        'execute anchored eyes positioned ^ ^ ^1 run function ip:vfx/burst/gold',
         'playsound minecraft:item.trident.throw player @a ~ ~ ~ 1 0.8',
         'playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.6 1.4',
     ])
@@ -584,8 +623,7 @@ def endgame(dp):
         'execute positioned ~-0.6 ~-0.6 ~-0.6 if entity @e[type=minecraft:interaction,tag=ip.lhit,dx=0.2,dy=0.2,dz=0.2] at @s run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s unless block ^ ^ ^0.7 #ip:passable run return run function ip:weapon/pbolt_hit',
         'execute rotated as @s run tp @s ^ ^ ^1.3',
-        f'particle {V.dct(gold["core"], gold["main"], 1.0)} ~ ~ ~ 0.04 0.04 0.04 0 2 force @a[distance=..48]',
-        'particle minecraft:electric_spark ~ ~ ~ 0.05 0.05 0.05 0 1 force @a[distance=..48]',
+        f'particle {V.dct(gold["core"], gold["main"], 0.8)} ~ ~ ~ 0 0 0 0 1 force @a[distance=..48]',
     ])
     # lightning where it lands: 14 to the mob it hit, 8 to everything within 3 (bosses take a third)
     dp.fn('weapon/pbolt_hit', [
@@ -594,8 +632,15 @@ def endgame(dp):
         'execute as @e[type=#ip:mob,distance=..3] at @s run function ip:weapon/pbolt_bank',
         'execute as @e[type=minecraft:interaction,tag=ip.lhit,distance=..2] run function ip:boss/leviathan/squall_body',
         'tag @e[tag=ip.pfirst] remove ip.pfirst',
-        'function ip:vfx/bolt',
+        'function ip:weapon/pbolt_fx',
         'kill @s',
+    ])
+    # v0.8.2: a clean strike: the bolt itself and a few sparks (no shock ring, no flash cloud)
+    dp.fn('weapon/pbolt_fx', [
+        'execute store result score #bv ip.t run random value 0..2',
+    ] + [f'execute if score #bv ip.t matches {v} run function ip:vfx/bolt_{v}' for v in range(3)] + [
+        'particle minecraft:electric_spark ~ ~0.4 ~ 0.5 0.2 0.5 0.3 5 force @a[distance=..48]',
+        'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 0.8 1.2',
     ])
     dp.fn('weapon/pbolt_bank', [
         'scoreboard players set #d ip.t 80',

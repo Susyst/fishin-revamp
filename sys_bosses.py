@@ -306,8 +306,8 @@ def common(dp):
     by_tier = {}
     for bid, tier in TIER_OF.items():
         by_tier.setdefault(tier, []).append(bid)
-    # v0.8: a Mythbound angler with the Mythcaller Rod, hooked in an ocean: a Mythic boss (in the Mythic Sea)
-    sft = ['execute if score #hrod ip.t matches 6.. if biome ~ ~ ~ #minecraft:is_ocean '
+    # v0.8: a Mythbound angler with the Mythcaller Rod: a Mythic boss (in the Mythic Sea); v0.8.2: in any water
+    sft = ['execute if score #hrod ip.t matches 6.. '
            'if entity @a[tag=ip.me,advancements={ip:bestiary/poseidon=true}] if function ip:mythic/call run return 1'] if MYTHIC_SEA else []
     for tier in sorted(by_tier):
         sel = '..1' if tier == 1 else (str(tier) if tier < max(by_tier) else f'{tier}..')

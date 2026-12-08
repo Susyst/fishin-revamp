@@ -1,7 +1,7 @@
 """v0.8 Mythic Waters: the Mythbound mark, the Mythcaller Rod's ocean bosses, the cleared-tier Tidal Wave buffs,
 and the Mythic Sea: a datapack dimension where the Mythic fights happen.
 
-The trip: when a Mythbound angler wins a Mythic Struggle in an ocean, a whirlpool opens at the hook (a trip marker),
+The trip: when a Mythbound angler wins a Mythic Struggle, a whirlpool opens at the hook (a trip marker),
 the angler and everyone within 16 blocks are pulled under, and land in that boss's arena in the Mythic Sea.
 Each boss has three arena lanes (far apart), so three fights of the same boss can run at once. The arena marker
 runs the fight's frame: it calls the boss up, and when the boss falls a whirlpool takes everyone back to the exact
@@ -135,7 +135,7 @@ def cleared(dp):
     dp.fn('mythic/mark', [
         'tag @s add ip.mythbound',
         'title @s times 10 70 20',
-        f'title @s subtitle {js(t("The Mythcaller Rod now answers you in the ocean.", "aqua"))}',
+        f'title @s subtitle {js(t("The Mythcaller Rod now answers you.", "aqua"))}',
         f'title @s title {js(head)}',
         f'tellraw @a {js([t("✦ ", "light_purple"), {"selector": "@s", "color": "aqua"}, t(" is now ", "gray"), *head, t(". The Mythic Waters are open to them.", "gray")])}',
         'playsound minecraft:ui.toast.challenge_complete player @s ~ ~ ~ 1 0.8',

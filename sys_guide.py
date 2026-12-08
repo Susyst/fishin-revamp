@@ -146,14 +146,14 @@ def build(dp):
         item_body('driftwood_rod', '3 Enchanted Raw Cod + 2 String, like a fishing rod. Catches Shoreline creatures. Bosses: Brinebeard or Old Mossback.'),
         item_body('shoreline_chestplate', 'Shoreline Armor: Enchanted Raw Cod in the usual armor shapes. Full set: Water Breathing, swim 30% faster.'),
         item_body('barnacle_pike', 'Mossback Shell top-right, Tangled Kelp in the middle, Enchanted Raw Cod bottom-left. Barnacle Thrust: 6 blocks, 9 damage to the line, slows.'),
-        item_body('driftwood_trident', '3 Enchanted Raw Cod across the top, 2 Tangled Kelp down the middle. Throws tridents. A plain Trident is 3 Diamonds over 3 Iron Ingots, plus 1 Iron Ingot below.'),
+        item_body('driftwood_trident', '3 Enchanted Raw Cod across the top, 2 Tangled Kelp down the middle. Heavy straight throws that go through the first mob and knock it back. A plain Trident is 3 Diamonds over 3 Iron Ingots, plus 1 Iron Ingot below.'),
     ])
     page(dp, 'gear2', 'Reef Gear (Tier 2)', [
         msg(txt("Made from Enchanted Raw Salmon (9 raw salmon), Brinebeard's Hooks,",
                 'Reef Scales (Reef creatures) and the Living Coral Heart (Coral Matriarch).')),
         item_body('coral_rod', "3 Enchanted Raw Salmon + 1 Brinebeard's Hook + 1 String. Catches Reef creatures. Bosses: The Coral Matriarch or the Venomfin."),
         item_body('reef_chestplate', 'Reef Armor: Enchanted Raw Salmon and Reef Scales, one Living Coral Heart per piece. Full set: Conduit Power.'),
-        item_body('reefspine_trident', 'Venom Spine, Reef Scale, Venom Spine across the top; 2 Enchanted Raw Salmon down the middle. Throws coral tridents that bend toward mobs, about 3 a second.'),
+        item_body('reefspine_trident', 'Venom Spine, Reef Scale, Venom Spine across the top; 2 Enchanted Raw Salmon down the middle. Coral tridents bend toward mobs, and splinters jump to the 2 nearest other mobs for half damage.'),
         item_body('coral_polespear', 'Living Coral Heart top-right; Reef Scale, Enchanted Raw Salmon, Reef Scale across the middle; Enchanted Raw Salmon bottom-left.'),
     ])
     page(dp, 'gear3', 'Abyss Gear (Tier 3)', [
@@ -162,7 +162,7 @@ def build(dp):
         item_body('abyssal_rod', '3 Enchanted Prismarine Shards + 1 Living Coral Heart + 1 String. Catches Abyss creatures, and what it pulls up drops more. Bosses: The Siren Queen or Gloomjaw.'),
         item_body('abyssal_chestplate', 'Abyssal Armor: Enchanted Prismarine Shards and Siren Scales (10 scales for the set). +2 hearts. Full set: Night Vision, Darkness and Blindness wear off.'),
         item_body('abyssal_pike', 'Gloom Lure top-right, Enchanted Prismarine Shard in the middle, Siren Scale bottom-left. Gloom Thrust: 8 blocks, 19 damage to the line, then an ink cloud.'),
-        item_body('gloomtide_trident', "Siren Scale, Siren's Voice, Siren Scale across the top; 2 Enchanted Ink Sacs down the middle. Homing tridents, about 4 a second."),
+        item_body('gloomtide_trident', "Siren Scale, Siren's Voice, Siren Scale across the top; 2 Enchanted Ink Sacs down the middle. Slow dark tridents that burst into ink: everything within 3 blocks is hit and slowed."),
         item_body('siren_horn', "1 Siren's Voice over 2 Enchanted Prismarine Shards and a Nautilus Shell."),
         item_body('glow_gland', 'Not crafted: Abyss creatures drop it. Offhand: Night Vision.'),
     ])
@@ -191,8 +191,8 @@ def build(dp):
     ])
     page(dp, 'mythic', 'The Mythic Sea (Tier 6)', [
         msg(txt('Beat Poseidon to become Mythbound, then craft the Mythcaller Rod.',
-                'A Full Tide with it in an ocean pulls you (and anyone within',
-                '16 blocks) down into the Mythic Sea to fight one of three',
+                'Every boss you hook with it, in any water, pulls you (and anyone',
+                'within 16 blocks) down into the Mythic Sea to fight one of three',
                 'Mythics: Kerys, Timingila or Hringorm. Win, and a whirlpool',
                 'takes you home. Items are kept if you die there.',
                 'Every Mythic always drops its gift and 3-5 of its material,',
@@ -202,7 +202,7 @@ def build(dp):
         item_body('swallowed_sun', 'From Timingila. +4% Attack Speed and +10% Mining Speed for good, up to 5.'),
         item_body('coil_rune', 'From Hringorm. +2 Armor for good, up to 5.'),
         item_body('mythbound_chestplate', 'Mythbound Armor: Kerys Ink-Beaks, Gilded Tusks and Hringorm Rune-Scales, with Tidal Essence. Three Seas (full set): sea creatures and bosses deal 15% less, and you regenerate in water.'),
-        item_body('lord_of_the_sea', 'Blade of Timingila on top, Coilstone of Hringorm in the middle, Hilt of Kerys below. Will of the Sea (RIGHT CLICK): blink 8 blocks on a wave, 10 damage where you land, heal 1 heart, Resistance I. 0.5s cooldown.'),
+        item_body('lord_of_the_sea', 'Blade of Timingila on top, Coilstone of Hringorm in the middle, Hilt of Kerys below. Will of the Sea (RIGHT CLICK), like a Hyperion: blink 10 blocks with a wave breaking behind you, 10 damage to everything within 6 blocks of where you land, and a Tide Shield (2 hearts of Absorption and Resistance I for 5s, then heals 2 hearts). Up to 4 casts a second.'),
     ])
     page(dp, 'weapons', 'Polespears & Movement', [
         msg(txt((('RIGHT CLICK', 'yellow', True), (' thrusts, hitting every mob in a line.', 'gray')),

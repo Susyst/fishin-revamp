@@ -202,12 +202,12 @@ class Tests:
         dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy","ip.sea"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
                                f'Health:{hp}f,attributes:[{{id:"minecraft:max_health",base:{hp}d}}]}}')
         # ---- v0.8 tridents: the Reefspine and Gloomtide tridents throw homing tridents
-        for wid in ('reefspine_trident', 'gloomtide_trident'):
+        for wid in ('driftwood_trident', 'reefspine_trident', 'gloomtide_trident'):
             self.reset(x=x0)
             self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300), 'scoreboard players set Angler ip.qcd 0')
             self.give(wid)
             self.wait(6)
-            self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z + 1}')
+            self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z}')
             self.wait(3)
             self.cmd('player Angler use continuous')
             self.wait(20)

@@ -191,26 +191,33 @@ def _top(parts, x, y):
     return None, -1
 
 
-def render(parts, glow_halo=True, outline=True):
-    im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+# v0.8.2: K = 2 draws every 32-unit design as a crisp 16x16 sprite (vanilla scale, Furfsky-like)
+K = 2
+R = N // K
+
+
+def render(parts, glow_halo=False, outline=True):
+    im = Image.new('RGBA', (R, R), (0, 0, 0, 0))
     px = im.load()
-    owner = [[None] * N for _ in range(N)]
-    for y in range(N):
-        for x in range(N):
+    owner = [[None] * R for _ in range(R)]
+    for y in range(R):
+        for x in range(R):
             cov = 0
+            counts = {}
             for i in range(SS):
                 for j in range(SS):
-                    if _top(parts, x + (i + 0.5) / SS, y + (j + 0.5) / SS)[0] is not None:
+                    q = _top(parts, (x + (i + 0.5) / SS) * K, (y + (j + 0.5) / SS) * K)[0]
+                    if q is not None:
                         cov += 1
-            if cov * 2 < SS * SS:
+                        counts[id(q)] = (counts.get(id(q), (0, q))[0] + 1, q)
+            # thin parts (lines, prongs) must survive at 16x16: a third of the pixel is enough
+            if cov * 3 < SS * SS:
                 continue
-            cx, cy = x + 0.5, y + 0.5
+            cx, cy = (x + 0.5) * K, (y + 0.5) * K
             p, h0 = _top(parts, cx, cy)
             if p is None:
-                # the centre fell just outside: take whichever part covers most samples
-                p = _top(parts, x + 0.25, y + 0.25)[0] or _top(parts, x + 0.75, y + 0.75)[0]
-                if p is None:
-                    continue
+                # the centre fell outside: the part that covers most of the pixel
+                p = max(counts.values(), key=lambda v: v[0])[1]
             owner[y][x] = p
             rmp = p.ramp
             if p.emissive:
@@ -218,7 +225,7 @@ def render(parts, glow_halo=True, outline=True):
                 idx = len(rmp) - 3 + min(2, int(h * 3))
                 px[x, y] = rmp[max(0, min(len(rmp) - 1, idx))]
                 continue
-            e = 0.3
+            e = 0.3 * K
             hx1, hx0 = max(p.height(cx + e, cy), 0), max(p.height(cx - e, cy), 0)
             hy1, hy0 = max(p.height(cx, cy + e), 0), max(p.height(cx, cy - e), 0)
             nx, ny, nz = -(hx1 - hx0) / (2 * e) * 2.2, -(hy1 - hy0) / (2 * e) * 2.2, 1.0
@@ -240,6 +247,7 @@ def render(parts, glow_halo=True, outline=True):
 def _outline(im, owner):
     """Coloured outline: the darkest tone of the part it wraps. Where two parts meet, the lower one
     gets a darker seam so shapes stay readable."""
+    N = im.size[0]
     px = im.load()
     src = im.copy().load()
     add = {}
@@ -277,6 +285,7 @@ def _rank(p, owner):
 
 def _halo(im, owner):
     """Emissive parts bleed a soft glow into the empty pixels around them."""
+    N = im.size[0]
     px = im.load()
     for y in range(N):
         for x in range(N):
@@ -304,6 +313,8 @@ def sprite(parts, **kw):
 
 
 def sparkle(im, x, y, col=(255, 255, 255, 255), big=False):
+    N = im.size[0]
+    x, y, big = int(x * N / 32), int(y * N / 32), False
     px = im.load()
     pts = [(x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
     if big:
