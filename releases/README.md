@@ -5,5 +5,6 @@ Download a zip from its folder on GitHub (open the file, then "Download raw file
 
 | Version | Folder | Notes |
 |---|---|---|
+| v0.8.0 | [v0.8.0](v0.8.0) | One trident and one polespear per tier, equipment sets, fished Poseidon, wave-only Sea Chests, much harder bosses, new sprites |
 | v0.7.2 | [v0.7.2](v0.7.2) | Bosses 1 in 5 catches, Full Tide Tidal Waves with a Tideborn boss, harder fights, better equipment, weapons in chests, wake fix |
 | v0.7.1 | [v0.7.1](v0.7.1) | Test gear in chests, the bite wake build-up, recipe book, Tidal Wave tier buffs |
