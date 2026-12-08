@@ -47,4 +47,9 @@ jobs:
         run: |
           notes="releases/${{ inputs.version }}/NOTES.md"
           if [ -f "$notes" ]; then flag=(--notes-file "$notes"); else flag=(--generate-notes); fi
-          gh release create "${{ inputs.version }}" dist/*.zip --title "${{ inputs.version }}" --target "${{ github.sha }}" "${flag[@]}"
+          # a release made by hand (no files yet) just gets the zips attached
+          if gh release view "${{ inputs.version }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.version }}" dist/*.zip --clobber
+          else
+            gh release create "${{ inputs.version }}" dist/*.zip --title "${{ inputs.version }}" --target "${{ github.sha }}" "${flag[@]}"
+          fi
