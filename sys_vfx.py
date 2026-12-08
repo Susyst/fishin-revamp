@@ -193,10 +193,11 @@ GLOW = {
 }
 
 
-def streak_preset(k, length, width, grow=2, hold=1, fade=6):
-    """A ribbon shot out from the spawn point along its facing, `length` blocks long (lashes, beams)."""
+def streak_preset(k, length, width, grow=2, hold=1, fade=6, model='fx_streak'):
+    """A ribbon shot out from the spawn point along its facing, `length` blocks long (lashes, beams).
+    v0.8: fx_streak is painted water lit by the world; fx_bolt keeps the bright core for attack telegraphs."""
     L, w = length, width
-    GLOW[k] = G('fx_streak', f'{w}f,{w}f,{L}f', grow, hold, fade, bb='fixed', tr=f'0f,0f,{L / 2}f',
+    GLOW[k] = G(model, f'{w}f,{w}f,{L}f', grow, hold, fade, bb='fixed', tr=f'0f,0f,{L / 2}f',
                 start_sc=f'{w}f,{w}f,0.1f', start_tr='0f,0f,0.05f', end_sc=f'0f,0f,{L}f')
 
 
@@ -204,9 +205,9 @@ def streak_preset(k, length, width, grow=2, hold=1, fade=6):
 GLOW[69] = G('fx_glow_ring_flat', '6f,1f,6f', 5, 0, 6, bb='fixed')            # fast inner ring
 streak_preset(70, 2.4, 0.45, grow=3, hold=1, fade=6)                        # burst ray
 GLOW[71] = G('fx_glow_soft', '0.9f,0.9f,0.9f', 1, 1, 7)                     # trailing mote (helix, auras)
-streak_preset(72, 26.0, 1.5, grow=1, hold=3, fade=9)                        # boss laser, outer
-streak_preset(73, 26.0, 0.55, grow=1, hold=4, fade=6)                       # boss laser, core
-streak_preset(74, 24.0, 1.0, grow=2, hold=2, fade=8)                        # boss beam
+streak_preset(72, 26.0, 1.5, grow=1, hold=3, fade=9, model='fx_bolt')                        # boss laser, outer
+streak_preset(73, 26.0, 0.55, grow=1, hold=4, fade=6, model='fx_bolt')                       # boss laser, core
+streak_preset(74, 24.0, 1.0, grow=2, hold=2, fade=8, model='fx_bolt')                        # boss beam
 streak_preset(75, 3.6, 0.5, grow=6, hold=0, fade=6)                         # shockwave ground ray
 GLOW[76] = G('fx_streak', '1.0f,1.0f,3.6f', 0, 1, 8, bb='fixed', tr='0f,0f,-1.8f', start_sc='1.0f,1.0f,3.6f',
              start_tr='0f,0f,-1.8f', end_sc='0f,0f,3.6f')                   # wake of light off a big body
@@ -217,7 +218,7 @@ GLOW[77] = G('fx_glow_ring_flat', '1.8f,1f,1.8f', 4, 0, 6, bb='fixed')        # 
 GLOW[78] = G('fx_glow_ring_flat', '3.4f,1f,3.4f', 3, 0, 7, bb='fixed')        # bite ripple
 streak_preset(79, 1.1, 0.3, grow=2, hold=1, fade=5)                         # short spark ray
 # lightning: a segment laid from its point toward the next one, already full length
-GLOW[80] = G('fx_streak', '0.32f,0.32f,1.75f', 0, 3, 6, bb='fixed', tr='0f,0f,0.85f',
+GLOW[80] = G('fx_bolt', '0.32f,0.32f,1.75f', 0, 3, 6, bb='fixed', tr='0f,0f,0.85f',
              start_sc='0.32f,0.32f,1.75f', start_tr='0f,0f,0.85f', end_sc='0f,0f,1.75f')
 GLOW[81] = G('fx_streak', '0.9f,0.9f,1.75f', 0, 2, 7, bb='fixed', tr='0f,0f,0.85f',
              start_sc='0.9f,0.9f,1.75f', start_tr='0f,0f,0.85f', end_sc='0f,0f,1.75f')
@@ -242,7 +243,7 @@ def glow(pal, k, tone='main', y=0.0, at=None, orient=False, prefix=''):
     col = PAL[pal][tone] if isinstance(tone, str) else tone
     pos = at or (f'~ ~{_f(y)} ~' if y else '~ ~ ~')
     out = [f'{prefix}summon minecraft:item_display {pos} {{Tags:["ip.glow","ip.gnew"],billboard:"{g["bb"]}",item_display:"none",'
-           f'brightness:{{sky:15,block:15}},view_range:2f,teleport_duration:0,item:{{id:"minecraft:music_disc_far",count:1,components:{{'
+           f'{"" if g["model"] == "fx_streak" else "brightness:{sky:15,block:15},"}view_range:2f,teleport_duration:0,item:{{id:"minecraft:music_disc_far",count:1,components:{{'
            f'"minecraft:item_model":"ip:{g["model"]}","minecraft:custom_model_data":{{colors:[{col}]}}}}}},'
            f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[{g["start_tr"]}],scale:[{g["start_sc"]}]}}}}']
     if orient:

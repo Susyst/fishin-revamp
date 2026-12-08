@@ -583,9 +583,6 @@ def loot(dp):
         chest_pool([item('tidal_essence')], 0.5),
         chest_pool([item('ench_prismarine', (3, 6))]),
         chest_pool([item('storm_core', (2, 3))]),
-        chest_pool([item('will_of_ocean')], 0.15),
-        chest_pool([item('great_sea_chest')], 0.6),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.8),
-        chest_pool([calling], 0.2),
     ]})

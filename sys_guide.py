@@ -45,11 +45,11 @@ MAIN_BUTTONS = [
     ('The Struggle', 'struggle', 'aqua'), ('Conches', 'conches', 'aqua'),
     ('Shoreline Gear', 'gear1', 'green'), ('Reef Gear', 'gear2', 'blue'),
     ('Abyss Gear', 'gear3', 'dark_purple'), ('Tempest Gear', 'gear4', 'gold'),
-    ('Endgame Weapons', 'endgame', 'light_purple'), ('Altar of Poseidon', 'altar', 'aqua'),
+    ('Tempest Weapons', 'endgame', 'light_purple'),
     ('Poseidon Gear', 'gear5', 'aqua'), ('Rod Weapons & Movement', 'weapons', 'red'),
-    ('Equipment Slots', 'equipment', 'yellow'),
+    ('Equipment Sets', 'equipment', 'yellow'),
     ('Stats & Enchants', 'stats', 'light_purple'), ('Sea Chests', 'chests', 'gold'),
-    ('Callings of the Sea', 'callings', 'light_purple'), ('Bosses', 'bosses', 'red'),
+    ('Bosses', 'bosses', 'red'),
     ('Drops for Other Skills', 'other', 'green'), ('Tidal Waves & Pearls', 'tidal', 'dark_aqua'),
 ]
 
@@ -144,128 +144,83 @@ def build(dp):
                 '(Sea Walkers, Brine Squids, Ink Spitters).')),
         item_body('driftwood_rod', '3 Enchanted Raw Cod + 2 String, like a fishing rod. Catches Shoreline creatures. Bosses: Brinebeard or Old Mossback.'),
         item_body('shoreline_chestplate', 'Shoreline Armor: Enchanted Raw Cod in the usual armor shapes. Full set: Water Breathing, swim 30% faster.'),
-        item_body('kelp_whip', '3 Enchanted Raw Cod (diagonal) + 3 Tangled Kelp down the right side.'),
+        item_body('barnacle_pike', 'Mossback Shell top-right, Tangled Kelp in the middle, Enchanted Raw Cod bottom-left. Barnacle Thrust: 6 blocks, 9 damage to the line, slows.'),
         item_body('driftwood_trident', '3 Enchanted Raw Cod across the top, 2 Tangled Kelp down the middle. Throws tridents. A plain Trident is 3 Diamonds over 3 Iron Ingots, plus 1 Iron Ingot below.'),
-        item_body('shell_necklace', '4 String around a Nautilus Shell (string top, sides; shell bottom).'),
-        item_body('kelp_cloak', '7 Tangled Kelp around 1 Enchanted Raw Cod (open top middle).'),
-        item_body('rope_belt', '5 String around 1 Enchanted Raw Cod (two rows).'),
-        item_body('coral_bracelet', '4 live corals or coral fans around 1 Enchanted Raw Cod.'),
-        item_body('mossback_belt', 'Tangled Kelp, Mossback Shell, Tangled Kelp over Enchanted Raw Cod, Mossback Shell, Enchanted Raw Cod. Shells: Old Mossback.'),
     ])
     page(dp, 'gear2', 'Reef Gear (Tier 2)', [
         msg(txt("Made from Enchanted Raw Salmon (9 raw salmon), Brinebeard's Hooks,",
                 'Reef Scales (Reef creatures) and the Living Coral Heart (Coral Matriarch).')),
         item_body('coral_rod', "3 Enchanted Raw Salmon + 1 Brinebeard's Hook + 1 String. Catches Reef creatures. Bosses: The Coral Matriarch or the Venomfin."),
         item_body('reef_chestplate', 'Reef Armor: Enchanted Raw Salmon and Reef Scales, one Living Coral Heart per piece. Full set: Conduit Power.'),
-        item_body('brine_cannon', "Enchanted Raw Cod on top; Brinebeard's Hook, Enchanted Raw Cod, Brinebeard's Hook across the middle; Tangled Kelp below."),
-        item_body('bubble_wand', "Enchanted Prismarine Shard top-right, Brinebeard's Hook in the middle, Enchanted Raw Salmon bottom-left."),
+        item_body('reefspine_trident', 'Venom Spine, Reef Scale, Venom Spine across the top; 2 Enchanted Raw Salmon down the middle. Throws coral tridents that bend toward mobs, about 3 a second.'),
         item_body('coral_polespear', 'Living Coral Heart top-right; Reef Scale, Enchanted Raw Salmon, Reef Scale across the middle; Enchanted Raw Salmon bottom-left.'),
-        item_body('angler_pendant', '3 String + 1 Enchanted Prismarine Shard + 1 Reef Scale.'),
-        item_body('reef_cloak', '7 Reef Scales around 1 Enchanted Raw Salmon.'),
-        item_body('anchor_belt', '3 Iron Ingots over 2 Reef Scales and 1 Enchanted Raw Salmon.'),
-        item_body('ink_bracelet', '2 Enchanted Ink Sacs, 2 Reef Scales, 1 Enchanted Prismarine Shard.'),
-        item_body('venom_necklace', 'String, Reef Scale, String on top; a Reef Scale each side; a Venom Spine below. Spines: The Venomfin.'),
     ])
     page(dp, 'gear3', 'Abyss Gear (Tier 3)', [
         msg(txt('Made from Enchanted Prismarine Shards, the Living Coral Heart,',
                 "and the Siren Queen's Siren Scales and Siren's Voice.")),
         item_body('abyssal_rod', '3 Enchanted Prismarine Shards + 1 Living Coral Heart + 1 String. Catches Abyss creatures, and what it pulls up drops more. Bosses: The Siren Queen or Gloomjaw.'),
         item_body('abyssal_chestplate', 'Abyssal Armor: Enchanted Prismarine Shards and Siren Scales (10 scales for the set). +2 hearts. Full set: Night Vision, Darkness and Blindness wear off.'),
-        item_body('siren_chord', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 2 Siren Scales, like a rod."),
-        item_body('abyssal_geyser', 'Not crafted: Deep Lurkers and Drowned Bellringers drop it.'),
-        item_body('anchor_mace', "Glow Gland, Block of Iron, Glow Gland across the top; Siren's Voice in the middle; Enchanted Ink Sac below."),
+        item_body('abyssal_pike', 'Gloom Lure top-right, Enchanted Prismarine Shard in the middle, Siren Scale bottom-left. Gloom Thrust: 8 blocks, 19 damage to the line, then an ink cloud.'),
+        item_body('gloomtide_trident', "Siren Scale, Siren's Voice, Siren Scale across the top; 2 Enchanted Ink Sacs down the middle. Homing tridents, about 4 a second."),
         item_body('siren_horn', "1 Siren's Voice over 2 Enchanted Prismarine Shards and a Nautilus Shell."),
-        item_body('siren_pendant', '4 String around 1 Siren Scale, 1 Enchanted Prismarine Shard below.'),
-        item_body('abyssal_cloak', '4 Enchanted Prismarine Shards, 3 Siren Scales and 1 Enchanted Ink Sac.'),
         item_body('glow_gland', 'Not crafted: Abyss creatures drop it. Offhand: Night Vision.'),
-        item_body('gloom_cloak', '4 Enchanted Prismarine Shards, 2 Gloom Lures, 1 Enchanted Ink Sac, 1 Siren Scale. Lures: Gloomjaw.'),
     ])
     page(dp, 'gear4', 'Tempest Gear (Tier 4)', [
         msg(txt("The Stormcaller Rod is made from the Siren Queen's drops. The rest",
                 'needs Storm Cores (Tempest creatures) and the Leviathan\'s drops.')),
         item_body('stormcaller_rod', "2 Enchanted Prismarine Shards + 1 Siren's Voice + 1 Siren Scale + 1 String. Catches Tempest creatures. During a Storm Conch: +20% more Sea Creature Chance. Bosses: The Leviathan or Thunderhide."),
         item_body('tempest_chestplate', 'Tempest Armor: Leviathan Scales and Storm Cores (21 scales, 6 cores for the set). +3 hearts. Full set: lightning from Tempest creatures and the Leviathan cannot hurt you, and what you fish up is struck for 15% of its health.'),
-        item_body('stormlash', '2 Storm Cores + 2 Enchanted Prismarine Shards + 1 Siren Scale, like a rod. Chain Lightning: 11 blocks, 12 damage, jumps to 4 more mobs.'),
-        item_body('leviathan_pendant', '3 Storm Cores around 1 Leviathan Scale, 1 Siren\'s Voice below. +8% Sea Creature Chance, +50% Struggle Zone.'),
-        item_body('storm_belt', '3 Storm Cores over 2 Leviathan Scales and 1 Iron Ingot. +5% Treasure, +8% Sea Ward, +50% Knockback Resistance.'),
         item_body('storm_core', 'Dropped by Thunder Squids, Storm Riders, Tempest Eels and the Maelstrom Kraken.'),
-        item_body('manta_bracelet', '4 Storm Cores around 1 Manta Wing and 1 Phantom Membrane (two rows). Wings: Thunderhide.'),
     ])
-    page(dp, 'endgame', 'Endgame Weapons', [
-        msg(txt('Two weapons cut from the Leviathan. Both hit everything, but their',
-                'abilities only do part of their damage to bosses, so no boss melts.')),
-        item_body('undertow', "Leviathan Fang over 1 Storm Core over 1 Siren's Voice (a polespear). Rip Current (RIGHT CLICK): ride 8 blocks forward, stopping at walls; a wave hits every mob within 5 blocks for 15 (bosses take a quarter), heals 2 hearts and gives 2 hearts of Absorption (heal once per 2s). 0.6s cooldown."),
+    page(dp, 'endgame', 'Tempest Weapons', [
+        msg(txt('Two weapons cut from the Leviathan and Thunderhide.',
+                'Like every fishing weapon they do 2.5x to sea creatures and 40% to anything else.')),
+        item_body('undertow', 'Leviathan Fang top-right, Storm Core in the middle, Manta Wing bottom-left (a polespear). Rip Current: 8 blocks, 25 damage, lightning jumps to 4 more mobs.'),
         item_body('squall_trident', '3 across the top: Trident Shard, Storm Core, Trident Shard; then 2 Leviathan Scales down the middle. Squall Volley (HOLD RIGHT CLICK): twin homing tridents, 10 a second, 8 damage each (bosses take half). They bend toward the nearest mob.'),
         item_body('leviathan_fang', 'The Leviathan drops one about 1 time in 4.'),
         item_body('trident_shard', 'The Leviathan always drops one (sometimes two); the Maelstrom Kraken rarely.'),
-    ])
-    page(dp, 'altar', 'The Altar of Poseidon', [
-        msg(txt((('Build it yourself, in water:', 'aqua', True),),
-                (('1. ', 'yellow'), ('A 5x5 floor of ', 'gray'), ('Dark Prismarine', 'dark_aqua'), ('.', 'gray')),
-                (('2. ', 'yellow'), ('One ', 'gray'), ('Prismarine', 'aqua'), (' block on the middle, a ', 'gray'), ('Conduit', 'aqua'), (' on top.', 'gray')),
-                (('3. ', 'yellow'), ('A ', 'gray'), ('Sea Lantern', 'white'), (' pillar 3 blocks tall on each corner of the floor.', 'gray')),
-                (('4. ', 'yellow'), ('The Conduit must be underwater (or out in the rain).', 'gray')),
-                (('5. ', 'yellow'), ('Throw a ', 'gray'), ('Trident Offering', 'gold'), (' (press Q) at the Conduit.', 'gray')),
-                '',
-                (('Poseidon rises with 1000 HP, takes half of every hit, and has three phases:', 'gray'),),
-                (('Lord of the Sea: ', 'gold', True), ('Trident Volley (leave the lines), Tidal Ring', 'gray')),
-                '  (get out of the ring; he is Spent after it), Trident Rain.',
-                (('Call of the Deep', 'gold', True), (' (66%): he raises the servants of each fallen', 'gray')),
-                '  boss in turn. A tide shield blocks most damage until they are all down.',
-                (('Wrath', 'gold', True), (' (33%): Wrath of Heaven (lightning under everyone)', 'gray')),
-                '  and Maelstrom (he drags you in; run out of the ring). His hits Drench you.',
-                '',
-                (('The altar rests for 10 minutes after each summon.', 'dark_gray'),))),
-        item_body('trident_offering', '1 Trident Shard on top, Leviathan Scale, Trident, Leviathan Scale in the middle, 1 Leviathan Scale below.'),
     ])
     page(dp, 'gear5', 'Poseidon Gear', [
         msg(txt("Crafted from Poseidon's Crest and Tidal Essence. Only Poseidon drops them.")),
         item_body('poseidon_rod', "3 Tidal Essence and 1 Poseidon's Crest like a rod, with String. Fastest bites, +25% Sea Creature Chance, and Full Tide gives you Strength II for 10 seconds."),
         item_body('poseidon_chestplate', "Poseidon Armor: Tidal Essence with a Crest in each piece (19 essence, 5 crests). +10% Sea Creature Chance a piece, +8 hearts in all. Tidebound (full set): in water or rain, Strength I, Regeneration I and Dolphin's Grace, and a catch that gets away never costs Tide."),
         item_body('crown_of_poseidon', 'A rare drop from Poseidon. Conduit Power everywhere. Counts as the Poseidon Helmet for Tidebound.'),
-        item_body('twin_tides', "Two Anchor Maces in the top corners; Tidal Essence, Poseidon's Crest, Tidal Essence below."),
+        item_body('sovereign_pike', "Poseidon's Crest top-right, 2 Tidal Essence down the diagonal. Crest Breaker: 9 blocks, 36 damage, Drenches and throws mobs back."),
         item_body('poseidon_trident', "Crest on top, Tidal Essence + Trident + Tidal Essence, Tidal Essence below. Wrath of the Sea (RIGHT CLICK): 3 spectral tridents that call lightning where they hit. Tidal Wave (SNEAK + RIGHT CLICK): a 14 block wave that hits, knocks back and Drenches every mob. Bosses take a third."),
     ])
-    page(dp, 'weapons', 'Rod Weapons & Movement', [
-        msg(txt((('RIGHT CLICK', 'yellow', True), (' fires a lash that hits every mob in a line.', 'gray')),
+    page(dp, 'weapons', 'Polespears & Movement', [
+        msg(txt((('RIGHT CLICK', 'yellow', True), (' thrusts, hitting every mob in a line.', 'gray')),
                 (('LEFT CLICK', 'yellow', True), (' is a long reach strike that pierces the line.', 'gray')),
                 'Lashes deal extra damage to sea creatures with Sea Slayer and',
                 'Tidebreaker. Rod Weapon Cooldown makes lashes recharge faster.')),
-        item_body('kelp_whip', 'Kelp Lash: 8 blocks, 7 damage, slows.'),
-        item_body('brine_cannon', 'Pressure Jet: 10 blocks, 10 damage, Drenches (+20% rod weapon damage, -4 armor) and blows mobs back.'),
-        item_body('coral_polespear', 'Coral Thrust: 6 blocks, 13 damage, chains to 3 more mobs. Left click reaches 7 blocks.'),
-        item_body('abyssal_geyser', 'Geyser Blast: 14 blocks, 21 damage to every mob in the line, then an ink cloud that slows and weakens.'),
-        item_body('siren_chord', 'Sound Wave: a cone 8 blocks ahead, 9 damage to all, knockback, heals you per mob hit.'),
+        item_body('barnacle_pike', 'Tier 1 polespear: 6 blocks, slows.'),
+        item_body('coral_polespear', 'Tier 2 polespear: chains to 3 more mobs.'),
+        item_body('abyssal_pike', 'Tier 3 polespear: an ink cloud where the thrust ends.'),
+        item_body('undertow', 'Tier 4 polespear: chain lightning.'),
+        item_body('sovereign_pike', 'Tier 5 polespear: Drenches and throws mobs back.'),
         item_body('siren_horn', 'Pulls mobs within 8 blocks together and stuns them for 2s. 20s cooldown.'),
         item_body('dolphin_fin', 'Offhand. Tap sneak while swimming to dash.'),
         item_body('bubble_charm', 'Offhand. Jump again in mid-air near water.'),
         item_body('riptide_feather', 'Hold right click to launch. Uses one feather.'),
     ])
-    page(dp, 'equipment', 'Equipment Slots', [
+    page(dp, 'equipment', 'Equipment Sets', [
         msg(txt('You have 4 extra slots: Necklace, Cloak, Belt and Bracelet.',
-                (('Right click', 'yellow', True), (' a piece to wear it. If the slot was full, the old piece', 'gray')),
-                'comes back to you. Open My Equipment from the main page to see',
-                'what you wear and take pieces off. Their stats add to your armor.')),
-        item_body('shell_necklace', 'Necklace, early: +3% Sea Creature Chance, +10% Tide Gain.'),
-        item_body('angler_pendant', "Necklace, mid: +5% Sea Creature Chance, +25% Struggle Zone."),
-        item_body('siren_pendant', "Necklace, Abyss: +6% Sea Creature Chance, +40% Struggle Zone."),
-        item_body('kelp_cloak', 'Cloak, early: +10% Tide Gain, Tide drains only 1 per second.'),
-        item_body('reef_cloak', 'Cloak, mid: +10% Sea Ward, Night Vision underwater.'),
-        item_body('abyssal_cloak', 'Cloak, Abyss: +12% Sea Ward, Night Vision everywhere, no Darkness.'),
-        item_body('rope_belt', 'Belt, early: +3% Treasure Chance.'),
-        item_body('anchor_belt', 'Belt, mid: +4% Treasure Chance, +50% Knockback Resistance.'),
-        item_body('coral_bracelet', 'Bracelet, early: +5% Sea Ward.'),
-        item_body('ink_bracelet', 'Bracelet, mid: rod weapon cooldowns 15% shorter.'),
-        item_body('mossback_belt', 'Belt, early: +8% Sea Ward, +5% Tide Gain, +50% Knockback Resistance.'),
-        item_body('venom_necklace', 'Necklace, Reef: +5% Sea Creature Chance; sea creatures that hit you are poisoned.'),
-        item_body('gloom_cloak', 'Cloak, Abyss: +10% Sea Ward, +3% Sea Creature Chance; nearby sea creatures glow.'),
-        item_body('manta_bracelet', 'Bracelet, Tempest: 10% shorter cooldowns, +6% Sea Ward; sneak in the air to glide.'),
+                (('Right click', 'yellow', True), (' a piece to wear it. My Equipment (main page) takes pieces off.', 'gray')),
+                'Each tier has one set, crafted from that tier\'s boss drops. Pieces give',
+                'Sea Ward and Sea Slayer; wear all 4 of a set for its set bonus.',
+                'Recipes: Necklace = String, material, String / material, material / boss drop.',
+                'Cloak = 7 material around a boss drop. Belt = 5 material around a boss drop.',
+                'Bracelet = 4 material around a boss drop.')),
+        item_body('tidepool_neck', 'Tier 1: Enchanted Raw Cod with Brinebeard\'s Hook (necklace, cloak) or Mossback Shell (belt, bracelet).'),
+        item_body('reefguard_neck', 'Tier 2: Reef Scales with the Living Coral Heart (necklace, cloak) or Venom Spine (belt, bracelet).'),
+        item_body('gloomtide_neck', 'Tier 3: Enchanted Prismarine Shards with a Siren Scale (necklace, cloak) or Gloom Lure (belt, bracelet).'),
+        item_body('stormwrack_neck', 'Tier 4: Leviathan Scales with a Storm Core (necklace, cloak) or Manta Wing (belt, bracelet).'),
+        item_body('sovereign_neck', "Tier 5: Tidal Essence with Poseidon's Crest."),
     ])
     page(dp, 'stats', 'Stats & Enchants', [msg(txt(
         (('Sea Creature Chance', 'dark_aqua'), (': chance a catch is a sea creature (max 60%).', 'gray')),
         (('Tide Gain', 'aqua'), (': more Tide from catches and kills.', 'gray')),
-        (('Treasure Chance', 'gold'), (': chance to fish up a Sea Chest (2% base).', 'gray')),
-        (('Sea Ward', 'blue'), (': take less damage from sea creatures and bosses (max 80%).', 'gray')),
+        (('Sea Ward', 'blue'), (': take less damage from sea creatures and bosses (max 60%).', 'gray')),
         (('Sea Slayer', 'red'), (': more damage near sea creatures, and lashes hit them harder.', 'gray')),
         (('Struggle Zone', 'green'), (': a wider green zone in the Struggle.', 'gray')),
         (('Rod Weapon Cooldown', 'light_purple'), (': lashes recharge faster (max 50%).', 'gray')),
@@ -273,27 +228,22 @@ def build(dp):
         (('Fishing books', 'gold', True), (' (from sea creatures, chests and bosses):', 'gray')),
         "  Angler's Call I-V: +1% Sea Creature Chance per level (rods)",
         '  Deep Pull I-III: +8% Tide Gain per level (rods)',
-        '  Sunken Riches I-III: +1% Treasure Chance per level (rods)',
         '  Tidebreaker I-V: +1.5 damage to sea creatures per level (weapons, rod weapons)',
         '  Brine Skin I-IV: blocks damage from sea creatures (armor)',
         '  Current I-III: faster swimming (boots)',
         (('Chest-only books', 'gold', True), (' (Sea Chests and Tidal Caches):', 'gray')),
-        '  Treasure Sense I-III: +2% Treasure Chance per level (helmet)',
-        '  Chest Magnet I-II: better chests when you fish one up (chestplate)',
         '  Bountiful I-II: 15% per level for a sea creature to drop everything twice (weapons)',
         '  Seastride I-II: faster swimming and longer breath (leggings)',
         'Apply them with an anvil, like any enchanted book.',
     ))])
     page(dp, 'chests', 'Sea Chests', [
-        msg(txt('Sometimes a catch is a chest instead of a fish (2% + Treasure Chance).',
-                'A higher Tide makes better chests more likely. Right click to open.')),
-        item_body('sea_chest', 'Materials, enchanted materials, Sea Salt, books, and rarely an early weapon.'),
-        item_body('great_sea_chest', 'Better books, equipment, movement items, sometimes a weapon or a Calling of the Sea.'),
-        item_body('will_of_ocean', 'Always a Calling of the Sea, a chance at a chest-only item, and a 30% chance at a weapon.'),
+        msg(txt('Sea Chests come from Tidal Waves: every wave you break drops a Sea Chest,',
+                'and beating the Tideborn boss gives a Great Sea Chest (1 in 4: an Abyssal Coffer too).')),
+        item_body('sea_chest', 'Materials, enchanted materials, Sea Salt, books, and a 6% chance at an early weapon.'),
+        item_body('great_sea_chest', 'Better books, movement items, upgrades, and a 12% chance at a weapon.'),
+        item_body('will_of_ocean', 'Top books, chest-only items (Tidewalker Boots, Kraken Ink), a 30% chance at a Tempest weapon.'),
         item_body('tidal_cache', 'From the Wave Warden: Booster Pearls, chest-only books, top materials.'),
         item_body('tidewalker_boots', 'Chest-only: sneak to walk on water.'),
-        item_body('pearl_abyss', 'Chest-only: your Tide never drains.'),
-        item_body('mermaid_comb', 'Chest-only: lashes heal you.'),
         item_body('kraken_ink', 'Chest-only: a cloud that blinds and Drenches mobs.'),
     ])
     page(dp, 'tidal', 'Tidal Waves & Pearls', [
@@ -314,12 +264,6 @@ def build(dp):
                 'right click. They stay in the item for good.')),
     ] + [item_body(f'boost_{k}', v[3] + (' (weapons, rods, tools)' if v[4] else ' (any gear)'))
          for k, v in PEARLS.items()])
-    page(dp, 'callings', 'Callings of the Sea', [
-        msg(txt('Permanent buffs. Up to 5 of each. You keep them when you die.',
-                'Found in Great Sea Chests (sometimes), Will of the Ocean chests (always),',
-                'rare creatures and bosses (rarely). My Stats shows yours.'))] + [
-        item_body(f'calling_{cid}', ' '.join(d)) for cid, _, d in CALLINGS] + [
-        item_body('heart_of_deep', 'Eat for +1 permanent heart, up to 5. Rare boss and creature drop.')])
     page(dp, 'bosses', 'Bosses', [msg(txt(
         (('1 in 5 sea creature catches is a boss: win (or lose) the Struggle', 'gray'),),
         (('and it comes up. Bosses hit hard: bring armour with Sea Ward.', 'gray'),),
@@ -464,42 +408,35 @@ def chest_loot(dp):
         return {'type': 'minecraft:item', 'name': 'minecraft:enchanted_book', 'weight': weight, 'modifier': {
             'type': 'minecraft:set_components', 'components': {'minecraft:stored_enchantments': {f'minecraft:{ench}': lvl}}}}
 
-    calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
-    dp.loot('chests/calling', {'type': 'minecraft:chest', 'pools': [
-        p([item(f'calling_{cid}') for cid, _, _ in CALLINGS])]})
+    # v0.8: Callings are gone; boss tables that still name this table get nothing from it
+    dp.loot('chests/calling', {'type': 'minecraft:chest', 'pools': []})
+    # v0.8: Sea Chests come from Tidal Waves (a chest per broken wave, a Great Sea Chest for the win)
     dp.loot('chests/sea_chest', {'type': 'minecraft:chest', 'pools': [
-        p([w(item('ench_cod'), 10), w(item('ench_salmon'), 6), w(item('tangled_kelp', (2, 4)), 10),
-           w(item('reef_scale', (1, 2)), 5), w(item('sea_salt', (2, 4)), 10), w(item('kelp_essence', (1, 2)), 6),
+        p([w(item('ench_cod', (1, 2)), 10), w(item('ench_salmon'), 6), w(item('tangled_kelp', (2, 4)), 10),
+           w(item('reef_scale', (1, 3)), 6), w(item('sea_salt', (2, 4)), 8), w(item('kelp_essence', (1, 2)), 6),
            w(vitem('prismarine_shard', (3, 6)), 6), w(vitem('ink_sac', (3, 6)), 6), w(vitem('nautilus_shell'), 3),
-           w(vitem('gold_ingot', (2, 4)), 4), book('anglers_call', 1, 2), book('deep_pull', 1, 2),
-           book('sunken_riches', 1, 2), book('tidebreaker', 1, 2), vbook('luck_of_the_sea', 2, 2), vbook('lure', 2, 2),
-           book('treasure_sense', 1, 2), book('seastride', 1, 1), book('bountiful', 1, 1)],
-          rolls={'type': 'minecraft:uniform', 'min': 2, 'max': 3}),
-        # v0.7.2 (playtest: weapons never showed up in chests): a rare early weapon
-        p([item('kelp_whip'), item('driftwood_trident')], chance=0.05)]})
+           w(vitem('gold_ingot', (2, 4)), 4), w(vitem('diamond'), 2), book('anglers_call', 1, 2), book('deep_pull', 1, 2),
+           book('tidebreaker', 1, 2), vbook('luck_of_the_sea', 2, 2), vbook('lure', 2, 2),
+           book('seastride', 1, 1), book('bountiful', 1, 1)],
+          rolls={'type': 'minecraft:uniform', 'min': 3, 'max': 4}),
+        p([item('driftwood_trident'), item('barnacle_pike'), item('reefspine_trident')], chance=0.06)]})
     dp.loot('chests/great_sea_chest', {'type': 'minecraft:chest', 'pools': [
         p([w(item('ench_cod', (2, 3)), 6), w(item('ench_salmon', (1, 2)), 6), w(item('ench_prismarine'), 5),
            w(item('ench_ink'), 5), w(item('reef_scale', (2, 4)), 8), book('anglers_call', 2, 3), book('anglers_call', 3, 1),
-           book('deep_pull', 2, 3), book('sunken_riches', 2, 3), book('tidebreaker', 2, 2), book('tidebreaker', 3, 1),
-           book('brine_skin', 2, 2), book('current', 2, 2), w(item('shell_necklace'), 1), w(item('kelp_cloak'), 1),
-           w(item('rope_belt'), 1), w(item('coral_bracelet'), 1), w(item('dolphin_fin'), 2), w(item('bubble_charm'), 2),
+           book('deep_pull', 2, 3), book('tidebreaker', 2, 2), book('tidebreaker', 3, 1),
+           book('brine_skin', 2, 2), book('current', 2, 2), w(item('dolphin_fin'), 2), w(item('bubble_charm'), 2),
            w(item('riptide_feather', 2), 2), w(item('prismarine_core'), 4), w(item('shark_tooth'), 3),
-           w(vitem('diamond', (1, 3)), 3), w(item('heart_of_deep'), 1), vbook('luck_of_the_sea', 3, 2), vbook('lure', 3, 2),
-           w(item('glow_gland'), 2), w(vitem('glow_ink_sac', (3, 6)), 3),
-           book('treasure_sense', 2, 2), book('chest_magnet', 1, 2), book('bountiful', 1, 2), book('seastride', 1, 2),
-           book('seastride', 2, 1), book('treasure_sense', 1, 1)],
-          rolls=3),
-        p([calling], chance=0.08),
-        p([item('brine_cannon'), item('bubble_wand'), item('coral_polespear'), item('kelp_whip'), item('driftwood_trident')],
-          chance=0.12),
-        p([item('will_of_ocean')], chance=0.02)]})
+           w(vitem('diamond', (1, 3)), 3), vbook('luck_of_the_sea', 3, 2), vbook('lure', 3, 2),
+           w(item('glow_gland'), 2), w(vitem('glow_ink_sac', (3, 6)), 3), w(item('tide_tonic', 2), 3),
+           book('bountiful', 1, 2), book('seastride', 1, 2), book('seastride', 2, 1)],
+          rolls=4),
+        p([item('reefspine_trident'), item('coral_polespear'), item('gloomtide_trident'), item('abyssal_pike')], chance=0.12)]})
     dp.loot('chests/will_of_ocean', {'type': 'minecraft:chest', 'pools': [
-        p([calling]),
-        p([item('tidewalker_boots'), item('pearl_abyss'), item('mermaid_comb'), item('kraken_ink', 2)], chance=0.35),
-        p([item('abyssal_geyser'), item('siren_chord'), item('anchor_mace'), item('coral_polespear'), item('bubble_wand')], chance=0.3),
+        p([item('tidewalker_boots'), item('kraken_ink', 2), item('relic_shard')], chance=0.5),
+        p([item('gloomtide_trident'), item('abyssal_pike'), item('undertow'), item('squall_trident')], chance=0.3),
         p([w(book('anglers_call', 4), 3), w(book('anglers_call', 5), 1), w(book('tidebreaker', 4), 3), w(book('tidebreaker', 5), 1),
-           w(book('brine_skin', 4), 2), w(book('deep_pull', 3), 3), w(book('sunken_riches', 3), 3), w(book('current', 3), 2),
-           w(item('heart_of_deep'), 3), w(item('ench_salmon', (3, 4)), 4), w(item('ench_prismarine', (2, 3)), 3),
+           w(book('brine_skin', 4), 2), w(book('deep_pull', 3), 3), w(book('current', 3), 2),
+           w(item('ench_salmon', (3, 4)), 4), w(item('ench_prismarine', (2, 3)), 3),
            w(item('great_sea_chest'), 3), w(vitem('diamond', (3, 6)), 3), w(vitem('netherite_scrap'), 1),
-           w(book('treasure_sense', 3), 2), w(book('chest_magnet', 2), 2), w(book('bountiful', 2), 2), w(book('seastride', 2), 2)],
-          rolls=2)]})
+           w(book('bountiful', 2), 2), w(book('seastride', 2), 2)],
+          rolls=3)]})

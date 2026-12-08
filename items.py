@@ -245,8 +245,8 @@ for cid, cname, cdesc in CALLINGS:
                                          'sound': 'minecraft:block.conduit.activate'}})
 
 CHESTS = [('sea_chest', 'Sea Chest', 'uncommon', 'Fishing materials, enchanted', 'materials and books.'),
-          ('great_sea_chest', 'Great Sea Chest', 'rare', 'Custom fishing enchants,', 'equipment and a chance at a Calling.'),
-          ('will_of_ocean', 'Will of the Ocean', 'legendary', 'A guaranteed Calling of the Sea and', 'a chance at a chest-only item.'),
+          ('great_sea_chest', 'Great Sea Chest', 'rare', 'Custom fishing enchants, movement', 'items and sometimes a weapon.'),
+          ('will_of_ocean', 'Abyssal Coffer', 'legendary', 'Top books, chest-only items and', 'often a Tempest weapon.'),
           ('tidal_cache', 'Tidal Cache', 'epic', 'Booster Pearls, chest-only enchants', 'and the spoils of a Tidal Wave.')]
 for cid, cname, crar, d1, d2 in CHESTS:
     Item(cid, MISC_BASE, cname, crar, 'TREASURE', stack=16, model='chest',
@@ -258,16 +258,10 @@ for cid, cname, crar, d1, d2 in CHESTS:
 # =============================================================== booster pearls (v0.6)
 # id: name, rarity, colour, what one pearl adds, weapons only?
 PEARLS = {
-    'sharp': ('Sharp Pearl', 'rare', '#FF5E6E', '+2 Attack Damage, +4% Sea Slayer', True),
-    'swift': ('Swift Pearl', 'rare', '#FFD45E', '+0.3 Attack Speed, +3% Cooldown Reduction', True),
-    'vital': ('Vital Pearl', 'rare', '#FF8FB8', '+1 Heart', False),
-    'guard': ('Guard Pearl', 'rare', '#6FA8FF', '+3% Sea Ward', False),
-    'tide': ('Tide Pearl', 'epic', '#5EF2E0', '+2% Sea Creature Chance, +8% Tide Gain', False),
-    'lucky': ('Lucky Pearl', 'epic', '#9DFF7A', '+1% Treasure Chance', False),
-    # v0.7.1: only from Tideborn bosses (the end of a Tidal Wave)
+    # v0.7.1: only from Tideborn bosses (the end of a Tidal Wave); v0.8: the only pearl left
     'tideborn': ('Tideborn Pearl', 'legendary', '#FFE08A', '+1 Heart, +4% Sea Ward, +8% Tide Gain', False),
 }
-PEARL_DROPS = [k for k in PEARLS if k != 'tideborn']
+PEARL_DROPS = []
 for pid, (pname, prar, pcol, peff, pweap) in PEARLS.items():
     Item(f'boost_{pid}', MISC_BASE, pname, prar, 'BOOSTER PEARL', stack=16, glint=True,
          desc=[{'text': peff, 'color': pcol, 'italic': False},
@@ -357,30 +351,27 @@ def rod_weapon(id, name, rarity, dmg, speed, reach, lash_name, lash_lines, left_
          data=dict({'rw': '1'}, **data), desc=desc, lore_stats_extra=lore_top, ability=abil, comps=comps)
 
 
-rod_weapon('kelp_whip', 'Kelp Whip', 'uncommon', 4, 1.4, 5.0, 'Kelp Lash',
-           ['Lash out 8 blocks, hitting every', 'mob in the line for 5 damage and', 'slowing them. 0.6s cooldown.'],
-           ['Strikes up to 5 blocks away and', 'pierces every mob in the line.'],
-           {'lash': 'kelp'}, ['A whip of braided kelp.'])
-rod_weapon('brine_cannon', 'Brine Cannon', 'rare', 6, 1.2, 0, 'Pressure Jet',
-           ['Blasts a jet of water 10 blocks', 'for 7 damage. Hit mobs are', 'Drenched (take 20% more rod weapon', 'damage, -4 armor) and blown back.', '0.9s cooldown.'],
-           [], {'lash': 'brine'}, ["Built around the captain's own hooks."], kind='PRESSURE CANNON', pierce=False)
-rod_weapon('coral_polespear', 'Coral Polespear', 'epic', 9, 1.3, 7.0, 'Coral Thrust',
+# v0.8: one polespear per tier (right click: a thrust that pierces the line; left click: long reach)
+rod_weapon('barnacle_pike', 'Barnacle Pike', 'uncommon', 5, 1.3, 5.5, 'Barnacle Thrust',
+           ['Thrusts 6 blocks ahead, hitting', 'every mob in the line for 6 damage', 'and slowing them. 0.6s cooldown.'],
+           ['Strikes up to 5.5 blocks away', 'and pierces every mob in the line.'],
+           {'lash': 'kelp'}, ['Crusted with the captain\'s barnacles.'], kind='POLESPEAR')
+rod_weapon('coral_polespear', 'Coral Polespear', 'rare', 8, 1.3, 6.0, 'Coral Thrust',
            ['Thrusts 6 blocks ahead for 9', 'damage. The first mob hit chains', 'to up to 3 nearby mobs for 6 each.', '0.7s cooldown.'],
-           ['Strikes up to 7 blocks away,', 'pierces the line and poisons.'],
+           ['Strikes up to 6 blocks away,', 'pierces the line and poisons.'],
            {'lash': 'coral'}, ['It grows a little after every fight.'], extra_ench={'ip:coral_venom': 1}, kind='POLESPEAR')
-rod_weapon('abyssal_geyser', 'Abyssal Geyser', 'epic', 9, 1.0, 0, 'Geyser Blast',
-           ['Fires a crushing blast 14 blocks', 'that pierces every mob for 14', 'damage. Where it ends, an ink', 'cloud slows and weakens mobs.', '1.5s cooldown.'],
-           [], {'lash': 'ink'}, ['Dropped by the things that', 'live where light ends.'], extra_ench={'ip:ink_mark': 1},
-           kind='PRESSURE CANNON', pierce=False)
-rod_weapon('siren_chord', "Siren's Chord", 'legendary', 10, 1.2, 6.0, 'Sound Wave',
-           ['Sends a wave of sound 8 blocks', 'ahead: 9 damage to every mob in', 'the cone, knocks them back and', 'heals you 1 heart per mob hit.', '1s cooldown.'],
-           ['Strikes up to 6 blocks away and', 'pierces every mob in the line.'],
-           {'lash': 'chord'}, ["Strung with the Queen's own voice."], kind='MAGIC WEAPON')
-
-rod_weapon('stormlash', 'Stormlash', 'legendary', 11, 1.3, 6.5, 'Chain Lightning',
-           ['Lash out 11 blocks for 12 damage.', 'Lightning jumps from the first mob', 'hit to 4 more for 7 damage each.', '0.8s cooldown.'],
-           ['Strikes up to 6.5 blocks away and', 'pierces every mob in the line.'],
-           {'lash': 'storm'}, ['Braided from storm-core wire.'])
+rod_weapon('abyssal_pike', 'Abyssal Pike', 'epic', 10, 1.2, 6.5, 'Gloom Thrust',
+           ['Thrusts 8 blocks ahead for 13', 'damage to every mob in the line.', 'Where it ends, an ink cloud slows', 'and weakens mobs. 0.9s cooldown.'],
+           ['Strikes up to 6.5 blocks away', 'and pierces every mob in the line.'],
+           {'lash': 'ink'}, ['It drinks the light around it.'], extra_ench={'ip:ink_mark': 1}, kind='POLESPEAR')
+rod_weapon('undertow', 'Undertow', 'legendary', 12, 1.3, 7.0, 'Rip Current',
+           ['Thrusts 8 blocks ahead for 17', 'damage. Lightning jumps from the', 'first mob hit to 4 more for 10', 'each. 0.8s cooldown.'],
+           ['Strikes up to 7 blocks away and', 'pierces every mob in the line.'],
+           {'lash': 'storm'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'], kind='POLESPEAR')
+rod_weapon('sovereign_pike', 'Sovereign Pike', 'mythic', 15, 1.3, 7.5, 'Crest Breaker',
+           ['Thrusts 9 blocks ahead for 24', 'damage. Hit mobs are Drenched', '(take 20% more fishing weapon', 'damage, -4 armor) and thrown back.', '0.9s cooldown.'],
+           ['Strikes up to 7.5 blocks away', 'and pierces every mob in the line.'],
+           {'lash': 'brine'}, ["Poseidon's second weapon, the", 'one he never needed.'], kind='POLESPEAR')
 
 
 # =============================================================== endgame weapons (Leviathan drops)
@@ -408,20 +399,12 @@ def endgame_weapon(id, name, dmg, speed, abil, data, desc, reach=None, model='ro
 endgame_weapon('driftwood_trident', 'Driftwood Trident', 4, 1.4,
                ability('Driftwood Toss', 'RIGHT CLICK', 'Throws a trident straight ahead', 'for 6 damage. Hold right click to', 'throw about 2 a second.', 'Bosses take half.'),
                {'ew': 'drift'}, ['Whittled from a washed-up mast.'], rarity='uncommon')
-endgame_weapon('bubble_wand', 'Bubble Wand', 3, 1.6,
-               ability('Bubble Bolt', 'RIGHT CLICK', 'Fires a glowing bubble that homes', 'in on the nearest mob for 9', 'damage. Hold right click to fire', '5 every 2 seconds.', 'Bosses take half.'),
-               {'ew': 'bubble'}, ['Every bubble remembers a breath.'], rarity='rare', kind='MAGIC WEAPON')
-endgame_weapon('anchor_mace', 'Anchor Mace', 10, 0.9,
-               ability('Anchor Orbit', 'WHILE HELD', 'An anchor circles you, close and', 'fast. It springs at the nearest', 'mob within 7 blocks for 9 damage', 'and swings back. Bosses take half.'),
-               {'ew': 'anchor'}, ['Still trailing a little seaweed.'], rarity='epic', kind='MACE')
-endgame_weapon('twin_tides', 'Twin Tides', 14, 1.0,
-               ability('Twin Tides', 'WHILE HELD', 'Two maces circle you, close and', 'fast, and take turns springing', 'at mobs within 8 blocks for 14', 'damage each. Bosses take half.'),
-               {'ew': 'twin'}, ["Poseidon's own pair, ebb and flow."], kind='MACE')
-endgame_weapon('undertow', 'Undertow', 13, 1.6,
-               ability('Rip Current', 'RIGHT CLICK', 'Ride a current 8 blocks forward.',
-                       'Where you land, a wave bursts out:', '22 damage to every mob within 5', 'blocks, and you heal 2 hearts', 'and get 2 hearts of Absorption.',
-                       '0.6s cooldown. Bosses only take', 'half of the burst.'),
-               {'ew': 'blink'}, ['Cut from a Leviathan Fang.', 'It always knows where the', 'water wants to go.'], reach=6.5, kind='POLESPEAR')
+endgame_weapon('reefspine_trident', 'Reefspine Trident', 6, 1.5,
+               ability('Reefspine Toss', 'RIGHT CLICK', 'Throws a coral trident that bends', 'toward the nearest mob for 9', 'damage. Hold right click to throw', 'about 3 a second. Bosses take half.'),
+               {'ew': 'reef'}, ['Grown, not forged.'], rarity='rare')
+endgame_weapon('gloomtide_trident', 'Gloomtide Trident', 8, 1.6,
+               ability('Gloom Volley', 'RIGHT CLICK', 'Throws a dark trident that homes', 'in on the nearest mob for 12', 'damage. Hold right click to throw', 'about 4 a second. Bosses take half.'),
+               {'ew': 'gloom'}, ['Its tines never quite reflect', 'anything.'], rarity='epic')
 endgame_weapon('squall_trident', 'Squall Trident', 7, 1.8,
                ability('Squall Volley', 'RIGHT CLICK', 'Throws twin spectral tridents that', 'curve into the nearest mob ahead', 'for 8 damage each. Hold right click', 'to throw 10 a second. Bosses only', 'take half.'),
                {'ew': 'squall'}, ['Forged from the Trident Shards.', 'Each throw comes back as rain.'])
@@ -441,6 +424,8 @@ def armor_set(setid, setname, rarity, armor, toughness, stats_by_piece, set_bonu
               health=None):
     for i, (piece, slot, pname, kind) in enumerate(ARMOR_SLOTS):
         st = {k: v[i] for k, v in stats_by_piece.items() if v[i]}
+        if st.get('sw'):
+            st['sw'] = max(1, round(st['sw'] / 2))   # v0.8: Sea Ward now mostly comes from equipment sets
         mods = [attr('armor', float(armor[i]), 'add_value', slot, f'{setid}_armor')]
         if toughness:
             mods.append(attr('armor_toughness', float(toughness), 'add_value', slot, f'{setid}_toughness'))
@@ -508,7 +493,7 @@ Item('crown_of_poseidon', BASES['helmet'], 'Crown of Poseidon', 'mythic', 'HELME
 Item('tidewalker_boots', 'minecraft:leather_boots', 'Tidewalker Boots', 'legendary', 'BOOTS', stack=1,
      stats={'sw': 4}, data={'set': 'tidewalker'},
      lore_stats_extra=[line(('Armor: ', 'gray'), ('+2', 'green'))],
-     desc=['Only found in a Will of the Ocean.'],
+     desc=['Only found in an Abyssal Coffer.'],
      ability=[ability('Tidewalk', 'SNEAK', 'Sneak to walk on water.', 'You also swim like a dolphin.')],
      comps=dict({'minecraft:unbreakable': {},
                  'minecraft:attribute_modifiers': [
@@ -555,44 +540,27 @@ def equipment(id, name, rarity, slot, stats=None, desc=(), effect_lines=(), flag
                                          'sound': 'minecraft:item.armor.equip_chain'}})
 
 
-# ---- tier 1 (Shoreline)
-equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 4, 'tg': 15}, ['A nautilus shell on a string.'],
-          attrs={'hp': 2})
-equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {'tg': 15}, ['Damp, heavy, comfortable.'],
-          ['Your Tide drains only 1 per second.', "Dolphin's Grace while you swim."], {'slowdrain': 1, 'grace': 1})
-equipment('rope_belt', 'Rope Belt', 'uncommon', 'belt', {'trc': 4}, ['Knotted the sailor way.'], attrs={'speed': 0.08})
-equipment('coral_bracelet', 'Coral Bracelet', 'uncommon', 'brace', {'sw': 6}, ['Bright coral beads.'], attrs={'dmg': 1})
-equipment('mossback_belt', 'Mossback Belt', 'rare', 'belt', {'sw': 8, 'tg': 5}, ['Old Mossback never moved for', 'anyone. Now you don\'t either.'],
-          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'armor': 3})
-# ---- tier 2 (Reef)
-equipment('angler_pendant', "Angler's Pendant", 'rare', 'neck', {'scc': 6, 'sz': 30}, ['A lure of polished reef scale.'],
-          attrs={'hp': 4})
-equipment('reef_cloak', 'Reef Cloak', 'rare', 'cloak', {'sw': 12}, ['Sewn from Reef Scales.'],
-          ['Conduit Power while underwater:', 'breathe, see and dig down there.'], {'nv': 1, 'conduit': 1})
-equipment('anchor_belt', 'Anchor Belt', 'rare', 'belt', {'trc': 5}, ['Heavy enough to stand your ground.'],
-          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'armor': 2})
-equipment('ink_bracelet', 'Ink Bracelet', 'rare', 'brace', {'cdr': 15}, ['Ink that never quite dries.'], attrs={'aspd': 0.1})
-equipment('venom_necklace', 'Venomfin Necklace', 'epic', 'neck', {'scc': 6}, ['A ring of spines on a cord.'],
-          ['Sea creatures that hit you are', 'poisoned for 3 seconds.'], {'venom': 1}, attrs={'dmg': 2})
-# ---- tier 3 (Abyss)
-equipment('siren_pendant', "Siren's Pendant", 'epic', 'neck', {'scc': 8, 'sz': 40}, ['It hums when a big one bites.'],
-          attrs={'hp': 6})
-equipment('abyssal_cloak', 'Abyssal Cloak', 'epic', 'cloak', {'sw': 14}, ['Woven in the dark, for the dark.'],
-          ['Night Vision everywhere, and', 'Darkness wears off at once.'], {'abyss': 1}, attrs={'tough': 2})
-equipment('gloom_cloak', 'Gloom Cloak', 'epic', 'cloak', {'sw': 10, 'scc': 3}, ['Lined with the glow of a lure.'],
-          ['Sea creatures within 16 blocks', 'glow, even through walls.'], {'glow': 1}, attrs={'speed': 0.08})
-# ---- tier 4 (Tempest)
-equipment('leviathan_pendant', 'Leviathan Pendant', 'legendary', 'neck', {'scc': 10, 'sz': 50},
-          ['A Leviathan scale on a', 'storm-core chain.'], attrs={'hp': 8, 'dmg': 1})
-equipment('storm_belt', 'Storm Belt', 'legendary', 'belt', {'trc': 6, 'sw': 10}, ['It hums before thunder.'],
-          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'speed': 0.15})
-equipment('manta_bracelet', 'Manta Wing Bracelet', 'legendary', 'brace', {'cdr': 12, 'sw': 8}, ['It lifts a little in the wind.'],
-          ['Hold sneak in the air to glide', 'down slowly.'], {'glide': 1}, attrs={'dmg': 2})
-# ---- chest-only
-equipment('pearl_abyss', 'Pearl of the Abyss', 'legendary', 'neck', {'scc': 6}, ['Only found in a Will of the Ocean.'],
-          ['Your Tide never drains.'], {'nodrain': 1}, attrs={'hp': 4})
-equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 6}, ['Only found in a Will of the Ocean.'],
-          ['Rod weapon lashes that hit heal', 'you 2 hearts (3s cooldown).'], {'comb': 1}, attrs={'hp': 2, 'aspd': 0.1})
+# v0.8: equipment is combat gear in sets, one set per tier. Pieces give only Sea Ward and Sea Slayer;
+# wearing all 4 of a set adds its set bonus (see sys_gear: stats/eqset_*)
+OLD_EQUIPMENT = ['shell_necklace', 'kelp_cloak', 'rope_belt', 'coral_bracelet', 'mossback_belt', 'angler_pendant',
+                 'reef_cloak', 'anchor_belt', 'ink_bracelet', 'venom_necklace', 'siren_pendant', 'abyssal_cloak',
+                 'gloom_cloak', 'leviathan_pendant', 'storm_belt', 'manta_bracelet', 'pearl_abyss', 'mermaid_comb']
+EQ_SETS = [  # set id, name, rarity, (sw, ss) per piece, piece names, set bonus lines, flavour
+    ('tidepool', 'Tidepool', 'uncommon', (3, 5), ('Tidepool Charm', 'Tidepool Shawl', 'Tidepool Sash', 'Tidepool Band'),
+     ['When you get hit: harmful effects', 'wash off and you get 4 seconds of', 'Absorption. 10 second cooldown.'], 'Rinsed in every tide.'),
+    ('reefguard', 'Reefguard', 'rare', (5, 8), ('Reefguard Pendant', 'Reefguard Mantle', 'Reefguard Girdle', 'Reefguard Cuff'),
+     ['Sea creatures that hit you take', '4 damage. In water, +10% Sea Ward.'], 'Coral that bites back.'),
+    ('gloomtide', 'Gloomtide', 'epic', (7, 11), ('Gloomtide Locket', 'Gloomtide Veil', 'Gloomtide Cord', 'Gloomtide Bangle'),
+     ['Every 5th hit you land bursts into', 'ink: sea creatures around it are', 'slowed and weakened.'], 'Stitched in the dark.'),
+    ('stormwrack', 'Stormwrack', 'legendary', (9, 14), ('Stormwrack Torc', 'Stormwrack Cape', 'Stormwrack Belt', 'Stormwrack Bracer'),
+     ['Your hits on sea creatures have a', '1 in 5 chance to call lightning', 'down on them for 8 damage.'], 'It hums before thunder.'),
+    ('sovereign', 'Sovereign', 'mythic', (11, 18), ('Sovereign Chain', 'Sovereign Mantle', 'Sovereign Girdle', 'Sovereign Bracer'),
+     ['Above half health: +20% Sea Slayer.', 'Below half health: +20% Sea Ward.'], "Fit for the sea's own king."),
+]
+for _n, (_sid, _sname, _rar, (_sw, _ss), _names, _bonus, _flav) in enumerate(EQ_SETS, start=1):
+    for _slot, _pname in zip(('neck', 'cloak', 'belt', 'brace'), _names):
+        equipment(f'{_sid}_{_slot}', _pname, _rar, _slot, {'sw': _sw, 'ss': _ss}, [_flav],
+                  [f'{_sname} set (all 4):'] + _bonus, {'set': str(_n)})
 
 EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
 
@@ -634,7 +602,7 @@ Item('riptide_feather', MISC_BASE, 'Riptide Feather', 'rare', 'MOVEMENT', stack=
                                      'has_consume_particles': False,
                                      'sound': 'minecraft:intentionally_empty'}})
 Item('kraken_ink', 'minecraft:lingering_potion', 'Kraken Ink Bottle', 'legendary', 'THROWABLE', stack=16,
-     desc=['Only found in a Will of the Ocean.'],
+     desc=['Only found in an Abyssal Coffer.'],
      ability=[ability('Ink Cloud', 'RIGHT CLICK', 'Throw it to cover an area in ink.', 'Mobs inside are blinded, slowed,', 'weakened and Drenched for 6s.')],
      comps={'minecraft:potion_contents': {'custom_color': 1315880, 'custom_effects': [
          {'id': 'minecraft:blindness', 'amplifier': 0, 'duration': 120},
@@ -657,3 +625,9 @@ Item('sea_book', 'minecraft:enchanted_book', 'Sea Enchantment', 'rare', 'BOOK', 
 # =============================================================== props (never given to players)
 PROPS = ['brinebeard_hat', 'anchor', 'cannonball', 'pirate_bandana', 'sea_walker_hood', 'ink_hood',
          'diver_helmet', 'barnacle_crown', 'boss_lantern']
+
+# =============================================================== v0.8: cut (old copies turn into Relic Shards, see weapon/retire)
+CUT = ['calling_vitality', 'calling_hunt', 'calling_shell', 'calling_current', 'calling_fortune',
+       'trident_offering']
+for _c in CUT:
+    ITEMS.pop(_c)

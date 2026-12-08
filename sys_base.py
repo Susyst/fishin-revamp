@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.7.2'
+PACK_VERSION = '0.8.0'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
@@ -16,7 +16,8 @@ OBJECTIVES = {
     'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.cmag': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
     'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_venom': 'dummy', 'ip.e_glow': 'dummy', 'ip.e_glide': 'dummy', 'ip.e_grace': 'dummy', 'ip.e_conduit': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
-    'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
+    'ip.e_ss': 'dummy', 'ip.e_s1': 'dummy', 'ip.e_s2': 'dummy', 'ip.e_s3': 'dummy', 'ip.e_s4': 'dummy', 'ip.e_s5': 'dummy',
+    'ip.tpcd': 'dummy', 'ip.gtn': 'dummy', 'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
     # tide
     'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.streak': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
     # callings
@@ -76,6 +77,9 @@ def build(dp):
     ])
     dp.json('data/minecraft/tags/function/load.json', {'values': [f'{NS}:load']})
     dp.json('data/minecraft/tags/function/tick.json', {'values': [f'{NS}:tick']})
+    dp.json(f'data/{NS}/damage_type/sea_strike.json', {'message_id': 'mob', 'scaling': 'when_caused_by_living_non_player',
+                                                       'exhaustion': 0.1})
+    dp.json('data/minecraft/tags/damage_type/bypasses_armor.json', {'replace': False, 'values': [f'{NS}:sea_strike']})
 
     dp.fn('tick', [
         'scoreboard players add #tick ip.var 1',
@@ -101,10 +105,8 @@ def build(dp):
         'execute as @e[type=minecraft:item_display,tag=ip.glow] run function ip:vfx/glow_tick',
         # Squall Trident bolts, and trident damage banked on mobs
         'execute as @e[type=minecraft:item_display,tag=ip.qb] at @s run function ip:weapon/squall_tick',
-        'execute as @e[type=minecraft:item_display,tag=ip.mace] at @s run function ip:weapon/mace_tick',
-        # the Altar of Poseidon: an offering thrown at a Conduit
-        'execute if score #t10 ip.var matches 0 as @e[type=minecraft:item] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] at @s run function ip:altar/try',
-        'execute if score #t10 ip.var matches 0 run function ip:altar/tick',
+        # v0.8: the maces are gone; clear any left orbiting
+        'kill @e[type=minecraft:item_display,tag=ip.mace]',
         'execute as @e[type=minecraft:item_display,tag=ip.pb] at @s run function ip:weapon/pbolt_tick',
         'execute as @e[type=minecraft:marker,tag=ip.wave] at @s run function ip:weapon/wave_tick',
         # v0.6 Tidal Waves
@@ -129,6 +131,7 @@ def build(dp):
         'particle minecraft:poof ~ ~0.3 ~ 0.3 0.3 0.3 0.02 8',
         'kill @s',
     ])
+    dp.predicate('chance_quarter', {'type': 'minecraft:random_chance', 'chance': 0.25})
     dp.predicate('no_vehicle', {'type': 'minecraft:inverted', 'term': {
         'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:vehicle': {}}}})
     # a body part whose creature died (it rides the corpse until it is removed) or is gone
@@ -184,8 +187,6 @@ def build(dp):
         'execute if score @s ip.menu matches 1.. run function ip:menu/dispatch',
         # right click with a rod weapon (carrot on a stick base)
         'execute if score @s ip.rodu matches 1.. run function ip:weapon/use',
-        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"anchor"}}] run function ip:weapon/mace_hold1',
-        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"twin"}}] run function ip:weapon/mace_hold2',
         'execute if score #t10 ip.var matches 0 run function ip:weapon/retire',
         # reeling in a bite the pack timed (fishing rod use)
         'execute if score @s ip.hbite matches 1.. run function ip:fish/cur_reel',
@@ -236,6 +237,7 @@ def build(dp):
     dp.fn('player/tick_slow', [
         'scoreboard players enable @s ip.menu',
         'function ip:tide/drain',
+        'execute if entity @s[tag=!ip.m08] if score @s ip.pid matches 1.. run function ip:player/migrate08',
         'function ip:gear/callings_apply',
         'execute if score @s ip.cc_calm matches 1.. run scoreboard players remove @s ip.cc_calm 1',
         'execute if score @s ip.cc_moon matches 1.. run scoreboard players remove @s ip.cc_moon 1',
@@ -272,7 +274,8 @@ def build(dp):
     ])
     # Deal damage from a mob: run as the victim, attacker tagged ip.atkm
     dp.fn('util/dmg_by_mob', [
-        '$damage @s $(amt) minecraft:mob_attack by @e[tag=ip.atkm,limit=1]',
+        # v0.8: sea creature and boss strikes go through armour (Sea Ward is what protects you)
+        '$damage @s $(amt) ip:sea_strike by @e[tag=ip.atkm,limit=1]',
     ])
     dp.fn('util/dmg_generic', [
         '$damage @s $(amt) minecraft:magic',

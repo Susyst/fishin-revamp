@@ -59,7 +59,7 @@ def shout_lines(text_json):
 
 
 def build(dp):
-    altar(dp)
+    # v0.8: no Altar; Poseidon is fished up (see boss/roll_t4 and roll_t5)
     boss(dp)
 
 
@@ -512,10 +512,6 @@ def loot(dp, chest_pool, item, book, calling):
         chest_pool([item('tidal_essence', (3, 5))]),
         chest_pool([item('crown_of_poseidon')], 0.08),
         chest_pool([item('leviathan_scale', (2, 4))]),
-        chest_pool([item('will_of_ocean')], 0.25),
-        chest_pool([item('great_sea_chest')], 0.75),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)]),
-        chest_pool([item('heart_of_deep')], 0.3),
-        chest_pool([calling], 0.25),
     ]})

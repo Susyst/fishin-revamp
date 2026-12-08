@@ -156,7 +156,7 @@ class Tests:
         self.check('bite alert setting cycles back to loud', (self.score('Angler', 'ip.alert') or 0) == 0)
 
     def t_lashes(self):
-        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser', 'siren_chord', 'stormlash'):
+        for wid in ('barnacle_pike', 'coral_polespear', 'abyssal_pike', 'undertow', 'sovereign_pike'):
             self.reset(x=196.5)
             self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]',
                      f'summon minecraft:husk {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
@@ -180,16 +180,16 @@ class Tests:
             self.cmd(f'kill @e[type=minecraft:{mob},tag=pt.dummy]',
                      f'summon minecraft:{mob} {196.5 + 4} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,PersistenceRequired:1b,Health:40f,'
                      'attributes:[{id:"minecraft:max_health",base:40d}]}')
-            self.give('kelp_whip')
+            self.give('barnacle_pike')
             self.cmd(f'player Angler look at {196.5 + 4} {Y + 1} {Z}')
             self.wait(4)
             self.cmd('player Angler use once')
             self.wait(8)
             hp = self.s.count(f'data get entity @e[type=minecraft:{mob},tag=pt.dummy,limit=1] Health 10')
-            self.check(f'kelp_whip: lash hits a {mob} (not a sea creature)', hp is not None and 0 < hp < 400, f'health x10 = {hp}')
+            self.check(f'barnacle_pike: thrust hits a {mob} (not a sea creature, 40% damage)', hp is not None and 0 < hp < 400, f'health x10 = {hp}')
             self.cmd(f'kill @e[type=minecraft:{mob},tag=pt.dummy]')
         # long reach on left click: the attack_range component (Carpet bots can't use it, real clients do)
-        for wid in ('kelp_whip', 'coral_polespear', 'siren_chord', 'stormlash'):
+        for wid in ('barnacle_pike', 'coral_polespear', 'abyssal_pike', 'undertow', 'sovereign_pike'):
             self.reset()
             self.give(wid)
             self.check(f'{wid}: has a long attack reach', self.q('if items entity Angler weapon.mainhand *[minecraft:attack_range]'))
@@ -198,72 +198,33 @@ class Tests:
     def t_endgame(self):
         """Undertow blinks forward, hits what is near the landing and heals; the Squall Trident fires homing bolts."""
         x0 = 188.5
-        dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
+        # v0.8: tagged as a sea creature, since fishing weapons only do 40% to anything else
+        dummy = lambda x, hp: (f'summon minecraft:husk {x} {Y} {Z} {{Tags:["pt.dummy","ip.sea"],NoAI:1b,Silent:1b,PersistenceRequired:1b,'
                                f'Health:{hp}f,attributes:[{{id:"minecraft:max_health",base:{hp}d}}]}}')
-        # ---- Anchor Mace: an anchor orbits you while held and springs at a nearby mob
-        self.reset(x=x0)
-        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 4, 60))
-        self.give('anchor_mace')
-        self.wait(50)
-        n = self.s.count('execute if entity @e[type=minecraft:item_display,tag=ip.mace]')
-        self.check('anchor mace: an anchor orbits you while held', bool(n), f'maces = {n}')
-        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
-        self.check('anchor mace: the anchor springs at a nearby mob', hp is not None and hp < 600, f'health x10 = {hp}')
-        self.give('kelp_whip')
-        self.wait(6)
-        n = self.s.count('execute if entity @e[type=minecraft:item_display,tag=ip.mace]')
-        self.check('anchor mace: the anchor goes away when you switch weapons', not n, f'maces = {n}')
-        # ---- Bubble Wand: a homing bubble
-        self.reset(x=x0)
-        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 60), 'scoreboard players set Angler ip.qcd 0')
-        self.give('bubble_wand')
-        self.wait(6)
-        self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z + 2}')
-        self.wait(3)
-        self.cmd('player Angler use once')
-        self.wait(30)
-        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
-        self.check('bubble wand: the bubble homes in and hurts the mob', hp is not None and hp < 600, f'health x10 = {hp}')
-        # ---- retired weapons turn into their replacement
-        self.give('kelp_whip')
-        self.cmd('give Angler minecraft:carrot_on_a_stick[minecraft:custom_data={ip:{id:"brine_flail",rw:"1"}}]')
-        self.wait(20)
-        self.check('a retired Brine Flail turns into a Brine Cannon', self.count('brine_cannon') >= 1 and self.count('brine_flail') == 0)
-        # ---- Undertow
-        self.reset(x=x0)
-        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 6, 60),
-                 'scoreboard players set Angler ip.bcd 0', 'scoreboard players set Angler ip.hcd 0')
-        self.give('undertow')
-        self.wait(10)
-        self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
-        self.wait(4)
-        self.cmd('player Angler use once')
-        self.wait(6)
-        px = self.s.count('data get entity Angler Pos[0] 10')
-        self.check('undertow: right click blinks you forward', px is not None and px >= (x0 + 5) * 10, f'x x10 {x0 * 10} -> {px}')
-        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
-        self.check('undertow: the landing wave hurts nearby mobs', hp is not None and hp <= 460, f'health x10 = {hp}')
-        ab = self.s.count('data get entity Angler AbsorptionAmount 10')
-        self.check('undertow: the blink gives Absorption', ab is not None and ab > 0, f'absorption x10 = {ab}')
-        self.check('undertow: heal goes on cooldown', (self.score('Angler', 'ip.hcd') or 0) > 0)
-        self.cmd('player Angler use once')
-        self.wait(3)
-        px2 = self.s.count('data get entity Angler Pos[0] 10')
-        self.check('undertow: no second blink during cooldown', px2 == px, f'{px} -> {px2}')
-        # walls stop the blink: it never puts you inside a block
-        self.reset(x=x0)
-        # block positions must be whole numbers, or fill fails and there is no wall
-        wx, wz = int(x0 + 3), int(Z)
-        self.cmd(f'fill {wx} {Y} {wz - 1} {wx} {Y + 2} {wz + 1} minecraft:stone', 'scoreboard players set Angler ip.bcd 0')
-        self.give('undertow')
-        self.wait(10)
-        self.cmd(f'player Angler look at {x0 + 20} {Y + 1.62} {Z}')
-        self.wait(4)
-        self.cmd('player Angler use once')
-        self.wait(4)
-        px = self.s.count('data get entity Angler Pos[0] 10')
-        self.check('undertow: stops in front of a wall', px is not None and (x0 + 1) * 10 <= px < (x0 + 3) * 10, f'x x10 = {px}')
-        self.cmd(f'fill {wx} {Y} {wz - 1} {wx} {Y + 2} {wz + 1} minecraft:air')
+        # ---- v0.8 tridents: the Reefspine and Gloomtide tridents throw homing tridents
+        for wid in ('reefspine_trident', 'gloomtide_trident'):
+            self.reset(x=x0)
+            self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300), 'scoreboard players set Angler ip.qcd 0')
+            self.give(wid)
+            self.wait(6)
+            self.cmd(f'player Angler look at {x0 + 7} {Y + 1} {Z + 1}')
+            self.wait(3)
+            self.cmd('player Angler use continuous')
+            self.wait(20)
+            self.cmd('player Angler stop')
+            self.wait(25)
+            hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+            self.check(f'{wid}: thrown tridents bend in and hurt a sea creature', hp is not None and hp < 3000, f'health x10 3000 -> {hp}')
+        # ---- retired weapons and the old blink Undertow are reforged
+        self.give('barnacle_pike')
+        self.cmd('give Angler minecraft:carrot_on_a_stick[minecraft:custom_data={ip:{id:"kelp_whip",rw:"1"}}]',
+                 'give Angler minecraft:carrot_on_a_stick[minecraft:custom_data={ip:{id:"calling_hunt"}}]',
+                 'give Angler minecraft:carrot_on_a_stick[minecraft:custom_data={ip:{id:"undertow",ew:"blink"}}]')
+        self.wait(25)
+        self.check('v0.8: a Kelp Whip is reforged into a Barnacle Pike', self.count('barnacle_pike') >= 2 and self.count('kelp_whip') == 0)
+        self.check('v0.8: a Calling becomes a Relic Shard', self.count('relic_shard') >= 1 and self.count('calling_hunt') == 0)
+        self.check('v0.8: the old blink Undertow becomes the Undertow polespear',
+                   self.q('if items entity Angler container.* *[minecraft:custom_data~{ip:{id:"undertow",rw:"1"}}]'))
         # ---- Squall Trident: hold right click
         self.reset(x=x0)
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300))
@@ -359,21 +320,30 @@ class Tests:
             self.cmd('function ip:conch/end')
 
     def t_equipment(self):
+        # v0.8: equipment sets (Sea Ward + Sea Slayer per piece, set bonus with all 4)
         self.reset()
         self.cmd('execute as Angler run trigger ip.menu set 2')
         self.wait(4)
-        base = self.score('Angler', 'ip.scc') or 0
-        self.give('shell_necklace')
+        base = self.score('Angler', 'ip.sw') or 0
+        self.give('tidepool_neck')
         self.cmd('player Angler use once')
         self.wait(12)
-        self.check('Shell Necklace equips on right click', self.count('shell_necklace') == 0)
-        scc = self.score('Angler', 'ip.scc') or 0
-        self.check('Shell Necklace adds Sea Creature Chance', scc == base + 4, f'{base} -> {scc}')
-        self.cmd('execute as Angler run trigger ip.menu set 2')
-        self.wait(12)
-        self.check('unequip from the menu gives it back', self.count('shell_necklace') == 1)
-        scc2 = self.score('Angler', 'ip.scc') or 0
-        self.check('unequip removes the stat', scc2 == base, f'{scc} -> {scc2}')
+        self.check('Tidepool Charm equips on right click', self.count('tidepool_neck') == 0)
+        sw = self.score('Angler', 'ip.sw') or 0
+        self.check('Tidepool Charm adds Sea Ward', sw == base + 3, f'{base} -> {sw}')
+        for piece in ('cloak', 'belt', 'brace'):
+            self.give(f'tidepool_{piece}')
+            self.cmd('player Angler use once')
+            self.wait(8)
+        self.wait(14)
+        self.check('all 4 Tidepool pieces turn on the set bonus', self.q('if entity Angler[tag=ip.eqs1]'))
+        for n in (2, 3, 4, 5):
+            self.cmd(f'execute as Angler run trigger ip.menu set {n}')
+            self.wait(6)
+        self.wait(14)
+        self.check('unequip from the menu gives the pieces back', self.count('tidepool_neck') == 1 and self.count('tidepool_brace') == 1)
+        sw2 = self.score('Angler', 'ip.sw') or 0
+        self.check('unequip removes the stat and the set bonus', sw2 == base and not self.q('if entity Angler[tag=ip.eqs1]'), f'{sw} -> {sw2}')
         # armour sets give Sea Ward
         self.reset()
         sw0 = self.score('Angler', 'ip.sw') or 0
@@ -385,20 +355,20 @@ class Tests:
         self.cmd('clear Angler')
 
     def t_callings(self):
+        # v0.8: Callings are gone; the Heart of the Deep still gives a permanent heart
         self.reset()
         self.wait(10)   # armour from the last test still counts until its modifiers are gone
         mh0 = self.s.count('attribute Angler minecraft:max_health get 10')
-        lv0 = self.score('Angler', 'ip.c_vit') or 0
-        self.give('calling_vitality')
+        lv0 = self.score('Angler', 'ip.hotd') or 0
+        self.give('heart_of_deep')
         self.cmd('player Angler use continuous')
-        self.wait(40)
+        self.wait(50)
         self.cmd('player Angler stop')
         self.wait(25)
         mh = self.s.count('attribute Angler minecraft:max_health get 10')
-        self.check('Calling of Vitality adds a heart', mh is not None and mh0 is not None and mh >= mh0 + 20, f'{mh0} -> {mh}')
-        lv = self.score('Angler', 'ip.c_vit') or 0
-        self.check('Calling of Vitality counts a level', lv == lv0 + 1, f'{lv0} -> {lv}')
-        self.check('Calling of Vitality is used up', self.count('calling_vitality') == 0)
+        self.check('Heart of the Deep adds a heart', mh is not None and mh0 is not None and mh >= mh0 + 20, f'{mh0} -> {mh}')
+        lv = self.score('Angler', 'ip.hotd') or 0
+        self.check('Heart of the Deep counts a level', lv == lv0 + 1, f'{lv0} -> {lv}')
 
     def t_chests(self):
         for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):
@@ -511,12 +481,12 @@ class Tests:
         if self.fish('trophy fish', 'driftwood_rod', (999, 999, 0)):
             self.until('unless score Angler ip.sg matches 1..', 45)
             self.check('trophy fish: you get it after the win', self.until(has('trophy_fish'), 5))
-        # treasure
-        for r3, cid in ((999, 'sea_chest'), (0, 'will_of_ocean')):
-            self.reset()
-            self.clean_world()
-            if self.fish(f'treasure {cid}', 'driftwood_rod', (999, 0, r3)):
-                self.check(f'treasure: a {cid} is caught', self.until(has(cid), 6))
+        # v0.8: no treasure catches (Sea Chests come from Tidal Waves)
+        self.reset()
+        self.clean_world()
+        if self.fish('low treasure roll', 'driftwood_rod', (999, 0, 999)):
+            self.wait(40)
+            self.check('v0.8: a low treasure roll no longer fishes up a chest', not self.q('if entity @e[type=minecraft:item,nbt={Item:{components:{"minecraft:custom_data":{ip:{id:"sea_chest"}}}}}]') and self.count('sea_chest') == 0)
 
     def t_death_cleanup(self):
         self.reset()
@@ -549,7 +519,7 @@ class Tests:
             return
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
         # each fight uses the rod weapon of its tier, like a player at that point would
-        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_polespear', 3: 'abyssal_geyser', 4: 'stormlash'}[tier]
+        weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'barnacle_pike', 2: 'coral_polespear', 3: 'abyssal_pike', 4: 'undertow'}[tier]
         self.cmd(weapon,
                  'item replace entity Angler armor.chest with minecraft:diamond_chestplate',
                  'item replace entity Angler armor.legs with minecraft:diamond_leggings',

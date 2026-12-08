@@ -253,7 +253,7 @@ class Shots:
                  'scoreboard players set #altar_cd ip.var 0')
         self.cam(ax + 0.5, ay + 3, az - 10, 0, 14)
         self.snap('poseidon_altar', wait=1.5)
-        self.cmd(f'loot spawn {ax + 0.5} {ay + 1.5} {az + 0.5} loot ip:items/trident_offering')
+        self.cmd(f'execute positioned {ax + 0.5} {ay + 1} {az + 0.5} run function ip:boss/poseidon/spawn')
         self.snap('poseidon_rise', wait=1.0)
         self.snap('poseidon_rise_2', wait=1.2)
         self.snap('poseidon', wait=2.5)
@@ -308,15 +308,12 @@ class Shots:
                  'execute positioned 10 -60 12 run function ip:vfx/shock/tempest')
         self.snap('vfx_pillar', wait=0.3)
         self.cmd(f'gamemode survival {NAME}', f'tp {NAME} 10 -60 4 0 0')
-        for wid in ('kelp_whip', 'brine_cannon', 'coral_polespear', 'abyssal_geyser'):
+        for wid in ('barnacle_pike', 'sovereign_pike', 'coral_polespear', 'abyssal_pike'):
             self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_{wid}')
             self.snap(f'vfx_lash_{wid}', wait=0.25)
             time.sleep(1.0)
-        self.cmd(f'execute as {NAME} at @s run function ip:weapon/chord')
-        self.snap('vfx_chord', wait=0.25)
-        time.sleep(1.0)
-        self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_stormlash')
-        self.snap('vfx_lash_stormlash', wait=0.25)
+        self.cmd(f'execute as {NAME} at @s run function ip:weapon/lash_undertow')
+        self.snap('vfx_lash_undertow', wait=0.25)
         self.cmd('execute positioned 10 -60 12 run function ip:vfx/bolt')
         self.snap('vfx_bolt', wait=0.2)
         # endgame weapons: a Squall volley, then a Rip Current blink seen from behind
@@ -379,7 +376,7 @@ class Shots:
         self.key('Escape')
         self.cmd(f'clear {NAME}')
         # endgame in hand, first person
-        for iid in ('stormcaller_rod', 'stormlash', 'undertow', 'squall_trident', 'poseidon_rod', 'poseidon_trident'):
+        for iid in ('stormcaller_rod', 'undertow', 'squall_trident', 'poseidon_rod', 'poseidon_trident'):
             self.cmd(f'loot replace entity {NAME} weapon.mainhand loot ip:items/{iid}', f'tp {NAME} 10 -60 4 0 10')
             self.snap(f'held_{iid}', wait=1.2)
         self.cmd(f'clear {NAME}')

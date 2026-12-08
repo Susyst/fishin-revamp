@@ -9,11 +9,11 @@ OBJECTIVES.update({'ip.bcd': 'dummy', 'ip.hcd': 'dummy', 'ip.qcd': 'dummy', 'ip.
 
 # id: (lash type number, damage x10, range in half-blocks, cooldown ticks, dust color, accent particle)
 LASHES = {
-    'kelp_whip': (1, 50, 16, 12, '[0.30,0.78,0.30]', 'minecraft:happy_villager'),
-    'brine_cannon': (2, 70, 20, 18, '[0.85,0.95,1.0]', 'minecraft:splash'),
+    'barnacle_pike': (1, 60, 12, 12, '[0.30,0.78,0.30]', 'minecraft:happy_villager'),
+    'sovereign_pike': (2, 240, 18, 18, '[0.85,0.95,1.0]', 'minecraft:splash'),
     'coral_polespear': (3, 90, 12, 14, '[1.0,0.45,0.60]', 'minecraft:wax_on'),
-    'abyssal_geyser': (4, 140, 28, 30, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
-    'stormlash': (6, 120, 22, 16, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
+    'abyssal_pike': (4, 130, 16, 18, '[0.12,0.08,0.22]', 'minecraft:squid_ink'),
+    'undertow': (6, 170, 16, 16, '[0.55,0.75,1.0]', 'minecraft:electric_spark'),
 }
 LASH_PAL = {1: 'kelp', 2: 'brine', 3: 'reef', 4: 'ink', 6: 'tempest'}
 # each lash is drawn as one flowing ribbon of light (plus a hot core), not a string of particles
@@ -31,10 +31,10 @@ def build(dp):
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{book:"1"}}] run return run function ip:guide/open',
         'execute if items entity @s weapon.offhand *[minecraft:custom_data~{ip:{book:"1"}}] unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return run function ip:guide/open',
         # the endgame weapons
-        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"blink"}}] run return run function ip:weapon/blink',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"squall"}}] run return run function ip:weapon/squall',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"drift"}}] run return run function ip:weapon/drift',
-        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"bubble"}}] run return run function ip:weapon/bubble',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"reef"}}] run return run function ip:weapon/reef',
+        'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"gloom"}}] run return run function ip:weapon/gloom',
         'execute if items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{ew:"poseidon"}}] run return run function ip:weapon/poseidon',
         'execute unless items entity @s weapon.mainhand *[minecraft:custom_data~{ip:{rw:"1"}}] run return 0',
         'execute if score @s ip.lcd matches 1.. run return run playsound minecraft:block.note_block.hat player @s ~ ~ ~ 0.5 0.5',
@@ -47,7 +47,6 @@ def build(dp):
     ]
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
         use.append(f'execute if items entity @s weapon.mainhand {sel(wid)} run function ip:weapon/lash_{wid}')
-    use.append(f'execute if items entity @s weapon.mainhand {sel("siren_chord")} run function ip:weapon/chord')
     use += [
         # Mermaid's Comb: heal 2 hearts when a lash hits (3s cooldown)
         'execute if score #hits ip.t matches 1.. if score @s ip.e_comb matches 1.. unless score @s ip.combcd matches 1.. run function ip:weapon/comb_heal',
@@ -80,7 +79,7 @@ def build(dp):
               'playsound minecraft:block.bubble_column.upwards_inside player @a ~ ~ ~ 1 1.2',
               'execute anchored eyes positioned ^ ^-0.2 ^1 run particle minecraft:cloud ~ ~ ~ 0.15 0.15 0.15 0.08 10 force @a[distance=..48]',
               'execute anchored eyes positioned ^ ^-0.2 ^1 run particle minecraft:bubble_pop ~ ~ ~ 0.2 0.2 0.2 0.1 12 force @a[distance=..48]']
-             if wid in ('brine_cannon', 'abyssal_geyser') else
+             if wid in ('sovereign_pike', 'abyssal_pike') else
              ['playsound minecraft:entity.player.attack.sweep player @a ~ ~ ~ 0.8 1.4']))
     ray = ['scoreboard players remove #range ip.t 1']
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
@@ -121,12 +120,22 @@ def build(dp):
         'scoreboard players operation #d ip.t *= #3 ip.var',
         'scoreboard players operation #d ip.t /= #2 ip.var',
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
+        'execute unless entity @s[tag=ip.sea] run function ip:weapon/land_malus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
         'execute store result storage ip:tmp dmg.amt float 0.1 run scoreboard players get #d ip.t',
         'function ip:util/dmg_by_player with storage ip:tmp dmg',
     ])
+    # v0.8: fishing weapons are made for the sea: 40% on land mobs, 2.5x on sea creatures (1.5x on bosses)
+    dp.fn('weapon/land_malus', [
+        'scoreboard players operation #d ip.t *= #2 ip.var',
+        'scoreboard players operation #d ip.t /= #5 ip.var',
+    ])
     dp.fn('weapon/sea_bonus', [
+        'execute unless entity @s[tag=ip.boss] run scoreboard players operation #d ip.t *= #5 ip.var',
+        'execute unless entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
+        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t *= #3 ip.var',
+        'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
         'scoreboard players set #m ip.t 100',
         'scoreboard players operation #m ip.t += #ss ip.t',
         'scoreboard players operation #d ip.t *= #m ip.t',
@@ -355,6 +364,24 @@ def endgame(dp):
         'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
         'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 1.2',
     ])
+    dp.fn('weapon/reef', [
+        'execute if score @s ip.qcd matches 1.. run return 0',
+        'scoreboard players set @s ip.qcd 7',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'scoreboard players set #qd ip.t 60',
+        'scoreboard players set #qh ip.t 1',
+        'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 1.3',
+    ])
+    dp.fn('weapon/gloom', [
+        'execute if score @s ip.qcd matches 1.. run return 0',
+        'scoreboard players set @s ip.qcd 5',
+        'scoreboard players operation #o ip.t = @s ip.pid',
+        'scoreboard players set #qd ip.t 80',
+        'scoreboard players set #qh ip.t 2',
+        'execute anchored eyes positioned ^0.35 ^-0.2 ^0.9 rotated ~ ~-3 run function ip:weapon/bolt_spawn',
+        'playsound minecraft:item.trident.throw player @a ~ ~ ~ 0.6 0.9',
+    ])
     dp.fn('weapon/bubble', [
         'execute if score @s ip.qcd matches 1.. run return 0',
         'scoreboard players set @s ip.qcd 7',
@@ -448,6 +475,7 @@ def endgame(dp):
         'execute if score #d ip.t matches ..0 run scoreboard players set #d ip.t 55',
         'execute if entity @s[tag=ip.boss] run scoreboard players operation #d ip.t /= #2 ip.var',
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
+        'execute unless entity @s[tag=ip.sea] run function ip:weapon/land_malus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
         'scoreboard players operation @s ip.qpend += #d ip.t',
@@ -470,108 +498,25 @@ def endgame(dp):
     ])
 
 
-    # ---------------------------------------------------------------- Anchor Mace and Twin Tides: orbiting maces
-    # kind 1 = Anchor Mace (one anchor), kind 2 = Twin Tides (two maces). On each mace display:
-    # ip.anim 0 orbit / 1 out / 2 back, ip.age time out, ip.cd1 cooldown, ip.cd2 orbit offset (0 or 180), ip.cd3 kind
-    MACE = {1: dict(ew='anchor', n=1, dmg=60, cd=12, rng=7, model='ip:anchor_mace', pal='abyss'),
-            2: dict(ew='twin', n=2, dmg=95, cd=8, rng=8, model='ip:twin_tides', pal='divine')}
-    for k, m in MACE.items():
-        dp.fn(f'weapon/mace_hold{k}', [
-            'scoreboard players operation #o ip.t = @s ip.pid',
-            'scoreboard players set #n ip.t 0',
-            'execute as @e[type=minecraft:item_display,tag=ip.mace,distance=..24] if score @s ip.owner = #o ip.t run scoreboard players add #n ip.t 1',
-            f'execute if score #n ip.t matches {m["n"]}.. run return 0',
-            'execute as @e[type=minecraft:item_display,tag=ip.mace] if score @s ip.owner = #o ip.t run kill @s',
-        ] + [x for i in range(m['n']) for x in (
-            f'scoreboard players set #mk ip.t {k}', f'scoreboard players set #moff ip.t {180 * i}', f'scoreboard players set #mcd ip.t {6 * i}',
-            f'function ip:weapon/mace_spawn {{model:"{m["model"]}"}}')] + [
-            'playsound minecraft:item.mace.smash_air player @a ~ ~ ~ 0.8 0.8',
-        ])
-    dp.fn('weapon/mace_spawn', [
-        '$summon minecraft:item_display ~ ~1.1 ~ {Tags:["ip.mace","ip.new"],item_display:"none",teleport_duration:1,'
-        'brightness:{sky:15,block:15},item:{id:"minecraft:music_disc_far",count:1,components:{"minecraft:item_model":"$(model)"}},'
-        'transformation:{left_rotation:[0f,0f,0.38f,0.92f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]}}',
-        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] ip.owner = #o ip.t',
-        'scoreboard players set @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] ip.anim 0',
-        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] ip.cd1 = #mcd ip.t',
-        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] ip.cd2 = #moff ip.t',
-        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] ip.cd3 = #mk ip.t',
-        'tag @e[type=minecraft:item_display,tag=ip.new,tag=ip.mace] remove ip.new',
-    ])
-    tick = [
-        'scoreboard players operation #o ip.t = @s ip.owner',
-        'tag @a[tag=ip.mo] remove ip.mo',
-        'execute as @a if score @s ip.pid = #o ip.t run tag @s add ip.mo',
-        'execute unless entity @a[tag=ip.mo,distance=..24] run return run function ip:weapon/mace_vanish',
-    ]
-    for k, m in MACE.items():
-        tick.append(f'execute if score @s ip.cd3 matches {k} unless items entity @a[tag=ip.mo,limit=1] weapon.mainhand *[minecraft:custom_data~{{ip:{{ew:"{m["ew"]}"}}}}] run return run function ip:weapon/mace_vanish')
-    tick += [
-        'execute if score @s ip.cd1 matches 1.. run scoreboard players remove @s ip.cd1 1',
-        'execute if score @s ip.anim matches 1 run return run function ip:weapon/mace_out',
-        'execute if score @s ip.anim matches 2 run return run function ip:weapon/mace_back',
-        # orbit: a tight circle at chest height, one lap a second; twin maces stay opposite each other
-        'execute store result score #ang ip.t run time query gametime',
-        'scoreboard players operation #ang ip.t %= #20 ip.var',
-        'scoreboard players operation #ang ip.t *= #18 ip.var',
-        'scoreboard players operation #ang ip.t += @s ip.cd2',
-        'execute store result entity @s Rotation[0] float 1 run scoreboard players get #ang ip.t',
-        'execute at @a[tag=ip.mo,limit=1] rotated as @s positioned ^ ^ ^1.2 run tp @s ~ ~1.1 ~ ~ 0',
-        'execute if score @s ip.cd3 matches 1 at @s rotated ~90 0 run function ip:weapon/trail_mace1',
-        'execute if score @s ip.cd3 matches 2 at @s rotated ~90 0 run function ip:weapon/trail_mace2',
-    ]
-    for k, m in MACE.items():
-        tick.append(f'execute if score @s ip.cd3 matches {k} if score @s ip.cd1 matches 0 at @a[tag=ip.mo,limit=1] if entity @e[type=#ip:drenchable,distance=..{m["rng"]}] run function ip:weapon/mace_launch')
-    dp.fn('weapon/mace_tick', tick)
-    for k, m in MACE.items():
-        dp.fn(f'weapon/trail_mace{k}', V.glow(m['pal'], 62, 'main', orient=True))
-        dp.fn(f'weapon/trail_spring{k}', V.glow(m['pal'], 60, 'core', orient=True))
-    dp.fn('weapon/mace_launch', [
-        'scoreboard players set @s ip.anim 1',
-        'scoreboard players set @s ip.age 0',
-        'playsound minecraft:item.mace.smash_air player @a ~ ~ ~ 0.7 1.3',
-    ])
-    out = [
-        'scoreboard players add @s ip.age 1',
-        'execute if score @s ip.age matches 12.. run return run scoreboard players set @s ip.anim 2',
-        'execute unless entity @e[type=#ip:drenchable,distance=..10] run return run scoreboard players set @s ip.anim 2',
-        'execute facing entity @n[type=#ip:drenchable,distance=..10] eyes run tp @s ^ ^ ^1.1 ~ ~',
-        'execute if score @s ip.cd3 matches 1 at @s run function ip:weapon/trail_spring1',
-        'execute if score @s ip.cd3 matches 2 at @s run function ip:weapon/trail_spring2',
-    ]
-    for k, m in MACE.items():
-        c = V.PAL[m['pal']]
-        out.append(f'execute if score @s ip.cd3 matches {k} run particle {V.dct(c["core"], c["main"], 1.2)} ~ ~ ~ 0.08 0.08 0.08 0 3 force @a[distance=..48]')
-    out.append('execute positioned ~-0.7 ~-0.7 ~-0.7 if entity @e[type=#ip:mob,dx=0.4,dy=0.4,dz=0.4] at @s run function ip:weapon/mace_hit')
-    dp.fn('weapon/mace_out', out)
-    hit = ['function ip:weapon/squall_owner']
-    for k, m in MACE.items():
-        hit.append(f'execute if score @s ip.cd3 matches {k} run scoreboard players set #qd ip.t {m["dmg"]}')
-    hit += [
-        'execute positioned ~-0.7 ~-0.7 ~-0.7 as @e[type=#ip:mob,dx=0.4,dy=0.4,dz=0.4,sort=nearest,limit=1] at @s run function ip:weapon/squall_bank',
-        'playsound minecraft:item.mace.smash_ground player @a ~ ~ ~ 0.8 1.1',
-        'particle minecraft:crit ~ ~ ~ 0.3 0.3 0.3 0.3 10 force @a[distance=..48]',
-    ]
-    for k, m in MACE.items():
-        hit.append(f'execute if score @s ip.cd3 matches {k} run function ip:vfx/burst/{m["pal"]}')
-    hit.append('scoreboard players set @s ip.anim 2')
-    dp.fn('weapon/mace_hit', hit)
-    dp.fn('weapon/mace_back', [
-        'execute at @a[tag=ip.mo,limit=1] positioned ~ ~1.1 ~ if entity @s[distance=..1.8] run return run function ip:weapon/mace_home',
-        'execute facing entity @a[tag=ip.mo,limit=1] eyes run tp @s ^ ^ ^1.3 ~ ~',
-    ])
-    home = ['scoreboard players set @s ip.anim 0']
-    for k, m in MACE.items():
-        home.append(f'execute if score @s ip.cd3 matches {k} run scoreboard players set @s ip.cd1 {m["cd"]}')
-    dp.fn('weapon/mace_home', home)
-    dp.fn('weapon/mace_vanish', [
-        'particle minecraft:bubble_pop ~ ~ ~ 0.2 0.2 0.2 0.05 10 force @a[distance=..32]',
-        'kill @s',
-    ])
-
     # ---------------------------------------------------------------- retired weapons turn into their replacements
-    RETIRE = {'brine_flail': 'brine_cannon', 'coral_lash': 'coral_polespear', 'ink_flay': 'abyssal_geyser', 'coral_trident': 'bubble_wand'}
-    dp.fn('weapon/retire', [f'function ip:weapon/retire_check {{old:"{a}",new:"{b}"}}' for a, b in RETIRE.items()])
+    RETIRE = {'brine_flail': 'coral_polespear', 'coral_lash': 'coral_polespear', 'ink_flay': 'abyssal_pike',
+              'coral_trident': 'reefspine_trident',
+              # v0.8: the trimmed roster (one trident and one polespear per tier); cut items become Relic Shards
+              'kelp_whip': 'barnacle_pike', 'brine_cannon': 'coral_polespear', 'bubble_wand': 'reefspine_trident',
+              'abyssal_geyser': 'abyssal_pike', 'siren_chord': 'abyssal_pike', 'anchor_mace': 'gloomtide_trident',
+              'stormlash': 'undertow', 'twin_tides': 'sovereign_pike'}
+    for _cut in ('calling_vitality', 'calling_hunt', 'calling_shell', 'calling_current', 'calling_fortune',
+                 'boost_sharp', 'boost_swift', 'boost_vital', 'boost_guard', 'boost_tide', 'boost_lucky',
+                 'trident_offering'):
+        RETIRE[_cut] = 'relic_shard'
+    dp.fn('weapon/retire', [f'function ip:weapon/retire_check {{old:"{a}",new:"{b}"}}' for a, b in RETIRE.items()] + [
+        # the old Undertow (the blink sword) becomes the new Undertow polespear; the blink lives on in Lord of the Sea
+        'execute if items entity @s container.* *[minecraft:custom_data~{ip:{id:"undertow"}},!minecraft:custom_data~{ip:{rw:"1"}}] run function ip:weapon/retire_undertow'])
+    dp.fn('weapon/retire_undertow', [
+        'clear @s *[minecraft:custom_data~{ip:{id:"undertow"}},!minecraft:custom_data~{ip:{rw:"1"}}] 1',
+        'loot give @s loot ip:items/undertow',
+        f'tellraw @s {js([t("⚓ ", "aqua"), t("Your old weapon was reforged into its new form.", "gray")])}',
+    ])
     dp.fn('weapon/retire_check', [
         '$execute if items entity @s container.* *[minecraft:custom_data~{ip:{id:"$(old)"}}] run function ip:weapon/retire_one {old:"$(old)",new:"$(new)"}',
     ])
@@ -635,6 +580,7 @@ def endgame(dp):
     # bank #d (x10) on the mob for owner #o; flushed by squall_flush when it can be hurt again
     dp.fn('weapon/bank', [
         'execute if entity @s[tag=ip.sea] run function ip:weapon/sea_bonus',
+        'execute unless entity @s[tag=ip.sea] run function ip:weapon/land_malus',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t *= #6 ip.var',
         'execute if entity @s[tag=ip.drenched] run scoreboard players operation #d ip.t /= #5 ip.var',
         'scoreboard players operation @s ip.qpend += #d ip.t',

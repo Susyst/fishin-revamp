@@ -53,13 +53,12 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'driftwood_rod', ['  E', ' ES', 'E S'], {'E': 'ench_cod', 'S': 'minecraft:string'}, 'driftwood_rod')
     shaped(dp, 'coral_rod', ['  E', ' EH', 'E S'], {'E': 'ench_salmon', 'S': 'minecraft:string', 'H': 'brine_hook'}, 'coral_rod')
     # rod weapons
-    shaped(dp, 'kelp_whip', ['  K', ' EK', 'E K'], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'kelp_whip')
-    shaped(dp, 'brine_cannon', [' E ', 'HEH', ' K '], {'E': 'ench_cod', 'K': 'tangled_kelp', 'H': 'brine_hook'}, 'brine_cannon')
-    shaped(dp, 'bubble_wand', ['  P', ' H ', 'S  '], {'P': 'ench_prismarine', 'H': 'brine_hook', 'S': 'ench_salmon'}, 'bubble_wand')
+    shaped(dp, 'barnacle_pike', ['  M', ' K ', 'E  '], {'M': 'mossback_shell', 'K': 'tangled_kelp', 'E': 'ench_cod'}, 'barnacle_pike')
     shaped(dp, 'driftwood_trident', ['EEE', ' K ', ' K '], {'E': 'ench_cod', 'K': 'tangled_kelp'}, 'driftwood_trident')
     # a plain vanilla Trident: 3 diamonds and 4 iron
     shaped(dp, 'trident', ['DDD', 'III', ' I '], {'D': 'minecraft:diamond', 'I': 'minecraft:iron_ingot'},
            {'id': 'minecraft:trident', 'count': 1})
+    shaped(dp, 'reefspine_trident', ['VRV', ' S ', ' S '], {'V': 'venom_spine', 'R': 'reef_scale', 'S': 'ench_salmon'}, 'reefspine_trident')
     shaped(dp, 'coral_polespear', ['  C', 'RSR', 'S  '], {'S': 'ench_salmon', 'R': 'reef_scale', 'C': 'coral_heart'}, 'coral_polespear')
     # shoreline armor
     E = {'E': 'ench_cod'}
@@ -74,15 +73,7 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'reef_leggings', ['SCS', 'R R', 'S S'], R, 'reef_leggings')
     shaped(dp, 'reef_boots', ['R R', 'SCS'], R, 'reef_boots')
     # equipment
-    shaped(dp, 'shell_necklace', [' S ', 'S S', ' N '], {'S': 'minecraft:string', 'N': 'minecraft:nautilus_shell'}, 'shell_necklace')
-    shaped(dp, 'kelp_cloak', ['K K', 'KEK', 'KKK'], {'K': 'tangled_kelp', 'E': 'ench_cod'}, 'kelp_cloak')
     shaped(dp, 'tide_tonic', [' K ', 'KCK', ' B '], {'K': 'tangled_kelp', 'C': 'ench_cod', 'B': 'minecraft:glass_bottle'}, 'tide_tonic', count=2, category='misc')
-    shaped(dp, 'rope_belt', ['SSS', 'SES'], {'S': 'minecraft:string', 'E': 'ench_cod'}, 'rope_belt')
-    shaped(dp, 'coral_bracelet', [' C ', 'CEC', ' C '], {'C': '#ip:live_coral', 'E': 'ench_cod'}, 'coral_bracelet')
-    shaped(dp, 'angler_pendant', [' S ', 'SPS', ' R '], {'S': 'minecraft:string', 'P': 'ench_prismarine', 'R': 'reef_scale'}, 'angler_pendant')
-    shaped(dp, 'reef_cloak', ['R R', 'RSR', 'RRR'], {'R': 'reef_scale', 'S': 'ench_salmon'}, 'reef_cloak')
-    shaped(dp, 'anchor_belt', ['III', 'RSR'], {'I': 'minecraft:iron_ingot', 'R': 'reef_scale', 'S': 'ench_salmon'}, 'anchor_belt')
-    shaped(dp, 'ink_bracelet', [' I ', 'RPR', ' I '], {'I': 'ench_ink', 'R': 'reef_scale', 'P': 'ench_prismarine'}, 'ink_bracelet')
     # conches
     shaped(dp, 'calm_conch', [' E ', 'ENE', ' E '], {'E': 'ench_cod', 'N': 'minecraft:nautilus_shell'}, 'calm_conch')
     shaped(dp, 'moon_conch', [' I ', 'INI', ' I '], {'I': 'ench_ink', 'N': 'minecraft:nautilus_shell'}, 'moon_conch')
@@ -94,11 +85,9 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'abyssal_chestplate', ['P P', 'SPS', 'PSP'], A, 'abyssal_chestplate')
     shaped(dp, 'abyssal_leggings', ['PSP', 'S S', 'P P'], A, 'abyssal_leggings')
     shaped(dp, 'abyssal_boots', ['S S', 'P P'], A, 'abyssal_boots')
-    shaped(dp, 'anchor_mace', ['GIG', ' V ', ' S '], {'G': 'glow_gland', 'I': 'minecraft:iron_block', 'V': 'siren_voice', 'S': 'ench_ink'}, 'anchor_mace')
-    shaped(dp, 'siren_chord', ['  P', ' VS', 'P S'], {'P': 'ench_prismarine', 'V': 'siren_voice', 'S': 'siren_scale'}, 'siren_chord')
+    shaped(dp, 'abyssal_pike', ['  L', ' P ', 'S  '], {'L': 'gloom_lure', 'P': 'ench_prismarine', 'S': 'siren_scale'}, 'abyssal_pike')
+    shaped(dp, 'gloomtide_trident', ['SVS', ' I ', ' I '], {'S': 'siren_scale', 'V': 'siren_voice', 'I': 'ench_ink'}, 'gloomtide_trident')
     shaped(dp, 'siren_horn', [' V ', 'PNP'], {'V': 'siren_voice', 'P': 'ench_prismarine', 'N': 'minecraft:nautilus_shell'}, 'siren_horn')
-    shaped(dp, 'siren_pendant', [' T ', 'TST', ' P '], {'T': 'minecraft:string', 'S': 'siren_scale', 'P': 'ench_prismarine'}, 'siren_pendant')
-    shaped(dp, 'abyssal_cloak', ['P P', 'SIS', 'PSP'], {'P': 'ench_prismarine', 'S': 'siren_scale', 'I': 'ench_ink'}, 'abyssal_cloak')
     # ---- Tempest (the rod is gated by the Siren Queen, the rest by Tempest creatures and the Leviathan)
     shaped(dp, 'stormcaller_rod', ['  P', ' VS', 'P T'], {'P': 'ench_prismarine', 'V': 'siren_voice', 'S': 'siren_scale',
                                                          'T': 'minecraft:string'}, 'stormcaller_rod')
@@ -107,17 +96,9 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'tempest_chestplate', ['L L', 'LCL', 'LLL'], T, 'tempest_chestplate')
     shaped(dp, 'tempest_leggings', ['LCL', 'L L', 'L L'], T, 'tempest_leggings')
     shaped(dp, 'tempest_boots', ['L L', 'C C'], T, 'tempest_boots')
-    shaped(dp, 'stormlash', ['  C', ' PC', 'P S'], {'C': 'storm_core', 'P': 'ench_prismarine', 'S': 'siren_scale'}, 'stormlash')
-    shaped(dp, 'leviathan_pendant', [' C ', 'CLC', ' V '], {'C': 'storm_core', 'L': 'leviathan_scale', 'V': 'siren_voice'}, 'leviathan_pendant')
-    shaped(dp, 'storm_belt', ['CCC', 'LIL'], {'C': 'storm_core', 'L': 'leviathan_scale', 'I': 'minecraft:iron_ingot'}, 'storm_belt')
-    shaped(dp, 'mossback_belt', ['KSK', 'CSC'], {'K': 'tangled_kelp', 'S': 'mossback_shell', 'C': 'ench_cod'}, 'mossback_belt')
-    shaped(dp, 'venom_necklace', ['SRS', 'R R', ' V '], {'S': 'minecraft:string', 'R': 'reef_scale', 'V': 'venom_spine'}, 'venom_necklace')
-    shaped(dp, 'gloom_cloak', ['P P', 'LIL', 'PSP'], {'P': 'ench_prismarine', 'L': 'gloom_lure', 'I': 'ench_ink', 'S': 'siren_scale'}, 'gloom_cloak')
-    shaped(dp, 'manta_bracelet', ['CWC', 'CMC'], {'C': 'storm_core', 'W': 'manta_wing', 'M': 'minecraft:phantom_membrane'}, 'manta_bracelet')
-    shaped(dp, 'undertow', [' F ', ' C ', ' V '], {'F': 'leviathan_fang', 'C': 'storm_core', 'V': 'siren_voice'}, 'undertow')
+    shaped(dp, 'undertow', ['  F', ' C ', 'W  '], {'F': 'leviathan_fang', 'C': 'storm_core', 'W': 'manta_wing'}, 'undertow')
     shaped(dp, 'squall_trident', ['SCS', ' L ', ' L '], {'S': 'trident_shard', 'C': 'storm_core', 'L': 'leviathan_scale'}, 'squall_trident')
     # ---- Poseidon: the offering is made from Leviathan drops; his gear from his own Crest and Tidal Essence
-    shaped(dp, 'trident_offering', [' S ', 'LTL', ' L '], {'S': 'trident_shard', 'L': 'leviathan_scale', 'T': 'minecraft:trident'}, 'trident_offering')
     shaped(dp, 'poseidon_rod', ['  E', ' EC', 'E S'], {'E': 'tidal_essence', 'C': 'poseidon_crest', 'S': 'minecraft:string'}, 'poseidon_rod')
     # v0.8: Poseidon's Rod rewound with his own tide
     if 'mythcaller_rod' in ITEMS:
@@ -128,8 +109,17 @@ def recipes(dp, almanac_stack):
     shaped(dp, 'poseidon_chestplate', ['E E', 'ECE', 'EEE'], PZ, 'poseidon_chestplate')
     shaped(dp, 'poseidon_leggings', ['ECE', 'E E', 'E E'], PZ, 'poseidon_leggings')
     shaped(dp, 'poseidon_boots', ['E E', 'C C'], PZ, 'poseidon_boots')
-    shaped(dp, 'twin_tides', ['A A', 'ECE'], {'A': 'anchor_mace', 'E': 'tidal_essence', 'C': 'poseidon_crest'}, 'twin_tides')
+    shaped(dp, 'sovereign_pike', ['  C', ' E ', 'E  '], {'C': 'poseidon_crest', 'E': 'tidal_essence'}, 'sovereign_pike')
     shaped(dp, 'poseidon_trident', [' C ', 'ETE', ' E '], {'C': 'poseidon_crest', 'E': 'tidal_essence', 'T': 'minecraft:trident'}, 'poseidon_trident')
+    # v0.8 equipment sets: the tier's material around its boss drops
+    SETMATS = {'tidepool': ('ench_cod', 'brine_hook', 'mossback_shell'), 'reefguard': ('reef_scale', 'coral_heart', 'venom_spine'),
+               'gloomtide': ('ench_prismarine', 'siren_scale', 'gloom_lure'), 'stormwrack': ('leviathan_scale', 'storm_core', 'manta_wing'),
+               'sovereign': ('tidal_essence', 'poseidon_crest', 'poseidon_crest')}
+    for sid, (m, x1, x2) in SETMATS.items():
+        shaped(dp, f'{sid}_neck', ['SMS', 'M M', ' X '], {'S': 'minecraft:string', 'M': m, 'X': x1}, f'{sid}_neck')
+        shaped(dp, f'{sid}_cloak', ['M M', 'MXM', 'MMM'], {'M': m, 'X': x1}, f'{sid}_cloak')
+        shaped(dp, f'{sid}_belt', ['MMM', 'MXM'], {'M': m, 'X': x2}, f'{sid}_belt')
+        shaped(dp, f'{sid}_brace', [' M ', 'MXM', ' M '], {'M': m, 'X': x2}, f'{sid}_brace')
     # almanac
     dp.recipe('almanac', {'type': 'minecraft:crafting_shapeless', 'category': 'misc',
                           'ingredients': ['minecraft:book', 'minecraft:cod'], 'result': almanac_stack})

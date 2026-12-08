@@ -194,8 +194,7 @@ def build(outdir):
         *decide('high roll gives a normal fish', 0, 0, 0, 999, 999, 999, '0'),
         *decide('low roll gives a sea creature', 0, 10, 0, 0, 999, 999, '1..2'),
         *decide('rare roll gives a rare creature', 0, 10, 0, 0, 999, 0, '2'),
-        *decide('treasure roll gives a chest', 0, 0, 0, 999, 0, 999, '5..7'),
-        *decide('lucky treasure roll gives Will of the Ocean', 0, 0, 0, 999, 0, 0, '7'),
+        *decide('v0.8: no treasure catches (a low treasure roll is a plain fish)', 0, 0, 0, 999, 0, 999, '0'),
         *decide('trophy roll gives a trophy fish', 0, 0, 0, 999, 999, 0, '4'),
         'scoreboard players set #wave ip.var 0',
         *decide('top roll at Tide stage 3 gives a Tidal Wave', 800, 0, 0, 999, 999, 999, '8'),
@@ -454,48 +453,19 @@ def build(outdir):
         f'item replace entity {STAND} weapon.offhand with minecraft:air',
     ], wait=1)
 
-    # ---------------------------------------------------------------- 11. Poseidon: the altar, then his fight
+    # ---------------------------------------------------------------- 11. Poseidon's fight
     AX, AY, AZ = X - 14, Y + 1, Z + 14          # the Conduit block
     pos = '@e[tag=ip.b_poseidon,limit=1]'
-    t.fn('offer', [f'loot spawn {AX + 0.5} {AY + 1.5} {AZ + 0.5} loot ip:items/trident_offering',
-                   'execute as @e[type=minecraft:item,tag=!t_off] if items entity @s contents *[minecraft:custom_data~{ip:{id:"trident_offering"}}] run tag @s add t_off',
-                   # hold it over the Conduit (water spilling off a waterlogged Conduit would carry it away)
-                   'data merge entity @e[type=minecraft:item,tag=t_off,limit=1,sort=nearest] {NoGravity:1b,Motion:[0.0d,0.0d,0.0d]}'])
-    offer = f'function {TNS}:offer'
-    offering = '@e[type=minecraft:item,tag=t_off]'
-    pillars = [f'fill {AX + x} {AY - 1} {AZ + z} {AX + x} {AY + 1} {AZ + z} minecraft:sea_lantern'
-               for x in (-2, 2) for z in (-2, 2)]
+    # v0.8: no Altar; he is fished up like any boss. Call him the way the boss roll does.
     t.step('pos_a', [
-        'weather clear', 'kill @e[tag=ip.b_poseidon]', f'kill {offering}', 'scoreboard players set #altar_cd ip.var 0',
-        f'fill {AX - 2} {AY - 2} {AZ - 2} {AX + 2} {AY - 2} {AZ + 2} minecraft:dark_prismarine',
-        f'setblock {AX} {AY - 1} {AZ} minecraft:prismarine',
-        f'setblock {AX} {AY} {AZ} minecraft:conduit[waterlogged=false]',
-        *pillars[:3],                                   # one pillar short
-        offer,
-    ], wait=25)
-    t.step('pos_b', [
-        *check('poseidon: an unfinished altar does nothing', 'unless entity @e[tag=ip.b_poseidon]'),
-        *check('poseidon: the offering is not used up on an unfinished altar', f'if entity {offering}'),
-        pillars[3],
-    ], wait=25)
-    t.step('pos_c', [
-        *check('poseidon: a dry Conduit does nothing', 'unless entity @e[tag=ip.b_poseidon]'),
-        f'setblock {AX} {AY} {AZ} minecraft:conduit[waterlogged=true]',
-        f'kill {offering}', offer,
-    ], wait=25)
+        'weather clear', 'kill @e[tag=ip.b_poseidon]',
+        f'execute positioned {AX + 0.5} {AY} {AZ + 0.5} run function ip:boss/poseidon/spawn',
+    ], wait=5)
     t.step('pos_d', [
-        *check('poseidon rises from a finished, underwater altar', 'if entity @e[tag=ip.b_poseidon]'),
-        *check('poseidon: the offering is used up', f'unless entity {offering}'),
+        *check('poseidon rises when called', 'if entity @e[tag=ip.b_poseidon]'),
         *check('poseidon has a bar slot', f'if entity @e[tag=ip.b_poseidon,scores={{ip.bslot=1..}}]'),
-        *check('poseidon has his altar point', 'if entity @e[type=minecraft:marker,tag=ip.palt]'),
-        *check_score('poseidon: the altar starts resting', '#altar_cd', 'ip.var', '1..'),
-        offer,
-    ], wait=25)
-    t.step('pos_e', [
-        'execute store result score #n iptest if entity @e[tag=ip.b_poseidon]',
-        *check_score('poseidon: a resting altar does not call a second one', '#n', 'iptest', '1'),
-        f'kill {offering}',
-    ], wait=40)
+        *check('poseidon has his home point', 'if entity @e[type=minecraft:marker,tag=ip.palt]'),
+    ], wait=60)
     t.step('pos_f', [
         *check('poseidon finished his intro', 'if entity @e[tag=ip.b_poseidon,tag=!ip.intro]'),
         *check('poseidon is moved by his own tick, not mob AI', f'if entity @e[tag=ip.b_poseidon,nbt={{NoAI:1b}}]'),
@@ -540,12 +510,10 @@ def build(outdir):
     ], wait=80)
     t.step('pos_k', [
         *check('poseidon death flow removed him', 'unless entity @e[tag=ip.b_poseidon]'),
-        *check('poseidon took his altar point with him', 'unless entity @e[type=minecraft:marker,tag=ip.palt]'),
+        *check('poseidon took his home point with him', 'unless entity @e[type=minecraft:marker,tag=ip.palt]'),
         *check('poseidon left no servants behind', 'unless entity @e[tag=ip.minion]'),
         *check('poseidon left no parts behind', 'unless entity @e[tag=ip.boss_part]'),
-        f'fill {AX - 3} {AY - 1} {AZ - 3} {AX + 3} {AY + 3} {AZ + 3} minecraft:air',
-        f'fill {AX - 3} {AY - 2} {AZ - 3} {AX + 3} {AY - 2} {AZ + 3} minecraft:stone',
-        'kill @e[type=minecraft:item]', 'weather clear', 'scoreboard players set #altar_cd ip.var 0',
+        'kill @e[type=minecraft:item]', 'weather clear',
     ], wait=1)
 
     # ---------------------------------------------------------------- chain the steps

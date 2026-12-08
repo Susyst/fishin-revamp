@@ -215,6 +215,8 @@ def wave(dp):
         'execute if score @s ip.tph matches 5.. run return run function ip:tidal/victory',
         'execute if score @s ip.tph matches 4 run return run function ip:tidal/recede',
         'scoreboard players set @s ip.cd1 60',
+        # v0.8: every wave you break drops a Sea Chest for everyone fighting it
+        'execute as @a[distance=..48,gamemode=!spectator] run function ip:tidal/wave_chest',
         f'execute if score @s ip.tph matches 3 run tellraw @a[distance=..64] {js([t("🌊 ", "aqua"), t("The sea goes still... ", "gray"), t("something huge is rising with the tide.", "gold")])}',
         'execute if score @s ip.tph matches 3 run return run playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..64] ~ ~ ~ 1.4 0.5',
         f'tellraw @a[distance=..64] {js([t("🌊 ", "aqua"), t("The wave breaks... ", "gray"), t("the next one is coming.", "aqua")])}',
@@ -234,10 +236,17 @@ def wave(dp):
         'function ip:vfx/pillar/tidal', 'function ip:vfx/big/tidal', 'function ip:tidal/crest',
         'function ip:tidal/end',
     ])
+    dp.fn('tidal/wave_chest', [
+        'loot give @s loot ip:items/sea_chest',
+        f'tellraw @s {js([t("🌊 ", "aqua"), t("The wave left a ", "gray"), t("Sea Chest", "green"), t(".", "gray")])}',
+        'playsound minecraft:block.chest.open player @s ~ ~ ~ 0.6 1.3',
+    ])
     dp.fn('tidal/reward', [
         'experience add @s 60 points',
+        # v0.8: the Sea Chests now come from Tidal Waves: a Great Sea Chest, and 1 in 4 an Abyssal Coffer
+        'loot give @s loot ip:items/great_sea_chest',
         'execute store result score #r ip.t run random value 0..99',
-        'execute if score #r ip.t matches ..34 run loot give @s loot ip:chests/tidal_pearl',
+        'execute if score #r ip.t matches ..24 run loot give @s loot ip:items/will_of_ocean',
         'scoreboard players add @s ip.tide 50',
     ])
     dp.fn('tidal/recede', [
@@ -368,11 +377,10 @@ def wave(dp):
 
 
 # ---------------------------------------------------------------- booster pearls
-ATTR = {'sharp': ('minecraft:attack_damage', 2.0), 'swift': ('minecraft:attack_speed', 0.3), 'vital': ('minecraft:max_health', 2.0),
-        'tideborn': ('minecraft:max_health', 2.0)}
-STAT_MAIN = {'sharp': [('ss', 4)], 'swift': [('cdr', 3)], 'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)],
-             'tideborn': [('sw', 4), ('tg', 8)]}
-STAT_ARMOR = {'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)], 'tideborn': [('sw', 4), ('tg', 8)]}
+# v0.8: only the Tideborn Pearl is left (pearls already set into gear stop counting)
+ATTR = {'tideborn': ('minecraft:max_health', 2.0)}
+STAT_MAIN = {'tideborn': [('sw', 4), ('tg', 8)]}
+STAT_ARMOR = {'tideborn': [('sw', 4), ('tg', 8)]}
 SLOTS = {'off': 'weapon.offhand', 'main': 'weapon.mainhand'}
 
 
@@ -482,16 +490,11 @@ def cache_loot(dp):
         e['weight'] = weight
         return e
 
-    pearls = [w(item(f'boost_{k}'), 2 if PEARLS[k][1] == 'epic' else 3) for k in PEARL_DROPS]
-    dp.loot('chests/tidal_pearl', {'type': 'minecraft:chest', 'pools': [p(pearls)]})
     dp.loot('chests/tidal_cache', {'type': 'minecraft:chest', 'pools': [
-        p(pearls, rolls={'type': 'minecraft:uniform', 'min': 1, 'max': 2}),
-        p([w(book('treasure_sense', 2), 3), w(book('treasure_sense', 3), 1), w(book('chest_magnet', 1), 3),
-           w(book('chest_magnet', 2), 1), w(book('bountiful', 1), 3), w(book('bountiful', 2), 1),
+        p([w(book('bountiful', 1), 3), w(book('bountiful', 2), 1),
            w(book('seastride', 1), 3), w(book('seastride', 2), 2), w(book('anglers_call', 5), 1),
            w(book('tidebreaker', 5), 1), w(book('sunken_riches', 3), 2)], rolls=2),
         p([w(item('heart_of_deep'), 3), w(item('ench_prismarine', (1, 3)), 4), w(item('ench_ink', (1, 3)), 4),
            w(item('prismarine_core'), 3), w(item('glow_gland', (1, 2)), 3), w(item('storm_core'), 1),
            w(vitem('diamond', (2, 5)), 3), w(vitem('heart_of_the_sea'), 1), w(item('great_sea_chest'), 2)], rolls=2),
-        p([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], chance=0.15),
         p([item('will_of_ocean')], chance=0.05)]})

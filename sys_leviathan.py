@@ -510,10 +510,6 @@ def loot(dp, chest_pool, item, book, calling):
         chest_pool([item('trident_shard')]),
         chest_pool([item('trident_shard')], 0.35),
         chest_pool([item('ench_prismarine', (2, 4))]),
-        chest_pool([item('great_sea_chest')], 0.5),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.7),
-        chest_pool([item('heart_of_deep')], 0.15),
-        chest_pool([calling], 0.12),
-        chest_pool([item('will_of_ocean')], 0.05),
     ]})

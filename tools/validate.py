@@ -336,9 +336,9 @@ class Validator:
 
     MACRO_SAMPLES = {
         'n': '1', 'f': '0', 'pid': '7', 'amt': '2.5', 'r': '3.0', 's': '5.0', 's100': '500', 'd': '20', 'p': '1', 'k': '1',
-        'v': '0.25', 'w': '1.5', 'l': '12.0', 'l100': '1200', 'slot': 'neck', 'new': 'shell_necklace',
-        'old': 'rope_belt', 'h': '20', 'max': '250', 'color': 'blue', 'model': 'ip:sea_chest', 'c': 'green',
-        'neck': 'shell_necklace', 'cloak': 'kelp_cloak', 'belt': 'rope_belt', 'brace': 'none',
+        'v': '0.25', 'w': '1.5', 'l': '12.0', 'l100': '1200', 'slot': 'neck', 'new': 'tidepool_neck',
+        'old': 'tidepool_belt', 'h': '20', 'max': '250', 'color': 'blue', 'model': 'ip:sea_chest', 'c': 'green',
+        'neck': 'tidepool_neck', 'cloak': 'tidepool_cloak', 'belt': 'tidepool_belt', 'brace': 'none',
         'zs': '10', 'zw': '26', 'mk': '50', 'pp': '30', 'tide': '500', 'scc': '10', 'tg': '25', 'trc': '5',
         'sw': '20', 'ss': '12', 'sz': '15', 'cdr': '0', 'c_vit': '1', 'c_hunt': '0', 'c_shell': '0', 'c_cur': '0',
         'c_fort': '0', 'hotd': '2', 'g': '', 'a': '', 'z': '', 'b': '', 'm': '',

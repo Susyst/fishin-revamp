@@ -863,24 +863,17 @@ def loot(dp, chest_pool, item, book, calling):
         chest_pool([item('mossback_shell')], 0.35),
         chest_pool([item('ench_cod', (2, 4))]),
         chest_pool([item('tangled_kelp', (3, 6))]),
-        chest_pool([item('sea_chest', weight=6), item('great_sea_chest', weight=2)], 0.6),
         chest_pool([book('anglers_call', 3, 3), book('tidebreaker', 3, 3), book('brine_skin', 3, 2), book('deep_pull', 2, 2)], 0.45),
         chest_pool([item('tide_tonic', (1, 2))], 0.5),
-        chest_pool([item('heart_of_deep')], 0.06),
-        chest_pool([calling], 0.05),
     ]})
     dp.loot('bosses/venomfin', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['venomfin'] + [
         chest_pool([item('venom_spine')]),
         chest_pool([item('venom_spine')], 0.35),
         chest_pool([item('reef_scale', (4, 7))]),
         chest_pool([item('ench_salmon', (2, 3))]),
-        chest_pool([item('great_sea_chest')], 0.3),
         chest_pool([book('anglers_call', 4, 3), book('tidebreaker', 4, 3), book('brine_skin', 4, 2),
                     book('sunken_riches', 3, 2), book('current', 3, 2)], 0.45),
         chest_pool([item('prismarine_core', (1, 2))], 0.4),
-        chest_pool([item('heart_of_deep')], 0.1),
-        chest_pool([calling], 0.08),
-        chest_pool([item('will_of_ocean')], 0.03),
     ]})
     dp.loot('bosses/gloomjaw', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['gloomjaw'] + [
         chest_pool([item('gloom_lure')]),
@@ -888,23 +881,15 @@ def loot(dp, chest_pool, item, book, calling):
         chest_pool([item('siren_scale', (2, 4))]),
         chest_pool([item('ench_ink', (2, 4))]),
         chest_pool([item('glow_gland')], 0.5),
-        chest_pool([item('great_sea_chest')], 0.4),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.6),
-        chest_pool([item('heart_of_deep')], 0.12),
-        chest_pool([calling], 0.1),
-        chest_pool([item('will_of_ocean')], 0.04),
     ]})
     dp.loot('bosses/thunderhide', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['thunderhide'] + [
         chest_pool([item('manta_wing')]),
         chest_pool([item('manta_wing')], 0.35),
         chest_pool([item('storm_core', (3, 5))]),
         chest_pool([item('leviathan_scale')], 0.4),
-        chest_pool([item('great_sea_chest')], 0.5),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.7),
         chest_pool([item('trident_shard')], 0.08),
-        chest_pool([item('heart_of_deep')], 0.15),
-        chest_pool([calling], 0.12),
-        chest_pool([item('will_of_ocean')], 0.05),
     ]})

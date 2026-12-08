@@ -1106,28 +1106,24 @@ def loot_tables(dp):
     L['drowned_diver'] = [pool([item('reef_scale', (1, 2))], 0.6), pool([vitem('prismarine_crystals', (1, 2))], 0.5),
                           pool([vitem('nautilus_shell')], 0.1),
                           pool([empty(80), item('prismarine_core', weight=6), book('anglers_call', 2, 4), book('current', 2, 3),
-                                item('dolphin_fin', weight=2), item('riptide_feather', weight=2), item('shark_tooth', weight=2),
-                                item('heart_of_deep', weight=1)])]
+                                item('dolphin_fin', weight=2), item('riptide_feather', weight=2), item('shark_tooth', weight=2)])]
     L['barnacle_brute'] = [pool([item('tangled_kelp', (3, 5))]), pool([item('ench_cod', (1, 2))]),
-                           pool([item('sea_chest')], 0.25), pool([item('shark_tooth')], 0.2),
+                           pool([item('shark_tooth')], 0.2),
                            pool([book('anglers_call', 3), book('tidebreaker', 3), book('brine_skin', 3), book('deep_pull', 2),
-                                 book('sunken_riches', 2)]),
-                           pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.03)]
+                                 book('sunken_riches', 2)])]
     L['reef_knight'] = [pool([item('reef_scale', (3, 5))]), pool([item('ench_salmon')]),
-                        pool([item('great_sea_chest')], 0.2), pool([item('shark_tooth')], 0.25),
-                        pool([item('prismarine_core')], 0.25), pool([item('heart_of_deep')], 0.08),
+                        pool([item('shark_tooth')], 0.25),
+                        pool([item('prismarine_core')], 0.25),
                         pool([book('anglers_call', 4), book('tidebreaker', 4), book('brine_skin', 4), book('deep_pull', 3),
-                              book('sunken_riches', 3), book('current', 3)]),
-                        pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.05)]
+                              book('sunken_riches', 3), book('current', 3)])]
     L['boarding_pirate'] = [pool([item('sea_salt')], 0.3), pool([vitem('gold_nugget', (1, 3))], 0.5)]
     L['coral_guard'] = [pool([vitem('prismarine_shard', (1, 2))], 0.5)]
     L['mossback_hatchling'] = [pool([vitem('turtle_scute')], 0.15), pool([item('tangled_kelp')], 0.3)]
     # ---- Abyss
     L['deep_lurker'] = [pool([vitem('glow_ink_sac', (1, 3))]), pool([item('ench_ink')], 0.2),
                         pool([vitem('prismarine_crystals', (1, 2))], 0.4),
-                        pool([empty(150), item('glow_gland', weight=6), item('abyssal_geyser', weight=2), book('anglers_call', 3, 5),
-                              book('tidebreaker', 3, 5), book('brine_skin', 3, 4), item('shark_tooth', weight=3),
-                              item('heart_of_deep', weight=1)])]
+                        pool([empty(150), item('glow_gland', weight=6), item('abyssal_pike', weight=2), book('anglers_call', 3, 5),
+                              book('tidebreaker', 3, 5), book('brine_skin', 3, 4), item('shark_tooth', weight=3)])]
     L['siren'] = [pool([vitem('prismarine_crystals', (1, 3))]), pool([vitem('nautilus_shell')], 0.15),
                   pool([item('ench_prismarine')], 0.12),
                   pool([empty(150), book('deep_pull', 3, 5), book('sunken_riches', 3, 5), book('current', 3, 4),
@@ -1136,31 +1132,29 @@ def loot_tables(dp):
                    pool([empty(150), item('glow_gland', weight=10), item('prismarine_core', weight=6), book('anglers_call', 3, 4),
                          book('sunken_riches', 3, 3), item('dolphin_fin', weight=2)])]
     L['bellringer'] = [pool([item('ench_prismarine', (1, 2))]), pool([vitem('glow_ink_sac', (3, 6))]),
-                       pool([item('great_sea_chest')], 0.25), pool([item('glow_gland')], 0.2), pool([item('abyssal_geyser')], 0.08),
-                       pool([item('heart_of_deep')], 0.1), pool([vitem('bell')], 0.1),
+                       pool([item('glow_gland')], 0.2), pool([item('abyssal_pike')], 0.08),
+                       pool([vitem('bell')], 0.1),
                        pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
-                             book('sunken_riches', 3), book('current', 3)]),
-                       pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.06)]
+                             book('sunken_riches', 3), book('current', 3)])]
     L['siren_thrall'] = [pool([vitem('prismarine_crystals')], 0.4)]
     # ---- Tempest
     L['thunder_squid'] = [pool([vitem('ink_sac', (2, 4))]), pool([vitem('glow_ink_sac', (1, 2))], 0.5),
                           pool([item('storm_core')], 0.14),
                           pool([empty(150), book('anglers_call', 4, 5), book('deep_pull', 3, 4), book('current', 3, 3),
-                                item('riptide_feather', weight=4), item('dolphin_fin', weight=2), item('heart_of_deep', weight=1)])]
+                                item('riptide_feather', weight=4), item('dolphin_fin', weight=2)])]
     L['storm_rider'] = [pool([vitem('prismarine_shard', (2, 4))]), pool([item('storm_core')], 0.18),
                         pool([vitem('nautilus_shell')], 0.2),
                         pool([empty(150), book('tidebreaker', 4, 5), book('brine_skin', 4, 4), book('sunken_riches', 3, 3),
-                              item('shark_tooth', weight=5), vitem('trident', weight=1), item('heart_of_deep', weight=1)])]
+                              item('shark_tooth', weight=5), vitem('trident', weight=1)])]
     L['tempest_eel'] = [pool([vitem('glow_ink_sac', (1, 2))]), pool([item('storm_core')], 0.12),
                         pool([vitem('prismarine_crystals', (1, 2))], 0.5),
                         pool([empty(150), item('glow_gland', weight=6), item('prismarine_core', weight=5),
                               book('anglers_call', 4, 4), book('sunken_riches', 3, 3)])]
     L['maelstrom_kraken'] = [pool([item('storm_core', (2, 3))]), pool([item('ench_ink', (1, 2))]),
-                             pool([item('great_sea_chest')], 0.3), pool([item('stormlash')], 0.1),
-                             pool([item('trident_shard')], 0.06), pool([item('heart_of_deep')], 0.12),
+                             pool([item('undertow')], 0.1),
+                             pool([item('trident_shard')], 0.06),
                              pool([book('anglers_call', 5), book('tidebreaker', 5), book('brine_skin', 4), book('deep_pull', 3),
-                                   book('sunken_riches', 3), book('current', 3)]),
-                             pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.08)]
+                                   book('sunken_riches', 3), book('current', 3)])]
     # the Wave Warden: a Tidal Cache every time, a pearl and the tier's best materials
     from items import PEARL_DROPS
     mats = {1: [item('ench_cod', (1, 2)), item('kelp_essence', (1, 2))],
@@ -1168,15 +1162,11 @@ def loot_tables(dp):
             3: [item('ench_ink', (1, 2)), item('glow_gland', (1, 2))],
             4: [item('storm_core', (1, 2)), item('ench_prismarine', (1, 2))]}
     for n in range(1, 5):
-        L[f'wave_warden_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARL_DROPS], 0.25 + 0.1 * n),
-                                 pool(mats[n], rolls=2),
-                                 pool([book('treasure_sense', min(3, n)), book('chest_magnet', 1 + n // 3),
-                                       book('bountiful', 1 + n // 3), book('seastride', 1 + n // 3)], 0.3 + 0.1 * n)]
+        L[f'wave_warden_{n}'] = [pool([item('tidal_cache')]), pool(mats[n], rolls=2),
+                                 pool([book('bountiful', 1 + n // 3), book('seastride', 1 + n // 3)], 0.3 + 0.1 * n)]
         # the Sovereign: the Warden's spoils, a pearl every time, and a Mythic Relic Shard
-        L[f'tide_sovereign_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARL_DROPS]),
-                                    pool(mats[n], rolls=3), pool([item('relic_shard')], 0.3 + 0.1 * n),
-                                    pool([book('treasure_sense', min(3, n + 1)), book('chest_magnet', 1 + (n + 1) // 3),
-                                          book('bountiful', 1 + (n + 1) // 3), book('seastride', 2)], 0.5 + 0.1 * n)]
+        L[f'tide_sovereign_{n}'] = [pool([item('tidal_cache')]), pool(mats[n], rolls=3), pool([item('relic_shard')], 0.3 + 0.1 * n),
+                                    pool([book('bountiful', 1 + (n + 1) // 3), book('seastride', 2)], 0.5 + 0.1 * n)]
     # caught with the Abyssal Rod (tag ip.bounty): the first drop rolls once more
     bounty = {'type': 'minecraft:entity_properties', 'entity': 'this',
               'predicate': {'minecraft:entity_tags': {'any_of': ['ip.bounty']}}}

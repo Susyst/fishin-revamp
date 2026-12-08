@@ -30,7 +30,7 @@ projectile(4, 'ip:siren_crystal', 0.75, 1.2, 30, 'minecraft:end_rod', 'ip:boss/s
 life(5, 'ip:boss/siren_queen/geyser_fx')
 
 # rod tier each fished boss belongs to (Poseidon is summoned, not fished)
-TIER_OF = {'brinebeard': 1, 'matriarch': 2, 'siren_queen': 3, 'leviathan': 4}
+TIER_OF = {'brinebeard': 1, 'matriarch': 2, 'siren_queen': 3, 'leviathan': 4, 'poseidon': 5}
 # v0.7: higher rods can also pull up the bosses of the tier just below
 MIXED_ROLL = True
 # bosses that float or fly on their own tick, never by mob AI
@@ -319,6 +319,10 @@ def common(dp):
                 # tests and operators can force the rod's own bosses (1 = the first, 2 = the second)
                 'execute if score #bossfix ip.var matches 1 run scoreboard players set #r ip.t 0',
                 f'execute if score #bossfix ip.var matches 2 run scoreboard players set #r ip.t {3 if len(own) > 1 else 0}']
+        if tier == 4:
+            # v0.8 (no more Altar): once you have beaten the Leviathan, 1 in 4 Stormcaller bosses is Poseidon
+            roll.insert(0, 'execute unless score #bossfix ip.var matches 1.. if entity @a[tag=ip.me,advancements={ip:bestiary/leviathan=true}] '
+                           'if predicate ip:chance_quarter run return run function ip:boss/cine/bite_poseidon')
         roll += [f'execute if score #r ip.t matches {i} run return run function ip:boss/cine/bite_{bid}' for i, bid in enumerate(order)]
         roll.append(f'function ip:boss/cine/bite_{own[0]}')
         dp.fn(f'boss/roll_t{tier}', roll)
@@ -1263,24 +1267,17 @@ def loot(dp):
     dp.loot('bosses/brinebeard', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['brinebeard'] + [
         chest_pool([item('brine_hook', (2, 4))]),
         chest_pool([item('ench_cod', (2, 4))]),
-        chest_pool([item('sea_chest', weight=6), item('great_sea_chest', weight=2)], 0.6),
         chest_pool([book('anglers_call', 3, 3), book('tidebreaker', 3, 3), book('brine_skin', 3, 2), book('deep_pull', 2, 2)], 0.4),
         chest_pool([item('shark_tooth')], 0.2),
-        chest_pool([item('heart_of_deep')], 0.05),
-        chest_pool([calling], 0.04),
     ]})
     dp.loot('bosses/matriarch', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['matriarch'] + [
         chest_pool([item('coral_heart')]),
         chest_pool([item('coral_heart')], 0.35),
         chest_pool([item('reef_scale', (4, 7))]),
         chest_pool([item('ench_salmon', (2, 3))]),
-        chest_pool([item('great_sea_chest')], 0.3),
         chest_pool([book('anglers_call', 4, 3), book('tidebreaker', 4, 3), book('brine_skin', 4, 2),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('anglers_call', 5, 1)], 0.45),
         chest_pool([item('prismarine_core', (1, 2))], 0.4),
-        chest_pool([item('heart_of_deep')], 0.1),
-        chest_pool([calling], 0.08),
-        chest_pool([item('will_of_ocean')], 0.03),
     ]})
     dp.loot('bosses/siren_queen', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['siren_queen'] + [
         chest_pool([item('siren_scale', (3, 5))]),
@@ -1288,10 +1285,6 @@ def loot(dp):
         chest_pool([item('siren_voice')], 0.3),
         chest_pool([item('ench_prismarine', (2, 4))]),
         chest_pool([item('glow_gland')], 0.4),
-        chest_pool([item('great_sea_chest')], 0.4),
         chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
                     book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.6),
-        chest_pool([item('heart_of_deep')], 0.12),
-        chest_pool([calling], 0.1),
-        chest_pool([item('will_of_ocean')], 0.04),
     ]})

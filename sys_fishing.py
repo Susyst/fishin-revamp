@@ -51,8 +51,6 @@ def hook(dp):
     dp.fn('fish/hook_read', [
         'scoreboard players set #found ip.t 1',
         'scoreboard players operation #scc ip.t = @s ip.scc',
-        'scoreboard players operation #trc ip.t = @s ip.trc',
-        'scoreboard players operation #cmag ip.t = @s ip.cmag',
         'scoreboard players operation #tide ip.t = @s ip.tide',
         'scoreboard players set #sg ip.t 0',
         'execute if score @s ip.sg matches 1.. run scoreboard players set #sg ip.t 1',
@@ -86,13 +84,7 @@ def hook(dp):
         'execute if score #c ip.t matches 601.. run scoreboard players set #c ip.t 600',
         'execute if score @s ip.r1 < #c ip.t run return run function ip:fish/decide_creature',
         # (a boss is now 1 in 5 sea creature catches, see decide_creature)
-        # treasure chests: 2% base + Treasure Chance (+5% with the Calm Conch)
-        'scoreboard players operation #tr ip.t = #trc ip.t',
-        'scoreboard players add #tr ip.t 2',
-        'execute if score #conch ip.var matches 1 run scoreboard players add #tr ip.t 5',
-        'scoreboard players operation #tr ip.t *= #10 ip.var',
-        'execute if score #tr ip.t matches 401.. run scoreboard players set #tr ip.t 400',
-        'execute if score @s ip.r2 < #tr ip.t run return run function ip:fish/decide_chest',
+        # v0.8: no treasure catches: Sea Chests come from Tidal Waves
         # trophy fish (Struggle): 1.2% + 0.4% per Tide stage
         'scoreboard players operation #tp ip.t = #stage ip.t',
         'scoreboard players operation #tp ip.t *= #4 ip.var',
@@ -110,24 +102,6 @@ def hook(dp):
         'scoreboard players add #rc ip.t 25',
         'execute if score #conch ip.var matches 2 run scoreboard players operation #rc ip.t *= #2 ip.var',
         'execute if score @s ip.r3 < #rc ip.t run scoreboard players set @s ip.out 2',
-    ])
-    dp.fn('fish/decide_chest', [
-        'scoreboard players set @s ip.out 5',
-        'scoreboard players operation #gc ip.t = #stage ip.t',
-        'scoreboard players operation #gc ip.t *= #50 ip.var',
-        'scoreboard players add #gc ip.t 220',
-        # Chest Magnet: +8% Great Sea Chest and +1.5% Will of the Ocean odds per level
-        'scoreboard players operation #cm ip.t = #cmag ip.t',
-        'scoreboard players operation #cm ip.t *= #80 ip.var',
-        'scoreboard players operation #gc ip.t += #cm ip.t',
-        'execute if score @s ip.r3 < #gc ip.t run scoreboard players set @s ip.out 6',
-        'scoreboard players operation #wc ip.t = #stage ip.t',
-        'scoreboard players operation #wc ip.t *= #10 ip.var',
-        'scoreboard players add #wc ip.t 20',
-        'scoreboard players operation #cm ip.t = #cmag ip.t',
-        'scoreboard players operation #cm ip.t *= #15 ip.var',
-        'scoreboard players operation #wc ip.t += #cm ip.t',
-        'execute if score @s ip.r3 < #wc ip.t run scoreboard players set @s ip.out 7',
     ])
 
 
@@ -340,9 +314,8 @@ def currents(dp):
         'scoreboard players set #try ip.t 4',
         'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] at @s run function ip:fish/cur_wake_place',
         'scoreboard players operation @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] ip.owner = #o ip.t',
-        # the fish: a bright yellow light just under the surface, trailing a ribbon of light (display
-        # entities, so the wake shows even with particles turned down)
-        wake_disp('ip.wsk', 'fx_streak', 'fixed', 'translation:[0f,0f,-1.2f],scale:[0.5f,0.5f,2.4f]'),
+        # the fish: a yellow light just under the surface (a display, so it shows even with particles turned
+        # down), churning a trail of foam behind it (v0.8: no ribbon of light)
         wake_disp('ip.worb', 'fx_glow_soft', 'center', 'translation:[0f,0f,0f],scale:[0.75f,0.75f,0.75f]'),
         'scoreboard players operation @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] ip.owner = #o ip.t',
         'tag @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] remove ip.new',
@@ -379,7 +352,8 @@ def currents(dp):
         f'execute if score #fw ip.t matches 15 as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run data modify entity @s item.components."minecraft:custom_model_data".colors[0] set value {WAKE_NEAR}',
         'execute unless block ~ ~-0.5 ~ minecraft:water run return 0',
         # the wake head: churned water and a few bubbles under the light
-        'particle minecraft:fishing ~ ~0.05 ~ 0.05 0 0.05 0.01 2 normal @a[distance=..48]',
+        'particle minecraft:fishing ~ ~0.05 ~ 0.12 0 0.12 0.01 4 normal @a[distance=..48]',
+        'particle minecraft:splash ~ ~0.1 ~ 0.1 0 0.1 0 2 normal @a[distance=..48]',
         'execute if score #tk ip.t matches 0 run particle minecraft:bubble ~ ~-0.2 ~ 0.1 0.05 0.1 0.02 1 normal @a[distance=..48]',
     ])
 

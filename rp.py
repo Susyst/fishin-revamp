@@ -15,7 +15,8 @@ import props  # noqa: E402
 from boxes import Box, BoxModel, solid, ring_tex  # noqa: E402
 
 FLAT_HANDHELD_ROD = {'kelp_whip', 'brine_flail', 'coral_lash', 'ink_flay', 'siren_chord', 'stormlash'}
-HANDHELD = {'undertow', 'squall_trident', 'poseidon_trident'}
+HANDHELD = {'undertow', 'squall_trident', 'poseidon_trident', 'barnacle_pike', 'abyssal_pike', 'sovereign_pike',
+            'reefspine_trident', 'gloomtide_trident', 'coral_polespear', 'driftwood_trident'}
 RODS = {'driftwood_rod', 'coral_rod', 'abyssal_rod', 'stormcaller_rod', 'poseidon_rod', 'mythcaller_rod'}
 CONCHES = {'calm_conch', 'moon_conch', 'storm_conch', 'siren_horn'}
 ARMOR_SETS = ['shoreline', 'reef', 'tidewalker', 'abyssal', 'tempest', 'poseidon', 'poseidon_crown']
@@ -348,20 +349,56 @@ def glow_models(rp):
                 a = (0.75 * _m.exp(-((v - 0.5) / 0.2) ** 2) + 0.5 * _m.exp(-((v - 0.5) / 0.06) ** 2)) * taper
                 px[i, j] = (255, 255, 255, int(max(0.0, min(1.0, a)) * 255))
         return im
-    rp.png('assets/ip/textures/item/fx/fx_streak.png', streak_tex(False))
-    rp.png('assets/ip/textures/item/fx/fx_streak_t.png', streak_tex(True))
-    rp.json('assets/ip/models/item/fx/fx_streak.json', {
-        'textures': {'t': 'ip:item/fx/fx_streak', 'v': 'ip:item/fx/fx_streak_t', 'particle': 'ip:item/fx/fx_streak'},
-        'elements': [
-            {'from': [8, 0, 0], 'to': [8, 16, 16], 'light_emission': 15, 'faces': {
-                'east': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0},
-                'west': {'uv': [16, 0, 0, 16], 'texture': '#t', 'tintindex': 0}}},
-            {'from': [0, 8, 0], 'to': [16, 8, 16], 'light_emission': 15, 'faces': {
-                'up': {'uv': [0, 0, 16, 16], 'texture': '#v', 'tintindex': 0},
-                'down': {'uv': [0, 16, 16, 0], 'texture': '#v', 'tintindex': 0}}}]})
-    rp.json('assets/ip/items/fx_streak.json', {'model': {
-        'type': 'minecraft:model', 'model': 'ip:item/fx/fx_streak',
-        'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}})
+    # v0.8 (playtest: "don't like this glowy line"): ribbons are painted water, not neon. A crest of foam on
+    # the leading edge, a darker trough behind it and broken stripes along the swing; lit by the world, not glowing.
+    def water_tex(transpose):
+        im = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+        px = im.load()
+        for j in range(32):
+            for i in range(32):
+                u, v = (i + 0.5) / 32, (j + 0.5) / 32
+                if transpose:
+                    u, v = v, u
+                taper = min(1.0, u / 0.25, (1 - u) / 0.12)
+                d = abs(v - 0.5)
+                body = d < 0.30 * taper
+                if not body:
+                    continue
+                # shade: foam crest at the top edge, a trough under it, a soft body
+                edge = (0.5 - v) / (0.30 * taper + 1e-6)
+                lum = 0.62 + 0.18 * _m.sin(u * 22 + v * 9)
+                if edge > 0.62:
+                    lum = 1.0
+                elif edge > 0.35:
+                    lum = 0.42
+                elif edge < -0.75:
+                    lum = 0.5
+                stripe = int(u * 32 + v * 10) % 7 == 0 and 0.2 < u < 0.92
+                if stripe and edge < 0.6:
+                    lum = min(1.0, lum + 0.3)
+                lum = round(lum * 6) / 6
+                a = 0.92 if d < 0.24 * taper else 0.55
+                c = int(255 * lum)
+                px[i, j] = (c, c, c, int(a * 255))
+        return im
+    rp.png('assets/ip/textures/item/fx/fx_streak.png', water_tex(False))
+    rp.png('assets/ip/textures/item/fx/fx_streak_t.png', water_tex(True))
+    rp.png('assets/ip/textures/item/fx/fx_bolt.png', streak_tex(False))
+    rp.png('assets/ip/textures/item/fx/fx_bolt_t.png', streak_tex(True))
+    for nm, lit in (('fx_streak', False), ('fx_bolt', True)):
+        el = lambda d: dict(d, light_emission=15) if lit else d
+        rp.json(f'assets/ip/models/item/fx/{nm}.json', {
+            'textures': {'t': f'ip:item/fx/{nm}', 'v': f'ip:item/fx/{nm}_t', 'particle': f'ip:item/fx/{nm}'},
+            'elements': [
+                el({'from': [8, 0, 0], 'to': [8, 16, 16], 'faces': {
+                    'east': {'uv': [0, 0, 16, 16], 'texture': '#t', 'tintindex': 0},
+                    'west': {'uv': [16, 0, 0, 16], 'texture': '#t', 'tintindex': 0}}}),
+                el({'from': [0, 8, 0], 'to': [16, 8, 16], 'faces': {
+                    'up': {'uv': [0, 0, 16, 16], 'texture': '#v', 'tintindex': 0},
+                    'down': {'uv': [0, 16, 16, 0], 'texture': '#v', 'tintindex': 0}}})]})
+        rp.json(f'assets/ip/items/{nm}.json', {'model': {
+            'type': 'minecraft:model', 'model': f'ip:item/fx/{nm}',
+            'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}})
     for name, fn, flat in (('fx_glow_soft', soft, False), ('fx_glow_ring', ring, False), ('fx_glow_star', star, False),
                            ('fx_glow_ring_flat', ring, True)):
         tname = name.replace('_flat', '')
@@ -395,7 +432,8 @@ def items(rp):
     T = {n: (lunar.stylize_item(im) if im.size[0] <= 32 and im.size[1] <= 32 else im) for n, im in T.items()}
     # v0.7.3: 32x32 painted sprites replace the old 16x16 ones where they exist (already finished, no stylize pass)
     import items_hd
-    T.update({n: im for n, im in items_hd.build().items() if n in T})
+    import items as _it
+    T.update({n: im for n, im in items_hd.build().items() if n in T or n in _it.ITEMS})
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:

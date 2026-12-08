@@ -10,7 +10,7 @@ from sys_base import OBJECTIVES
 OBJECTIVES.update({'ip.deaths': 'deathCount', 'ip.ssap': 'dummy', 'ip.riph': 'dummy', 'ip.drench': 'dummy',
                    'ip.atb': 'dummy', 'ip.dp': 'dummy', 'ip.sr': 'dummy'})
 
-STATS = ['scc', 'tg', 'trc', 'sw', 'ss', 'sz', 'cdr']
+STATS = ['scc', 'tg', 'sw', 'ss', 'sz', 'cdr']
 ARMOR_SLOT = {'helmet': 'armor.head', 'chestplate': 'armor.chest', 'leggings': 'armor.legs', 'boots': 'armor.feet'}
 SLOTS = ['neck', 'cloak', 'belt', 'brace']
 CALL_CAP = 5
@@ -72,20 +72,10 @@ def stats(dp):
         'function ip:boost/stats',
     ]
     # equipment, callings
-    body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'tg', 'trc', 'sw', 'sz', 'cdr']]
+    body += [f'scoreboard players operation @s ip.{k} += @s ip.e_{k}' for k in ['scc', 'tg', 'sw', 'ss', 'sz', 'cdr']]
     body += [
-        'scoreboard players operation #c ip.t = @s ip.c_hunt',
-        'scoreboard players operation #c ip.t *= #2 ip.var',
-        'scoreboard players operation @s ip.scc += #c ip.t',
-        'scoreboard players operation #c ip.t = @s ip.c_shell',
-        'scoreboard players operation #c ip.t *= #3 ip.var',
-        'scoreboard players operation @s ip.sw += #c ip.t',
-        'scoreboard players operation #c ip.t = @s ip.c_cur',
-        'scoreboard players operation #c ip.t *= #5 ip.var',
-        'scoreboard players operation @s ip.tg += #c ip.t',
-        'scoreboard players operation #c ip.t = @s ip.c_fort',
-        'scoreboard players operation #c ip.t *= #3 ip.var',
-        'scoreboard players operation @s ip.trc += #c ip.t',
+        # v0.8 equipment set bonuses
+        'function ip:stats/eqsets',
         'execute if score @s ip.cdr matches 51.. run scoreboard players set @s ip.cdr 50',
         'function ip:stats/sets',
         'function ip:stats/slayer',
@@ -124,17 +114,13 @@ def stats(dp):
     dp.predicate('eyes_in_water', {'type': 'minecraft:location_check', 'offsetY': 1.6,
                                    'predicate': {'fluid': {'fluids': '#minecraft:water'}}})
     re = []
-    for ench, stat, per in [('anglers_call', 'scc', 1), ('deep_pull', 'tg', 8), ('sunken_riches', 'trc', 1)]:
+    for ench, stat, per in [('anglers_call', 'scc', 1), ('deep_pull', 'tg', 8)]:
         for lvl in range(1, 6):
             if ench != 'anglers_call' and lvl > 3:
                 continue
             re.append(f'execute if items entity @s weapon.mainhand *[minecraft:enchantments~[{{enchantments:"ip:{ench}",levels:{lvl}}}]] run scoreboard players add @s ip.{stat} {per * lvl}')
     dp.fn('stats/rod_enchants', re)
-    ge = []
-    for lvl in range(1, 4):
-        ge.append(f'execute if items entity @s armor.head *[minecraft:enchantments~[{{enchantments:"ip:treasure_sense",levels:{lvl}}}]] run scoreboard players add @s ip.trc {2 * lvl}')
-    for lvl in range(1, 3):
-        ge.append(f'execute if items entity @s armor.chest *[minecraft:enchantments~[{{enchantments:"ip:chest_magnet",levels:{lvl}}}]] run scoreboard players set @s ip.cmag {lvl}')
+    ge = ['scoreboard players add @s ip.scc 0']   # v0.8: Treasure Sense and Chest Magnet are gone
     dp.fn('stats/gear_enchants', ge)
 
     # set bonuses
@@ -222,7 +208,8 @@ def equipment(dp):
         'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
         'scoreboard players set @s ip.e_abyss 0', 'scoreboard players set @s ip.e_tg 0',
         'scoreboard players set @s ip.e_venom 0', 'scoreboard players set @s ip.e_glow 0', 'scoreboard players set @s ip.e_glide 0',
-        'scoreboard players set @s ip.e_grace 0', 'scoreboard players set @s ip.e_conduit 0',
+        'scoreboard players set @s ip.e_grace 0', 'scoreboard players set @s ip.e_conduit 0', 'scoreboard players set @s ip.e_ss 0',
+        *[f'scoreboard players set @s ip.e_s{n} 0' for n in range(1, 6)],
         # v0.7.1: each piece's own attribute bonus (one modifier per slot and attribute)
         *[f'attribute @s {EQ_ATTR[a][0]} modifier remove ip:eq_{sl}_{a}' for sl, a in sorted(EQ_ATTR_USED)],
         'function ip:eq/pid',
@@ -244,9 +231,13 @@ def equipment(dp):
         for f, obj in FLAG.items():
             if it.data.get(f):
                 body.append(f'scoreboard players set @s ip.{obj} 1')
+        if it.data.get('set'):
+            body.append(f'scoreboard players add @s ip.e_s{it.data["set"]} 1')
         sl = it.data['eq']
         body += [f'attribute @s {EQ_ATTR[a][0]} modifier add ip:eq_{sl}_{a} {v} {EQ_ATTR[a][1]}' for a, v in EQ_ATTRS_OF[iid].items()]
         dp.fn(f'eq/stat/{iid}', body or ['scoreboard players add @s ip.e_scc 0'])
+
+    eqsets(dp)
 
     # equip by right click (the item is a 0s consumable)
     for iid in EQUIPMENT_IDS:
@@ -350,30 +341,27 @@ def equipment(dp):
 
 # ====================================================================== Callings of the Sea, Heart of the Deep
 def callings(dp):
-    score = {'vitality': 'c_vit', 'hunt': 'c_hunt', 'shell': 'c_shell', 'current': 'c_cur', 'fortune': 'c_fort'}
-    for cid, cname, _ in CALLINGS:
-        obj = score[cid]
-        iid = f'calling_{cid}'
-        dp.adv(f'calling/{cid}', {
-            'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
-                'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': iid}}}}}}},
-            'rewards': {'function': f'ip:calling/{cid}'}})
-        dp.fn(f'calling/{cid}', [
-            f'advancement revoke @s only ip:calling/{cid}',
-            f'execute if score @s ip.{obj} matches {CALL_CAP}.. run return run function ip:calling/full_{cid}',
-            f'scoreboard players add @s ip.{obj} 1',
-            'scoreboard players set @s ip.vitap -1',
-            'scoreboard players set @s ip.curap -1',
-            'function ip:gear/callings_apply',
-            'particle minecraft:totem_of_undying ~ ~1 ~ 0.4 0.6 0.4 0.3 40 force @a[distance=..32]',
-            'playsound minecraft:block.conduit.activate player @a ~ ~ ~ 1 1.2',
-            'function ip:vfx/helix/epic', 'execute positioned ~ ~1 ~ run function ip:vfx/big/epic',
-            f'tellraw @s [{js(t("✦ ", "light_purple"))},{js(t(cname, "light_purple", bold=True))},{js(t(" answered you! ", "gray"))},{{"score":{{"name":"@s","objective":"ip.{obj}"}},"color":"light_purple"}},{js(t("/5", "light_purple"))}]',
-        ])
-        dp.fn(f'calling/full_{cid}', [
-            f'loot give @s loot ip:items/{iid}',
-            f'tellraw @s {js([t("✦ ", "light_purple"), t("You already have 5 of this Calling. It was given back.", "gray")])}',
-        ])
+    # v0.8: Callings are gone. Once per player: take their bonuses back, and swap retired equipment
+    # (worn in a slot) for Relic Shards. Old copies in inventories are reforged by weapon/retire.
+    from items import OLD_EQUIPMENT
+    dp.fn('player/migrate08', [
+        'tag @s add ip.m08',
+        *[f'scoreboard players set @s ip.{o} 0' for o in ('c_vit', 'c_hunt', 'c_shell', 'c_cur', 'c_fort')],
+        'scoreboard players set @s ip.vitap -1',
+        'attribute @s minecraft:water_movement_efficiency modifier remove ip:calling_current',
+        'function ip:eq/pid',
+        'function ip:player/migrate08_eq with storage ip:tmp eq',
+        'function ip:eq/recalc',
+        'function ip:gear/callings_apply',
+    ])
+    dp.fn('player/migrate08_eq', [
+        f'$execute if data storage ip:eq p$(pid){{{slot}:"{old}"}} run function ip:player/migrate08_slot {{pid:$(pid),slot:"{slot}"}}'
+        for old in OLD_EQUIPMENT for slot in ('neck', 'cloak', 'belt', 'brace')])
+    dp.fn('player/migrate08_slot', [
+        '$data modify storage ip:eq p$(pid).$(slot) set value "none"',
+        'loot give @s loot ip:items/relic_shard',
+        f'tellraw @s {js([t("⚓ ", "aqua"), t("Your old equipment was melted down into a Relic Shard. Equipment comes in sets now: see the Almanac.", "gray")])}',
+    ])
     dp.adv('calling/heart', {
         'criteria': {'c': {'trigger': 'minecraft:consume_item', 'conditions': {
             'item': {'predicates': {'minecraft:custom_data': {'ip': {'id': 'heart_of_deep'}}}}}}},
@@ -393,10 +381,8 @@ def callings(dp):
     ])
     # apply attribute modifiers when the levels change (or after death)
     dp.fn('gear/callings_apply', [
-        'scoreboard players operation #v ip.t = @s ip.c_vit',
-        'scoreboard players operation #v ip.t += @s ip.hotd',
+        'scoreboard players operation #v ip.t = @s ip.hotd',
         'execute unless score #v ip.t = @s ip.vitap run function ip:gear/vit_apply',
-        'execute unless score @s ip.c_cur = @s ip.curap run function ip:gear/cur_apply',
     ])
     dp.fn('gear/vit_apply', [
         'scoreboard players operation @s ip.vitap = #v ip.t',
@@ -408,14 +394,6 @@ def callings(dp):
         'function ip:gear/vit_set with storage ip:tmp w',
     ])
     dp.fn('gear/vit_set', ['$attribute @s minecraft:max_health modifier add ip:sea_hearts $(v) add_value'])
-    dp.fn('gear/cur_apply', [
-        'scoreboard players operation @s ip.curap = @s ip.c_cur',
-        'attribute @s minecraft:water_movement_efficiency modifier remove ip:calling_current',
-        'execute if score @s ip.c_cur matches ..0 run return 0',
-        'execute store result storage ip:tmp w.v double 0.05 run scoreboard players get @s ip.c_cur',
-        'function ip:gear/cur_set with storage ip:tmp w',
-    ])
-    dp.fn('gear/cur_set', ['$attribute @s minecraft:water_movement_efficiency modifier add ip:calling_current $(v) add_value'])
 
 
 # ====================================================================== upgrades and consumables
@@ -740,4 +718,75 @@ def deaths(dp):
         # dying mid-Struggle ends it
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',
+    ])
+
+
+# ====================================================================== v0.8 equipment set bonuses
+def eqsets(dp):
+    dp.fn('stats/eqsets', [
+        *[f'tag @s remove ip.eqs{n}' for n in range(1, 6)],
+        *[f'execute if score @s ip.e_s{n} matches 4.. run tag @s add ip.eqs{n}' for n in range(1, 6)],
+        'execute if score @s ip.tpcd matches 1.. run scoreboard players remove @s ip.tpcd 1',
+        # Reefguard: +10% Sea Ward in water
+        'execute if entity @s[tag=ip.eqs2] if predicate ip:in_water run scoreboard players add @s ip.sw 10',
+        # Sovereign: above half health +20% Sea Slayer, below +20% Sea Ward
+        'execute if entity @s[tag=ip.eqs5] run function ip:stats/eqs_sovereign',
+    ])
+    dp.fn('stats/eqs_sovereign', [
+        'execute store result score #h ip.t run data get entity @s Health 20',
+        'execute store result score #m ip.t run attribute @s minecraft:max_health get 10',
+        'execute if score #h ip.t > #m ip.t run return run scoreboard players add @s ip.ss 20',
+        'scoreboard players add @s ip.sw 20',
+    ])
+    # hurt by anything: Tidepool cleanse, Reefguard thorns
+    dp.adv('gear/eqs_hurt', {'criteria': {'h': {'trigger': 'minecraft:entity_hurt_player'}},
+                             'rewards': {'function': 'ip:gear/eqs_hurt'}})
+    dp.fn('gear/eqs_hurt', [
+        'advancement revoke @s only ip:gear/eqs_hurt',
+        'execute if entity @s[tag=ip.eqs1] unless score @s ip.tpcd matches 1.. run function ip:gear/eqs_tidepool',
+        'execute if entity @s[tag=ip.eqs2] run tag @s add ip.atk',
+        'execute if entity @s[tag=ip.eqs2] on attacker if entity @s[tag=ip.sea] run function ip:gear/eqs_thorns',
+        'tag @s remove ip.atk',
+    ])
+    dp.fn('gear/eqs_tidepool', [
+        'scoreboard players set @s ip.tpcd 10',
+        *[f'effect clear @s minecraft:{e}' for e in ('poison', 'wither', 'slowness', 'weakness', 'mining_fatigue',
+                                                     'blindness', 'darkness', 'nausea', 'hunger')],
+        'effect give @s minecraft:absorption 4 1 true',
+        'particle minecraft:splash ~ ~1 ~ 0.4 0.6 0.4 0.1 25 normal @a[distance=..32]',
+        'playsound minecraft:entity.player.splash player @a ~ ~ ~ 0.7 1.4',
+    ])
+    dp.fn('gear/eqs_thorns', [
+        'damage @s 4 minecraft:thorns by @p[tag=ip.atk]',
+        'particle minecraft:crit ~ ~1 ~ 0.3 0.4 0.3 0.2 8 normal @a[distance=..32]',
+    ])
+    # hitting something: Gloomtide ink every 5th hit, Stormwrack lightning
+    dp.adv('gear/eqs_hit', {'criteria': {'h': {'trigger': 'minecraft:player_hurt_entity'}},
+                            'rewards': {'function': 'ip:gear/eqs_hit'}})
+    dp.fn('gear/eqs_hit', [
+        'advancement revoke @s only ip:gear/eqs_hit',
+        'execute if entity @s[tag=ip.eqs3] run scoreboard players add @s ip.gtn 1',
+        'execute if entity @s[tag=ip.eqs3] if score @s ip.gtn matches 5.. run function ip:gear/eqs_gloom',
+        'execute if entity @s[tag=ip.eqs4] if predicate ip:chance_fifth run function ip:gear/eqs_storm',
+    ])
+    dp.predicate('chance_fifth', {'type': 'minecraft:random_chance', 'chance': 0.2})
+    dp.fn('gear/eqs_gloom', [
+        'scoreboard players set @s ip.gtn 0',
+        'execute as @n[tag=ip.sea,distance=..8,nbt={HurtTime:10s}] at @s run function ip:gear/eqs_gloom_at',
+    ])
+    dp.fn('gear/eqs_gloom_at', [
+        'particle minecraft:squid_ink ~ ~1 ~ 1.2 0.6 1.2 0.02 30 normal @a[distance=..48]',
+        'playsound minecraft:entity.glow_squid.squirt player @a ~ ~ ~ 0.9 0.6',
+        'effect give @e[tag=ip.sea,distance=..4] minecraft:slowness 3 1',
+        'effect give @e[tag=ip.sea,distance=..4] minecraft:weakness 3 0',
+    ])
+    dp.fn('gear/eqs_storm', [
+        'tag @s add ip.atk',
+        'execute as @n[tag=ip.sea,distance=..8,nbt={HurtTime:10s}] at @s run function ip:gear/eqs_storm_at',
+        'tag @s remove ip.atk',
+    ])
+    dp.fn('gear/eqs_storm_at', [
+        'function ip:vfx/bolt',
+        'playsound minecraft:entity.lightning_bolt.impact player @a ~ ~ ~ 0.8 1.4',
+        'damage @s 8 minecraft:lightning_bolt by @p[tag=ip.atk]',
     ])

@@ -604,7 +604,86 @@ def materials():
         H['boost_' + k] = sparkle(sprite(pearl_item(rmp, gl, GOLD if k == 'tideborn' else SILVER)), 11, 10)
 
 
+# ================================================================== v0.8: the trimmed weapon roster and equipment sets
+def pike(shaft, head, gem, trim, blade='leaf', extra=()):
+    """A polespear on the diagonal: wrapped grip, long shaft, a bound collar and a blade."""
+    p = [Tube([diag(0.0), diag(0.7)], 1.0, 0.9, shaft),
+         Tube([diag(0.0), diag(0.13)], 1.6, 1.6, LEATHER, flat=0.8),
+         Tube([diag(0.13), diag(0.15)], 1.7, 1.7, trim)]
+    if blade == 'leaf':
+        p.append(Plate([diag(0.66), (25.5, 9.8), (29.6, 2.4), (22.2, 6.5)], head, bevel=1.1, bias=0.08))
+    elif blade == 'hook':
+        p += [Plate([diag(0.66), (25, 9.5), (29.6, 2.4), (22.5, 7)], head, bevel=1.0, bias=0.08),
+              Tube([(22.6, 9.4), (19.5, 4.8), (21.5, 3.2)], 1.0, 0.4, head, curve=True)]
+    elif blade == 'crest':
+        p += [Plate([diag(0.64), (26.5, 11.5), (29.8, 2.2), (20.5, 5.5)], head, bevel=1.3, bias=0.1),
+              Tube([(18.5, 13.5), (15.5, 7.5), (19, 4)], 1.1, 0.4, head, curve=True),
+              Tube([(18.5, 13.5), (24.5, 16.5), (28, 13)], 1.1, 0.4, head, curve=True)]
+    p.append(Tube([(20.6, 11.6), (22.6, 9.6)], 1.5, 1.5, trim))
+    p.append(Gem(21.6, 10.6, 1.3, gem))
+    p += list(extra)
+    return p
+
+
+def v08_weapons():
+    barn = [Dome(x, y, 1.1, 1.0, SAND, bias=0.1) for (x, y) in ((11.5, 20.5), (14, 18.6), (12.8, 17.2), (16.6, 15.8))]
+    H['barnacle_pike'] = sprite(pike(DRIFT, BONE, SEAFOAM, IRON, 'hook', barn))
+    H['abyssal_pike'] = sprite(pike(ABYSS, INK, CYAN, IRON, 'hook'))
+    H['sovereign_pike'] = sparkle(sprite(pike(WGOLD, GOLD, AQUA, AQUA, 'crest')), 29, 2)
+    H['reefspine_trident'] = sprite(trident(CORAL, GOLD, VENOM))
+    H['gloomtide_trident'] = sprite(trident(INK, IRON, LURE))
+
+
+# set id: body, trim, gem, motif
+SETS = {'tidepool': (SEAFOAM, SAND, SEAGLASS, 'shell'), 'reefguard': (CORAL, GOLD, SEAGLASS, 'coral'),
+        'gloomtide': (INK, IRON, LURE, 'lure'), 'stormwrack': (STORM, GOLD, ZAP, 'bolt'),
+        'sovereign': (WGOLD, GOLD, AQUA, 'crown')}
+
+
+def motif(kind, cx, cy, s, body, trim, gem):
+    if kind == 'shell':
+        return [Dome(cx, cy, 2.6 * s, 2.3 * s, SHELL, hz=0.8, bias=0.08), Tube([(cx - 1.6 * s, cy + 1.2 * s), (cx, cy - 1.8 * s), (cx + 1.6 * s, cy + 1.2 * s)], 0.4 * s, 0.4 * s, SHELL, curve=True, bias=-0.1)]
+    if kind == 'coral':
+        return [Tube([(cx, cy + 2.4 * s), (cx, cy - 1 * s), (cx - 2 * s, cy - 2.6 * s)], 0.8 * s, 0.4 * s, CORAL),
+                Tube([(cx, cy), (cx + 2.2 * s, cy - 2.2 * s)], 0.7 * s, 0.35 * s, CORAL)]
+    if kind == 'lure':
+        return [Tube([(cx - 2 * s, cy - 2.6 * s), (cx, cy - 1 * s)], 0.4 * s, 0.4 * s, IRON), Dome(cx, cy, 1.7 * s, 1.7 * s, LURE, emissive=True)]
+    if kind == 'bolt':
+        return [Tube([(cx + 1 * s, cy - 2.8 * s), (cx - 1 * s, cy), (cx + 1 * s, cy), (cx - 1 * s, cy + 2.8 * s)], 0.6 * s, 0.4 * s, ZAP)]
+    return [Plate([(cx - 2.6 * s, cy + 1.6 * s), (cx - 2.6 * s, cy - 1.4 * s), (cx - 1.3 * s, cy), (cx, cy - 2.4 * s),
+                   (cx + 1.3 * s, cy), (cx + 2.6 * s, cy - 1.4 * s), (cx + 2.6 * s, cy + 1.6 * s)], GOLD, bevel=0.8),
+            Gem(cx, cy + 0.4 * s, 0.9 * s, AQUA)]
+
+
+def v08_sets():
+    for sid, (body, trim, gem, kind) in SETS.items():
+        # necklace: a framed medallion on a chain
+        p = chain(trim, 14, r=0.75)
+        p.append(Dome(16, 22, 6.4, 6.4, trim, bias=0.04))
+        p.append(Dome(16, 22, 5.0, 5.0, body, bias=-0.03))
+        p += motif(kind, 16, 22, 1.4, body, trim, gem)
+        H[f'{sid}_neck'] = sparkle(sprite(p), 21, 18, big=False)
+        # cloak: the set's cloth, trim hem and gem clasp, its motif on the back
+        H[f'{sid}_cloak'] = sprite(cloak(body, trim, (trim, gem), folds=3, pattern=motif(kind, 16, 18, 1.5, body, trim, gem)))
+        # belt: a band of the cloth with a framed buckle
+        p = belt_band(body)
+        p.append(Plate([(10.5, 10), (21.5, 10), (21.5, 24), (10.5, 24)], trim, bevel=1.4))
+        p.append(Plate([(12.5, 12), (19.5, 12), (19.5, 22), (12.5, 22)], body, bevel=1.0))
+        p += motif(kind, 16, 17, 1.2, body, trim, gem)
+        H[f'{sid}_belt'] = sprite(p)
+        # bracelet: a band seen at an angle, studs of trim and the motif up front
+        ring = [(16 + 9 * math.cos(math.radians(a)), 15 + 5 * math.sin(math.radians(a))) for a in range(0, 361, 15)]
+        p = [Tube(ring, 2.0, 2.0, body)]
+        for a in (30, 150, 210, 330):
+            p.append(Dome(16 + 9 * math.cos(math.radians(a)), 15 + 5 * math.sin(math.radians(a)), 1.4, 1.4, trim, bias=0.06))
+        p.append(Dome(16, 20.5, 3.6, 3.4, trim, bias=0.05))
+        p += motif(kind, 16, 20.5, 1.0, body, trim, gem)
+        H[f'{sid}_brace'] = sprite(p)
+
+
 def build():
+    v08_weapons()
+    v08_sets()
     necklaces()
     cloaks()
     belts()
