@@ -134,6 +134,7 @@ def build(dp):
     dp.fn('tick_slow', [
         'schedule function ip:tick_slow 20t replace',
         'execute as @a at @s run function ip:player/tick_slow',
+        'execute as @e[type=minecraft:item_display,tag=ip.wglow] at @s run function ip:fish/wglow_check',
         'function ip:conch/tick_slow',
         'function ip:boss/bars_cleanup',
         'execute as @e[tag=ip.sc,tag=!ip.boss] at @s run function ip:creature/tick_slow',

@@ -106,7 +106,7 @@ def stats(dp):
     ])
     dp.fn('gear/venom_mob', [
         'effect give @s minecraft:poison 3 1',
-        'particle minecraft:dust{color:[1.0,0.31,0.72],scale:1.2} ~ ~1 ~ 0.4 0.5 0.4 0 12 force @a[distance=..32]',
+        'execute positioned ~ ~1 ~ run function ip:vfx/burst/venom',
         'playsound minecraft:entity.puffer_fish.sting player @a ~ ~ ~ 0.8 1.4',
     ])
     # Manta Wing Bracelet: glide while sneaking in the air

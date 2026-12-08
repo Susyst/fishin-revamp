@@ -229,7 +229,7 @@ def cinema(dp):
             say(line, f'taunt{i}')
         dp.fn(f'boss/say/{bid}/taunt', ['execute store result score #r ip.t run random value 0..2'] +
               [f'execute if score #r ip.t matches {i} run function ip:boss/say/{bid}/taunt{i}' for i in range(3)])
-        conv = converge(V.dct(c['core'], c['main'], 1.5), 6, 0.22, 3.2, 1.2) + converge('minecraft:end_rod', 4, 0.2, 3.6, 2.0, 0.6)
+        conv = V.glow(pal, 8, 'core', 1.2)   # v0.7.1: rays of light are drawn in; no loose sparks
         for i in range(6):
             conv.append(f'execute rotated {i * 60 + 15} 0 positioned ^ ^1.2 ^3.4 rotated ~180 8 run function ip:boss/cine/{bid}_ray')
         dp.fn(f'boss/cine/{bid}_ray', V.glow(pal, 70, 'main', orient=True))

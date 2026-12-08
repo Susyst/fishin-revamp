@@ -84,13 +84,10 @@ def build(dp):
              ['playsound minecraft:entity.player.attack.sweep player @a ~ ~ ~ 0.8 1.4']))
     ray = ['scoreboard players remove #range ip.t 1']
     for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
-        c = V.PAL[LASH_PAL[lt]]
-        # a bright core that cools to the lash colour, a soft halo, and a glint every third step
-        ray.append(f'execute if score #lt ip.t matches {lt} if score #glint ip.t matches 1 run particle {V.dct(c["core"], c["main"], 1.15)} ~ ~ ~ 0.02 0.02 0.02 0 1 force @a[distance=..48]')
-        ray.append(f'execute if score #lt ip.t matches {lt} if score #range ip.t matches ..20 run particle {acc} ^ ^ ^0.25 0.02 0.02 0.02 0 1 force @a[distance=..48]')
+        # v0.7.1: the lash itself is the ribbon of light; only a sparse accent of its element rides along
+        ray.append(f'execute if score #lt ip.t matches {lt} if score #glint ip.t matches 0 if score #range ip.t matches ..20 run particle {acc} ^ ^ ^0.25 0.02 0.02 0.02 0 1 force @a[distance=..48]')
     ray.append('scoreboard players operation #glint ip.t = #range ip.t')
     ray.append('scoreboard players operation #glint ip.t %= #3 ip.var')
-    ray.append('execute if score #glint ip.t matches 0 run particle minecraft:end_rod ~ ~ ~ 0.02 0.02 0.02 0.01 1 force @a[distance=..48]')
     ray += [
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=#ip:mob,dx=0,dy=0,dz=0,tag=!ip.lashed] at @s run function ip:weapon/hit',
         'execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[type=minecraft:interaction,tag=ip.lhit,dx=0,dy=0,dz=0] run function ip:boss/leviathan/lash_body',
@@ -100,11 +97,9 @@ def build(dp):
     ]
     dp.fn('weapon/ray', ray)
     tip = []
-    for wid, (lt, dmg, rng, cdt, col, acc) in LASHES.items():
-        tip.append(f'execute if score #lt ip.t matches {lt} run particle minecraft:dust{{color:{col},scale:1.6}} ~ ~ ~ 0.2 0.2 0.2 0 10 force @a[distance=..48]')
     for lt, pal in LASH_PAL.items():
         tip.append(f'execute if score #lt ip.t matches {lt} run function ip:vfx/burst/{pal}')
-    tip += ['particle minecraft:crit ~ ~ ~ 0.1 0.1 0.1 0.2 6 force @a[distance=..48]',
+    tip += ['particle minecraft:crit ~ ~ ~ 0.1 0.1 0.1 0.2 3 force @a[distance=..48]',
             'execute if score #lt ip.t matches 2 run particle minecraft:splash ~ ~ ~ 0.3 0.3 0.3 0.2 15 force @a[distance=..48]',
             'execute if score #lt ip.t matches 4 run function ip:weapon/ink_burst']
     dp.fn('weapon/tip', tip)

@@ -929,9 +929,11 @@ def tempest_abilities(dp):
         'tag @s remove ip.whirl',
         'scoreboard players set @s ip.cd1 0',
     ])
-    dp.fn('creature/ab/kraken_swirl', V.vel_ring('minecraft:bubble', 12, 0.35, r=5.5, y=0.3) +
-          V.ring(V.dct(0xE8FBFF, 0x5FD6C9, 1.4), 18, 6.0, 0.3) + V.ring(V.dust(0x2A3F9E, 2.0), 12, 4.0, 0.3, 0.4) + [
+    # v0.7.1: a whirl of light (ring + sweeping rays every 5 ticks) over churning bubbles, not dust rings
+    dp.fn('creature/ab/kraken_swirl', V.vel_ring('minecraft:bubble', 12, 0.35, r=5.5, y=0.3) + [
+        'execute if score #t5 ip.var matches 0 run function ip:creature/ab/kraken_swirl_glow'] + [
         'particle minecraft:splash ~ ~0.4 ~ 3 0.2 3 0.2 30 force @a[distance=..48]'])
+    dp.fn('creature/ab/kraken_swirl_glow', V.glow('tidal', 5, 'main', 0.3) + V.radial('tidal', 75, 6, 0, 'core', 0.35, phase=17))
     # as the line's fill, facing along it: a tentacle comes down the whole line
     dp.fn('creature/pay/tentacle', [
         'scoreboard players set #steps ip.t 26',

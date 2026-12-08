@@ -136,44 +136,31 @@ def label(key, component):
 
 # ---------------------------------------------------------------- one-shot layers
 def burst_lines(pal, size=1.0, y=0.0):
-    """Small impact: colour-shifting core, soft halo, spell sparks, a ring of white sparks."""
+    """Small impact: a hot core, a soft bloom, a halo ring and four rays of light (v0.7.1: no loose sparks)."""
     c = PAL[pal]
     at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
-    return [
-        p(dct(c['core'], c['main'], round(1.3 * size, 2)), 0.12 * size, 0.12 * size, 0.12 * size, 0, 3, at),
-        p(spell(c['main'], 0.6), 0.15 * size, 0.15 * size, 0.15 * size, 0, 2, at),
-    ] + vel_ring('minecraft:end_rod', 4, round(0.10 * size, 3), r=0.15, y=y) + glow(pal, 1, 'main', y) + glow(pal, 8, 'core', y) \
-        + radial(pal, 70, 4, -25, 'main', y, phase=20)
+    return [p(flash(c['main'], 0.6), 0, 0, 0, 0, 1, at)] + glow(pal, 1, 'main', y) + glow(pal, 8, 'core', y) \
+        + glow(pal, 9, 'main', y) + radial(pal, 70, 4, -25, 'main', y, phase=20)
 
 
 def big_lines(pal, size=1.0, y=0.0):
-    """Big impact: a coloured flash, a thick glowing cloud, spell sparks and two spark rings."""
+    """Big impact: a coloured flash, layered blooms, a star glint, a halo and two fans of rays."""
     c = PAL[pal]
     at = f'~ ~{_f(y)} ~' if y else '~ ~ ~'
-    lines = [
-        p(flash(c['main']), 0, 0, 0, 0, 1, at),
-        p(dct(c['core'], c['main'], round(1.8 * size, 2)), 0.35 * size, 0.35 * size, 0.35 * size, 0, 6, at),
-        p(spell(c['main'], 1.4), 0.45 * size, 0.45 * size, 0.45 * size, 0, 5, at),
-    ]
-    lines += vel_ring('minecraft:end_rod', 8, round(0.28 * size, 3), r=0.3, y=y)
+    lines = [p(flash(c['main']), 0, 0, 0, 0, 1, at)]
     if pal == 'tempest':
-        lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 8, at))
+        lines.append(p('minecraft:electric_spark', 0.6 * size, 0.6 * size, 0.6 * size, 0.4, 4, at))
     lines += glow(pal, 2, 'main', y) + glow(pal, 8, 'core', y) + glow(pal, 4, 'core', y) + glow(pal, 9, 'main', y)
     lines += radial(pal, 70, 8, -12, 'main', y) + radial(pal, 70, 4, -55, 'core', y, phase=45)
     return lines
 
 
 def pillar_lines(pal, h=4.0):
-    """A column of light: sparks shot straight up from a ring, a glowing column, a flash at the base."""
+    """A column of light: a beam, a bloom at its foot, a ground ring and rays leaning up."""
     c = PAL[pal]
-    lines = [p(flash(c['main']), 0, 0.5, 0, 0, 1),
-             p(dct(c['core'], c['main'], 1.6), 0.35, h / 2, 0.35, 0, 12, f'~ ~{_f(h / 2)} ~'),
-             p(spell(c['main'], 1.2), 0.5, 1.0, 0.5, 0, 6, '~ ~1 ~')]
-    for i in range(0, 12, 2):
-        a = 2 * math.pi * i / 12
-        lines.append(f'particle minecraft:end_rod ~{_f(0.9 * math.cos(a))} ~0.2 ~{_f(0.9 * math.sin(a))} 0 1 0 {0.35 + 0.1 * (i % 3)} 0{F}')
+    lines = [p(flash(c['main']), 0, 0.5, 0, 0, 1)]
     lines += glow(pal, 6, 'main') + glow(pal, 2, 'core', 0.4) + glow(pal, 5, 'main', 0.1) + glow(pal, 69, 'core', 0.12)
-    lines += radial(pal, 70, 6, -70, 'main', 0.2)
+    lines += radial(pal, 70, 6, -70, 'main', 0.2) + radial(pal, 79, 6, -35, 'core', 0.3, phase=30)
     return lines
 
 
@@ -220,6 +207,17 @@ streak_preset(74, 24.0, 1.0, grow=2, hold=2, fade=8)                        # bo
 streak_preset(75, 3.6, 0.5, grow=6, hold=0, fade=6)                         # shockwave ground ray
 GLOW[76] = G('fx_streak', '1.0f,1.0f,3.6f', 0, 1, 8, bb='fixed', tr='0f,0f,-1.8f', start_sc='1.0f,1.0f,3.6f',
              start_tr='0f,0f,-1.8f', end_sc='0f,0f,3.6f')                   # wake of light off a big body
+
+
+# v0.7.1 smoothing pass: the bite cue and lightning are drawn with light, not dust
+GLOW[77] = G('fx_glow_ring_flat', '1.8f,1f,1.8f', 4, 0, 6, bb='fixed')        # small ripple on the bobber
+GLOW[78] = G('fx_glow_ring_flat', '3.4f,1f,3.4f', 3, 0, 7, bb='fixed')        # bite ripple
+streak_preset(79, 1.1, 0.3, grow=2, hold=1, fade=5)                         # short spark ray
+# lightning: a segment laid from its point toward the next one, already full length
+GLOW[80] = G('fx_streak', '0.32f,0.32f,1.75f', 0, 3, 6, bb='fixed', tr='0f,0f,0.85f',
+             start_sc='0.32f,0.32f,1.75f', start_tr='0f,0f,0.85f', end_sc='0f,0f,1.75f')
+GLOW[81] = G('fx_streak', '0.9f,0.9f,1.75f', 0, 2, 7, bb='fixed', tr='0f,0f,0.85f',
+             start_sc='0.9f,0.9f,1.75f', start_tr='0f,0f,0.85f', end_sc='0f,0f,1.75f')
 
 
 def radial(pal, k, n, pitch=0.0, tone='main', y=0.0, phase=0.0):
@@ -272,7 +270,7 @@ def build(dp):
         dp.fn(f'vfx/big/{pal}', big_lines(pal))
         dp.fn(f'vfx/pillar/{pal}', pillar_lines(pal))
         # animated: an expanding ground shockwave and a rising double helix
-        dp.fn(f'vfx/shock/{pal}', vel_ring('minecraft:end_rod', 8, 0.32, r=0.4, y=0.2) + glow(pal, 5, 'main', 0.15)
+        dp.fn(f'vfx/shock/{pal}', glow(pal, 5, 'main', 0.15)
               + glow(pal, 69, 'core', 0.16) + glow(pal, 1, 'core', 0.3) + radial(pal, 75, 8, 0, 'main', 0.18, phase=11))
         dp.fn(f'vfx/helix/{pal}', [
             'summon minecraft:marker ~ ~0.1 ~ {Tags:["ip.vfx","ip.vnew"]}',
@@ -281,17 +279,6 @@ def build(dp):
             'scoreboard players set @e[type=minecraft:marker,tag=ip.vnew] ip.va 0',
             'tag @e[type=minecraft:marker,tag=ip.vnew] remove ip.vnew',
         ])
-        # shockwave rings: radius grows each tick, the colour cools from core to deep
-        for k in range(1, 8):
-            r = 0.5 + 0.6 * k
-            n = 10 + 4 * k
-            col = dct(c['core'] if k < 4 else c['main'], c['main'] if k < 4 else c['deep'], round(1.5 - 0.08 * k, 2))
-            lines = ring(col, n, r, phase=0.2 * k)
-            if k in (2, 5):
-                lines += ring(spell(c['main'], 0.4), n // 2, r)
-            dp.fn(f'vfx/shock_ring/{pal}_{k}', lines)
-        dp.fn(f'vfx/shock_emit/{pal}', [f'execute if score @s ip.va matches {k} run return run function ip:vfx/shock_ring/{pal}_{k}'
-                                         for k in range(1, 8)])
         dp.fn(f'vfx/helix_emit/{pal}',
               glow(pal, 71, 'main', at='^0.85 ^ ^', prefix='execute rotated as @s run ')
               + glow(pal, 71, 'core', at='^-0.85 ^ ^', prefix='execute rotated as @s run ')
@@ -304,7 +291,6 @@ def build(dp):
             'data modify storage ip:vfx c.x set from entity @s Pos[0]',
             'data modify storage ip:vfx c.z set from entity @s Pos[2]',
             f'function ip:vfx/charge_m/{pal} with storage ip:vfx c',
-            f'particle {spell(c["main"], 1.0)} ~ ~1.3 ~ 0.6 0.6 0.6 0 10{F}',
         ] + glow(pal, 7, 'main', 1.3) + glow(pal, 8, 'core', 1.3))
         pts = []
         for i in range(16):
@@ -327,27 +313,28 @@ def build(dp):
         y = 14.0
         while y > 0:
             pts.append((x, y, z))
-            x += rnd.uniform(-0.45, 0.45)
-            z += rnd.uniform(-0.45, 0.45)
+            x += rnd.uniform(-0.8, 0.8)
+            z += rnd.uniform(-0.8, 0.8)
             x *= 0.85
             z *= 0.85
-            y -= 0.5
+            y -= 1.6
         pts.append((0.0, 0.1, 0.0))
         lines = []
-        for i, (x, y, z) in enumerate(pts):
-            at = f'~{_f(x)} ~{_f(y)} ~{_f(z)}'
-            lines.append(f'particle {dct(0xFFFFFF, 0xA8C8FF, 1.5)} {at} 0.02 0.02 0.02 0 2{F}')
+        for i in range(len(pts) - 1):
+            (x, y, z), (x2, y2, z2) = pts[i], pts[i + 1]
+            face = f'facing ~{_f(x2 - x)} ~{_f(y2 - y)} ~{_f(z2 - z)}'
+            pre = f'execute positioned ~{_f(x)} ~{_f(y)} ~{_f(z)} {face} run '
+            for k, tone in ((81, 'main'), (80, 0xFFFFFF)):
+                g = glow('tempest', k, tone, orient=True)
+                lines += [pre + g[0], pre + g[1]] + g[2:]
             if i % 3 == 0:
-                lines.append(f'particle minecraft:electric_spark {at} 0.1 0.1 0.1 0.05 2{F}')
-            if i % 4 == 1:
-                lines.append(f'particle {dust(0x7FB2FF, 2.4)} {at} 0.05 0.05 0.05 0 1{F}')
+                lines.append(f'particle minecraft:electric_spark ~{_f(x)} ~{_f(y)} ~{_f(z)} 0.1 0.1 0.1 0.05 1{F}')
         dp.fn(f'vfx/bolt_{v}', lines)
     dp.fn('vfx/bolt', [
         'execute store result score #bv ip.t run random value 0..2',
     ] + [f'execute if score #bv ip.t matches {v} run function ip:vfx/bolt_{v}' for v in range(3)] + [
         p(flash(0xCFE0FF), 0, 0.5, 0, 0, 1),
-        p('minecraft:electric_spark', 1.2, 0.3, 1.2, 0.5, 40, '~ ~0.4 ~'),
-        p(dust(0xFFFFFF, 2.0), 0.6, 0.2, 0.6, 0, 10, '~ ~0.2 ~'),
+        p('minecraft:electric_spark', 1.2, 0.3, 1.2, 0.5, 12, '~ ~0.4 ~'),
         'function ip:vfx/shock/tempest',
         'playsound minecraft:entity.lightning_bolt.thunder weather @a[distance=..64] ~ ~ ~ 0.7 1.3',
         'playsound minecraft:entity.lightning_bolt.impact hostile @a ~ ~ ~ 1 1.1',
@@ -357,13 +344,10 @@ def build(dp):
     glow_fns(dp)
     dp.fn('vfx/tick', [
         'scoreboard players add @s ip.va 1',
-        'execute if score @s ip.vk matches 1 run return run function ip:vfx/shock_tick',
         'execute if score @s ip.vk matches 2 run return run function ip:vfx/helix_tick',
         'execute if score @s ip.vk matches 3 run return run function ip:vfx/label_tick',
         'kill @s',
     ])
-    dp.fn('vfx/shock_tick', ['execute if score @s ip.va matches 8.. run return run kill @s'] + [
-        f'execute if score @s ip.vp matches {i} run return run function ip:vfx/shock_emit/{pal}' for pal, i in PAL_ID.items()])
     dp.fn('vfx/helix_tick', [
         'execute if score @s ip.va matches 26.. run return run kill @s',
         'tp @s ~ ~0.09 ~ ~28 0',

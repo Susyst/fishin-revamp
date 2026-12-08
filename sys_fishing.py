@@ -158,7 +158,7 @@ def bite(dp):
         'execute as @e[type=minecraft:text_display,tag=ip.new,tag=ip.bite,distance=..2] run function ip:fish/bite_style',
         'particle minecraft:splash ~ ~0.15 ~ 0.3 0.05 0.3 0 30',
         'particle minecraft:bubble_pop ~ ~0.15 ~ 0.3 0.05 0.3 0.03 12',
-    ] + V.vel_ring('minecraft:end_rod', 10, 0.12, r=0.3, y=0.15) + [
+    ] + V.glow('shore', 78, 0xFFFFFF, 0.12) + V.radial('shore', 79, 6, -18, 0xFFFFFF, 0.15) + [
         'execute on origin at @s run function ip:fish/bite_owner',
     ])
     st = ['tag @s remove ip.new', 'scoreboard players set @s ip.age 0']
@@ -294,6 +294,14 @@ def currents(dp):
         'data merge entity @s {NoGravity:0b}',
         'scoreboard players operation #o ip.t = @s ip.owner',
         'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
+        'function ip:fish/wglow_kill',
+    ])
+    # v0.7.1: the wake is a ribbon of light gliding in (a display that follows the wake marker), not dust dots
+    dp.fn('fish/wglow_kill', ['execute as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run kill @s'])
+    dp.fn('fish/wglow_check', [
+        'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute as @e[type=minecraft:marker,tag=ip.wake,distance=..3] if score @s ip.owner = #o ip.t run return 1',
+        'kill @s',
     ])
 
     # ---- the wake: starts 4 blocks out in a random direction and swims straight in
@@ -302,10 +310,17 @@ def currents(dp):
     dp.fn('fish/cur_wake_start', [
         'scoreboard players operation #o ip.t = @s ip.owner',
         'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
+        'function ip:fish/wglow_kill',
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.wake","ip.new"]}',
         'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] store result entity @s Rotation[0] float 1 run random value 0..359',
         'execute as @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] at @s rotated ~ 0 run tp @s ^ ^ ^4',
         'scoreboard players operation @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] ip.owner = #o ip.t',
+        'execute at @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] run summon minecraft:item_display ~ ~0.1 ~ {Tags:["ip.wglow","ip.new"],'
+        'billboard:"fixed",item_display:"none",brightness:{sky:15,block:15},view_range:1.5f,teleport_duration:2,'
+        f'item:{{id:"minecraft:music_disc_far",count:1,components:{{"minecraft:item_model":"ip:fx_streak","minecraft:custom_model_data":{{colors:[{WAKE}]}}}}}},'
+        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,-0.9f],scale:[0.42f,0.42f,1.8f]}}',
+        'scoreboard players operation @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] ip.owner = #o ip.t',
+        'tag @e[type=minecraft:item_display,tag=ip.wglow,tag=ip.new] remove ip.new',
         'tag @e[type=minecraft:marker,tag=ip.wake,tag=ip.new] remove ip.new',
         'execute on origin at @s run playsound minecraft:block.bubble_column.upwards_ambient player @s ~ ~ ~ 0.5 1.6',
     ])
@@ -315,28 +330,22 @@ def currents(dp):
         'scoreboard players operation #fw ip.t = @s ip.fw',
         'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t at @s facing entity @e[type=minecraft:fishing_bobber,tag=ip.hcur,limit=1] feet rotated ~ 0 run function ip:fish/cur_wake_m',
         'tag @s remove ip.hcur',
-        # a soft ring on the bobber that tightens as it comes
-        f'execute if score @s ip.fw matches 30 run particle {V.dust(WAKE, 0.7)} ~ ~0.1 ~ 0.35 0 0.35 0 6 normal @a[distance=..48]',
-        f'execute if score @s ip.fw matches 20 run particle {V.dust(WAKE, 0.8)} ~ ~0.1 ~ 0.25 0 0.25 0 6 normal @a[distance=..48]',
-        f'execute if score @s ip.fw matches 10 run particle {V.dust(WAKE_NEAR, 0.9)} ~ ~0.1 ~ 0.15 0 0.15 0 6 normal @a[distance=..48]',
+        # a soft ripple of light on the bobber, three times as it comes
+        *[f'execute if score @s ip.fw matches {n} run ' + g for n in (30, 20) for g in V.glow('shore', 77, WAKE, 0.08)],
+        *[f'execute if score @s ip.fw matches 10 run ' + g for g in V.glow('shore', 77, WAKE_NEAR, 0.08)],
     ])
-    # as the wake marker, facing the bobber
-    line = []
-    for k in range(1, 5):
-        d = 0.8 * k
-        need = int(d * 10) + 3   # only points short of the bobber
-        line.append(f'execute if score #fw ip.t matches {need}.. if score #tk ip.t matches 0 run particle {V.dust(WAKE, 0.55)} ^ ^0.08 ^{d:.1f} 0 0 0 0 1 normal @a[distance=..48]')
+    # as the wake marker, facing the bobber: glide the ribbon after it
     dp.fn('fish/cur_wake_m', [
         'tp @s ^ ^ ^0.1',
         'scoreboard players operation #tk ip.t = #fw ip.t',
         'scoreboard players operation #tk ip.t %= #2 ip.var',
+        'execute as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run tp @s ^ ^0.1 ^0.1 facing ^ ^0.1 ^2',
+        f'execute if score #fw ip.t matches 10 as @e[type=minecraft:item_display,tag=ip.wglow] if score @s ip.owner = #o ip.t run data modify entity @s item.components."minecraft:custom_model_data".colors[0] set value {WAKE_NEAR}',
         'execute unless block ~ ~-0.5 ~ minecraft:water run return 0',
-        # the wake head: churned water, yellow then orange as it closes in
+        # the wake head: churned water and a few bubbles under the light
         'particle minecraft:fishing ~ ~0.05 ~ 0.05 0 0.05 0.01 2 normal @a[distance=..48]',
-        f'execute if score #fw ip.t matches 11.. run particle {V.dct(0xFFF3B0, WAKE, 1.1)} ~ ~0.12 ~ 0.06 0.02 0.06 0 2 normal @a[distance=..48]',
-        f'execute if score #fw ip.t matches ..10 run particle {V.dct(0xFFE0A0, WAKE_NEAR, 1.2)} ~ ~0.12 ~ 0.06 0.02 0.06 0 3 normal @a[distance=..48]',
         'execute if score #tk ip.t matches 0 run particle minecraft:bubble ~ ~-0.2 ~ 0.1 0.05 0.1 0.02 1 normal @a[distance=..48]',
-    ] + line)
+    ])
 
     # ---- the bite: red, a dip, and a window to reel in
     dp.fn('fish/cur_bite', [
@@ -345,7 +354,8 @@ def currents(dp):
         'execute as @e[type=minecraft:marker,tag=ip.wake] if score @s ip.owner = #o ip.t run kill @s',
         'function ip:fish/bite',
         f'particle {V.flash(BITE_RED, 0.8)} ~ ~0.2 ~ 0 0 0 0 1 normal @a[distance=..48]',
-    ] + V.vel_ring(V.dust(BITE_RED, 1.0), 12, 0.18, r=0.25, y=0.12) + [
+        'function ip:fish/wglow_kill',
+    ] + V.glow('shore', 2, BITE_RED, 0.2) + V.glow('shore', 78, BITE_RED, 0.1) + V.radial('shore', 79, 8, -10, BITE_RED, 0.12, phase=22) + [
         'playsound minecraft:entity.fishing_bobber.splash neutral @a ~ ~ ~ 0.6 1.0',
     ])
     # while the fish is on: bob under, then hold it low and tugging
@@ -425,6 +435,7 @@ def currents(dp):
     ])
     dp.fn('fish/cur_wake_age', [
         'scoreboard players operation #o ip.t = @s ip.owner',
+        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..6] run function ip:fish/wglow_kill',
         'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..6] run kill @s',
     ])
     dp.tag('block', 'open_air', ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'])
