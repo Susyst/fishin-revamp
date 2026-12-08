@@ -393,6 +393,9 @@ def items(rp):
     T = items_art.build()
     import lunar
     T = {n: (lunar.stylize_item(im) if im.size[0] <= 32 and im.size[1] <= 32 else im) for n, im in T.items()}
+    # v0.7.3: 32x32 painted sprites replace the old 16x16 ones where they exist (already finished, no stylize pass)
+    import items_hd
+    T.update({n: im for n, im in items_hd.build().items() if n in T})
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:
