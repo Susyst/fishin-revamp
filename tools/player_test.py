@@ -404,11 +404,10 @@ class Tests:
 
     def t_give_gear(self):
         # the operator test kit: every piece of armour and every equipment set lands in the chests
-        # up in the air, away from the dock water (chests left in the water break the fishing tests)
-        self.reset()
-        gx, gy = DOCK_X - 40, Y + 14
-        self.cmd(f'effect give Angler minecraft:levitation 2 255 true', f'tp Angler {gx} {gy} {Z} -90 0',
-                 'execute as Angler run function ip:admin/give_gear')
+        # on the land west of the dock (where the weapon tests stand), away from the dock water
+        gx, gy = 188.5, Y
+        self.reset(x=gx)
+        self.cmd('execute as Angler run function ip:admin/give_gear')
         self.wait(10)
         for iid in ('reef_chestplate', 'poseidon_helmet', 'mythbound_boots', 'tidepool_neck', 'sovereign_brace', 'lord_of_the_sea',
                     'barnacle_pike', 'coral_polespear', 'sovereign_pike'):
@@ -421,7 +420,7 @@ class Tests:
                 if ok:
                     break
             self.check(f'give_gear: {iid} is in the chests', ok)
-        self.cmd(f'fill {gx - 6} {gy - 1} {Z - 6} {gx + 6} {gy + 1} {Z + 6} minecraft:air replace minecraft:chest')
+        self.cmd(f'fill {int(gx) - 6} {gy - 1} {int(Z) - 6} {int(gx) + 6} {gy + 1} {int(Z) + 6} minecraft:air replace minecraft:chest')
 
     def t_chests(self):
         for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):
