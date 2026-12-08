@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.8.2'
+PACK_VERSION = '0.8.3'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
