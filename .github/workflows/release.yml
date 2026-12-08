@@ -1,0 +1,50 @@
+name: Publish a release
+
+# Press "Run workflow" on the Actions tab and type a version (like v0.7.2).
+# If releases/<version>/ holds the zips that were shipped, those exact files are attached.
+# Otherwise the pack is built from main and packaged fresh.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag, like v0.7.2'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the shipped zips if they are in releases/
+        id: shipped
+        run: |
+          if ls "releases/${{ inputs.version }}"/*.zip >/dev/null 2>&1; then
+            mkdir -p dist && cp "releases/${{ inputs.version }}"/*.zip dist/
+            echo "found=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.shipped.outputs.found != '1'
+        with:
+          python-version: '3.12'
+
+      - name: Build and package
+        if: steps.shipped.outputs.found != '1'
+        run: |
+          pip install pillow
+          python3 tools/fetch_vanilla.py
+          python3 build.py out
+          python3 tools/package.py out dist
+
+      - name: Publish the release with both zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="releases/${{ inputs.version }}/NOTES.md"
+          if [ -f "$notes" ]; then flag=(--notes-file "$notes"); else flag=(--generate-notes); fi
+          gh release create "${{ inputs.version }}" dist/*.zip --title "${{ inputs.version }}" --target "${{ github.sha }}" "${flag[@]}"
