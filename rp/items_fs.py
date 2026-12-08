@@ -627,10 +627,9 @@ def build_v2():
         for x in range(16):
             if hilt[y][x] in 'MW':
                 hilt[y][x] = 'M' if x - y in (-2, -1) else '.'
-            if blade[y][x] not in 'MW' or x - y < 0:
+            if blade[y][x] not in 'MW' or x - y < -2:
                 blade[y][x] = '.'
-    _put(blade, [(7, 7), (8, 8), (6, 8)], '.')
-    _put(blade, [(8, 7), (7, 8)], 'M')
+    _put(blade, [(5, 9), (6, 10), (5, 10)], '.')
     out['kerys_hilt'] = lum_render(hilt, lr)
     out['timingila_blade'] = lum_render(blade, lr)
     for n, (m, gem, acc, line, hook) in ROD2.items():
@@ -682,6 +681,42 @@ def equip2(kind, main, acc, gem, cloth):
     else:
         g = _conv(CLOAK, {**{d: 'M' for d in '12345'}, 'h': 'J', 'i': 'J', 'j': 'J', 'g': 'G'})
     return lum_render(g, r)
+
+
+def unify(im):
+    """Bring a vanilla-based sprite into the same look: near-black outline, punchier colour, no stray glow."""
+    import colorsys
+    im = im.convert('RGBA')
+    if im.size != (16, 16):
+        return im
+    src = im.load()
+    out = im.copy()
+    px = out.load()
+    op = lambda x, y: 0 <= x < 16 and 0 <= y < 16 and src[x, y][3] >= 200
+    for y in range(16):
+        for x in range(16):
+            c = src[x, y]
+            if c[3] < 200:
+                px[x, y] = (0, 0, 0, 0)       # drop faint glow pixels
+                continue
+            h, l, sat = colorsys.rgb_to_hls(*(v / 255 for v in c[:3]))
+            edge = any(not op(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge and l < 0.3:
+                px[x, y] = H(OL)
+                continue
+            sat = min(1.0, sat * 1.25)
+            l = min(1.0, max(0.0, (l - 0.5) * 1.1 + 0.52))
+            r, g, b = colorsys.hls_to_rgb(h, l, sat)
+            px[x, y] = (round(r * 255), round(g * 255), round(b * 255), 255)
+    # outline any opaque sprite whose edge was not dark
+    for y in range(16):
+        for x in range(16):
+            if px[x, y][3] == 0 and any(op(x + dx, y + dy) and src[x + dx, y + dy][3] and
+                                        colorsys.rgb_to_hls(*(v / 255 for v in src[x + dx, y + dy][:3]))[1] >= 0.3
+                                        and any(not op(x + dx + ex, y + dy + ey) for ex, ey in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = H(OL)
+    return out
 
 
 def build():

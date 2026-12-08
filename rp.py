@@ -436,6 +436,7 @@ def items(rp):
     for n, im in items_hd.build().items():
         if n not in T and (n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS)):
             T[n] = im
+    T = {n: items_fs.unify(im) for n, im in T.items()}
     T.update(items_fs.build())
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
