@@ -21,6 +21,8 @@ def pal(main, acc, hand):
     for keys, cols, g in (('o12345', main, 'm'), ('oabcg', acc, 'a'), ('ohij', hand, 'h')):
         for k, c in zip(keys, cols):
             p[(g, k)] = H(c)
+    for g in 'mah':
+        p[(g, 'o')] = H('#08060E')      # v0.8.4: near-black outlines everywhere
     return p
 
 
@@ -314,11 +316,13 @@ def rod(main, acc, hand, line, hook, cast=False):
 # ---------------------------------------------------------------- armour: vanilla iron silhouettes + tier trims
 SHOREA = ('#0C2A2A', '#1E5450', '#2F7E72', '#4FA894', '#86D2B8', '#D2F5E6')
 TIDEA = ('#0A1430', '#16285E', '#24468E', '#3C68BC', '#72A0E4', '#C8E0FF')
+LUMV = ['#2A0E5A', '#5A1EA0', '#8A3AD8', '#C080FF', '#F0D8FF']
+LUMS = ['#0A2A6A', '#1650B8', '#3A8CF0', '#90C8FF', '#F0F8FF']
 ARMOUR = {   # set: (main ramp, trim (o,a,b,c,g), gem hex)
     'shoreline': (('#2E2214', '#6E5434', '#9A7A4C', '#C4A46A', '#E6CC94', '#FFF4D8'), TEALG[:4] + ('#FFFFFF',), '#FF9EAE'),
     'reef': (CORAL, ('#2E2A24', '#A89C88', '#D8CCB4', '#FFF6E0', '#FFFFFF'), '#3FD8C8'),
-    'abyssal': (GLOOM, CYAN, '#A8FFF0'),
-    'tempest': (STEEL, GOLD, '#FFF6CC'),
+    'abyssal': (('#08060E',) + tuple(LUMV), CYAN, '#A8FFF0'),
+    'tempest': (('#08060E',) + tuple(LUMS), GOLD, '#FFF6CC'),
     'poseidon': (TEALG[:1] + ('#0E4A54', '#1E7A80', '#2EAE9E', '#6EE0CC', '#D8FFF6'), GOLD, '#FFFFFF'),
     'mythbound': (SILVER, GOLD, VIOLET[3]),
 }
@@ -333,7 +337,7 @@ TRIM = {   # piece: rows of trim letters laid over the gradient-mapped vanilla p
 
 def armour_piece(piece, main, trim, gem):
     from art import gmap, vanilla, C
-    im = gmap(vanilla(f'item/iron_{piece}'), [C(h) for h in main])
+    im = gmap(vanilla(f'item/iron_{piece}'), [C('#08060E')] + [C(h) for h in main[1:]])
     px = im.load()
     tp = pal(main, trim[:4] + (gem,), MYTHH)
     for y, r in enumerate(TRIM[piece]):
@@ -433,6 +437,214 @@ RUNE = ['', '', '.....44443', '....4333332', '....43c3c32', '....433c332', '....
         '....433c332', '....43c3c22', '....3222221', '.....22111']
 BLADE = ['', '..............5', '............454', '...........4c3', '..........4c32', '.........4c32', '........4c32',
          '.......4c32', '......4c32', '.....4c32', '....5432', '...4.21', '....3.1']
+
+# ================================================================ v0.8.4 look: S/A-tier Skyblock-pack weapons
+# Slim luminous heads/blades on near-black handles, auto-shaded (lit top-left edges, brighter toward the tip),
+# near-black outlines.  Shapes are built from diagonal bands: s = x + y (across the item), d = x - y (along it).
+OL = '#08060E'
+DK = {'h': ['#0C0C16', '#1C1C2C', '#2E2E44'], 'a': ['#14142A', '#262840', '#3C3E5C', '#5A5E80', '#8088A8']}
+LUM = {
+    'drift': ['#4A3A28', '#7E6A4E', '#B0A080', '#DCD0B0', '#FFF8E8'],
+    'stone': ['#2E3640', '#56626E', '#8A98A4', '#C2CED6', '#F4FAFF'],
+    'coral': ['#6A0E2A', '#B02048', '#F0507A', '#FF9AB4', '#FFE8F0'],
+    'void': ['#3A0E6A', '#6A1EB0', '#A63AE8', '#E080FF', '#FFE0FF'],
+    'storm': ['#0A2A6A', '#1650B8', '#3A8CF0', '#90C8FF', '#F0F8FF'],
+    'gold': ['#5A3204', '#A86A0C', '#E8A820', '#FFE060', '#FFFAD0'],
+    'cyan': ['#0E4A6A', '#1486A8', '#2CC8D8', '#8AF6F0', '#E8FFFF'],
+    'silver': ['#3A3A5A', '#7A7AA0', '#B8BCD8', '#E6EAFF', '#FFFFFF'],
+    'kelp': ['#0E3A1C', '#1E6A2E', '#3AA048', '#7EE07A', '#DAFFD0'],
+    'teal': ['#06403E', '#0E7A70', '#1EB8A0', '#70F0D8', '#E0FFF8'],
+    'ice': ['#0C3A5E', '#1A6EA0', '#4AAEDC', '#A8E6FA', '#F4FFFF'],
+    'sun': ['#7A2A04', '#C25A0C', '#F09A1C', '#FFD050', '#FFFCE0'],
+    'ink': ['#140A24', '#2A1848', '#46286E', '#6C4A9A', '#B49ADC'],
+}
+
+
+def _g():
+    return [['.'] * 16 for _ in range(16)]
+
+
+def _band(g, s0, s1, d0, d1, ch):
+    for y in range(16):
+        for x in range(16):
+            if s0 <= x + y <= s1 and d0 <= x - y <= d1:
+                g[y][x] = ch
+
+
+def _put(g, pts, ch):
+    for x, y in pts:
+        if 0 <= x < 16 and 0 <= y < 16:
+            g[y][x] = ch
+
+
+def lum_render(g, ramps, outline=OL):
+    """'M' main, 'A' accent, 'J' handle are auto-shaded from their ramps; other letters are fixed colours in ramps."""
+    auto = {'M': 'm', 'A': 'a', 'J': 'h'}
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            ch = g[y][x]
+            if ch == '.':
+                continue
+            if ch in auto:
+                r = ramps[auto[ch]]
+                same = lambda X, Y: 0 <= X < 16 and 0 <= Y < 16 and g[Y][X] == ch
+                lit = not same(x, y - 1) or not same(x - 1, y)
+                shd = not same(x, y + 1) or not same(x + 1, y)
+                lv = 2 + (1 if lit and not shd else 0) - (1 if shd and not lit else 0)
+                t = (x - y + 15) / 30
+                lv += (1 if t > 0.72 else 0) - (1 if t < 0.3 else 0)
+                px[x, y] = H(r[max(0, min(len(r) - 1, lv))])
+            else:
+                px[x, y] = H(ramps[ch])
+    filled = lambda X, Y: 0 <= X < 16 and 0 <= Y < 16 and g[Y][X] != '.'
+    for y in range(16):
+        for x in range(16):
+            if g[y][x] == '.' and any(filled(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = H(outline)
+    return im
+
+
+def L(main, gem='#FF4A8A', acc=None, hand=None, **fixed):
+    r = dict(DK)
+    r['m'] = LUM[main]
+    r['G'] = gem
+    if acc:
+        r['a'] = LUM[acc]
+    if hand:
+        r['h'] = hand
+    r.update(fixed)
+    return r
+
+
+def trident2(kind):
+    g = _g()
+    _band(g, 15, 16, 1, 13, 'M')       # centre prong
+    _band(g, 11, 12, 1, 9, 'M')        # left prong
+    _band(g, 19, 20, 1, 9, 'M')        # right prong
+    _band(g, 11, 20, 0, 1, 'M')        # crossbar
+    _band(g, 15, 15, -13, -1, 'J')     # slim shaft
+    _put(g, [(7, 7), (8, 7)], 'G')
+    _put(g, [(1, 14)], 'A')
+    if kind == 'driftwood':
+        _put(g, [(4, 11), (5, 10)], 'K')                      # kelp twine
+    if kind == 'reefspine':
+        _put(g, [(5, 5), (4, 5), (10, 10), (10, 11)], 'M')    # coral barbs
+        _put(g, [(4, 11)], 'A')
+    if kind == 'gloomtide':
+        _put(g, [(11, 0), (12, 0), (10, 0)], '.')
+        _put(g, [(10, 1), (11, 1), (14, 4), (15, 4), (15, 3)], 'M')   # hooked tips
+        _put(g, [(6, 10), (3, 13)], 'A')
+    if kind == 'squall':
+        _put(g, [(6, 9), (7, 8), (5, 10)], 'A')               # gold collar
+        _put(g, [(13, 3), (12, 4)], 'W')                      # spark on the centre prong
+    if kind == 'poseidon':
+        _band(g, 11, 20, -1, -1, 'A')                         # gold under-crown
+        _put(g, [(5, 4), (11, 10)], 'A')
+        _put(g, [(7, 7), (8, 7), (7, 8)], 'G')
+        _put(g, [(4, 11), (3, 12)], 'A')
+    return g
+
+
+def pike2(kind):
+    g = _g()
+    _band(g, 15, 16, -1, 13, 'M')      # long slim blade
+    _band(g, 14, 17, 2, 7, 'M')        # leaf swell
+    _band(g, 15, 15, 14, 14, 'M')
+    _band(g, 13, 18, -3, -2, 'A')      # collar
+    _band(g, 15, 15, -13, -4, 'J')
+    _put(g, [(1, 14)], 'A')
+    if kind == 'barnacle':
+        _put(g, [(4, 11), (2, 13), (10, 3)], 'W')             # barnacles
+    if kind == 'coral':
+        _put(g, [(5, 8), (4, 8), (9, 12), (9, 13)], 'M')      # coral barbs off the collar
+    if kind == 'abyssal':
+        _put(g, [(12, 6), (13, 6), (13, 7)], 'M')             # back hook
+        _put(g, [(9, 6)], 'G')
+    if kind == 'undertow':
+        _put(g, [(11, 8), (12, 8), (12, 7), (13, 7)], 'M')    # wave curl
+        _put(g, [(4, 11), (3, 12)], 'A')
+    if kind == 'sovereign':
+        _band(g, 11, 20, -3, -2, 'A')
+        _put(g, [(7, 8), (8, 8)], 'G')
+        _put(g, [(3, 12)], 'A')
+    return g
+
+
+def lord2():
+    g = _g()
+    _band(g, 14, 17, -2, 12, 'M')
+    _band(g, 15, 16, 13, 13, 'M')
+    _band(g, 10, 21, -4, -3, 'A')
+    _band(g, 15, 16, -12, -5, 'J')
+    _put(g, [(6, 9), (7, 9)], 'G')
+    _put(g, [(1, 14), (2, 14), (1, 13)], 'A')
+    _put(g, [(12, 3), (10, 5)], 'W')
+    return g
+
+
+def rod2(cast, line, hook):
+    g = _g()
+    _band(g, 15, 15, 1, 13, 'M')
+    _band(g, 15, 15, -13, 0, 'J')
+    _put(g, [(5, 10), (6, 10), (5, 11)], 'A')            # reel
+    _put(g, [(14, 1)], 'G')
+    im = None
+    return g
+
+
+ROD2 = {   # rod: (main lum, gem, accent lum, line, hook)
+    'driftwood_rod': ('drift', '#4CE080', 'kelp', '#E8E0D0', '#C8CCD0'),
+    'coral_rod': ('coral', '#3FF0D0', 'teal', '#FFD6DE', '#9FE8DA'),
+    'abyssal_rod': ('void', '#5EF2E0', 'cyan', '#D8C8FF', '#5EF2E0'),
+    'stormcaller_rod': ('storm', '#FFE060', 'gold', '#D8E8FF', '#FFDC6E'),
+    'poseidon_rod': ('gold', '#3FF0D0', 'teal', '#FFF0C0', '#7EEEDC'),
+    'mythcaller_rod': ('silver', '#C060FF', 'gold', '#F0E8FF', '#C890FF'),
+}
+WEAP2 = {
+    'driftwood_trident': (trident2, 'driftwood', L('drift', '#4CE080', K='#3AA048')),
+    'reefspine_trident': (trident2, 'reefspine', L('coral', '#3FF0D0', 'teal')),
+    'gloomtide_trident': (trident2, 'gloomtide', L('void', '#5EF2E0', 'cyan')),
+    'squall_trident': (trident2, 'squall', L('storm', '#FFE060', 'gold', W='#FFFFFF')),
+    'poseidon_trident': (trident2, 'poseidon', L('teal', '#FFFFFF', 'gold')),
+    'barnacle_pike': (pike2, 'barnacle', L('stone', acc='drift', W='#FFF6E0')),
+    'coral_polespear': (pike2, 'coral', L('coral', acc='teal')),
+    'abyssal_pike': (pike2, 'abyssal', L('void', '#5EF2E0', 'cyan')),
+    'undertow': (pike2, 'undertow', L('storm', acc='gold')),
+    'sovereign_pike': (pike2, 'sovereign', L('gold', '#3FF0D0', 'teal')),
+}
+
+
+def build_v2():
+    out = {}
+    for n, (fn, kind, r) in WEAP2.items():
+        out[n] = lum_render(fn(kind), r)
+    lr = L('silver', '#C060FF', 'gold', W='#FFFFFF')
+    out['lord_of_the_sea'] = lum_render(lord2(), lr)
+    hilt, blade = lord2(), lord2()
+    for y in range(16):
+        for x in range(16):
+            if hilt[y][x] in 'MW':
+                hilt[y][x] = 'M' if x - y in (-2, -1) else '.'
+            if blade[y][x] not in 'MW' or x - y < 0:
+                blade[y][x] = '.'
+    _put(blade, [(7, 7), (8, 8), (6, 8)], '.')
+    _put(blade, [(8, 7), (7, 8)], 'M')
+    out['kerys_hilt'] = lum_render(hilt, lr)
+    out['timingila_blade'] = lum_render(blade, lr)
+    for n, (m, gem, acc, line, hook) in ROD2.items():
+        r = L(m, gem, acc)
+        out[n + '_cast'] = lum_render(rod2(True, line, hook), r)
+        im = out[n + '_cast'].copy()
+        px = im.load()
+        for x, y in [(15, y) for y in range(2, 10)] + [(14, 10), (13, 11)]:
+            px[x, y] = H(line)
+        for x, y in ((12, 12), (12, 13), (13, 13), (14, 12)):
+            px[x, y] = H(hook)
+        out[n] = im
+    return out
+
 def build():
     for group in (TRIDENTS, PIKES, SWORDS):
         for n, (rows, p) in group.items():
@@ -454,10 +666,10 @@ def build():
         T[n] = sprite(CHEST, pal(main, trim[:4] + (CHEST_GEM.get(n, trim[4]),), WOOD))
     from art import gmap, vanilla, C
     for n, (v, rmp) in MYTHIC_MATS.items():
-        T[n] = gmap(vanilla(f'item/{v}'), [C(h) for h in rmp])
+        T[n] = gmap(vanilla(f'item/{v}'), [C('#08060E')] + [C(h) for h in rmp[1:]])
     T['kerys_hilt'] = sprite(HILT, pal(SILVER, GOLD[:4] + (VIOLET[3],), MYTHH))
     T['kerys_beak'] = sprite(BEAK, pal(INK, VIOLET, MYTHH))
     T['coil_rune'] = sprite(RUNE, pal(STONE, CYAN, MYTHH))
     T['hringorm_coil'] = sprite(BRACE, pal(ICE, CYAN[:4] + ('#FF5A5A',), MYTHH))
-    T['timingila_blade'] = sprite(BLADE, pal(SILVER, GOLD, MYTHH))
+    T.update(build_v2())
     return T
