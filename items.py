@@ -264,7 +264,10 @@ PEARLS = {
     'guard': ('Guard Pearl', 'rare', '#6FA8FF', '+3% Sea Ward', False),
     'tide': ('Tide Pearl', 'epic', '#5EF2E0', '+2% Sea Creature Chance, +8% Tide Gain', False),
     'lucky': ('Lucky Pearl', 'epic', '#9DFF7A', '+1% Treasure Chance', False),
+    # v0.7.1: only from Tideborn bosses (the end of a Tidal Wave)
+    'tideborn': ('Tideborn Pearl', 'legendary', '#FFE08A', '+1 Heart, +4% Sea Ward, +8% Tide Gain', False),
 }
+PEARL_DROPS = [k for k in PEARLS if k != 'tideborn']
 for pid, (pname, prar, pcol, peff, pweap) in PEARLS.items():
     Item(f'boost_{pid}', MISC_BASE, pname, prar, 'BOOSTER PEARL', stack=16, glint=True,
          desc=[{'text': peff, 'color': pcol, 'italic': False},
@@ -281,34 +284,34 @@ Item('driftwood_rod', 'minecraft:fishing_rod', 'Driftwood Rod', 'uncommon', 'FIS
      stats={'scc': 5}, data={'rod': '1'},
      desc=['Sea-worn wood that the Shoreline', 'answers to. Catches build your Tide.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline', 'aqua')),
-                 line(('Full Tide bosses: ', 'gray'), ('Brinebeard or Old Mossback', 'red'))],
+                 line(('Bosses (1 in 5 creatures): ', 'gray'), ('Brinebeard or Old Mossback', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 1}}, **HIDE_GEAR))
 Item('coral_rod', 'minecraft:fishing_rod', 'Coral Rod', 'rare', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 10, 'tg': 25, 'sz': 15}, data={'rod': '2'},
      desc=['Living coral wound around a hook.', 'The Reef wakes up when it bites.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef', 'aqua')),
-                 line(('Full Tide bosses: ', 'gray'), ('The Coral Matriarch or the Venomfin', 'red'))],
+                 line(('Bosses (1 in 5 creatures): ', 'gray'), ('The Coral Matriarch or the Venomfin', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 2}}, **HIDE_GEAR))
 
 Item('abyssal_rod', 'minecraft:fishing_rod', 'Abyssal Rod', 'epic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 15, 'tg': 25, 'sz': 25}, data={'rod': '3'},
      desc=['A spine from the deep, strung', 'with glowing line. What it pulls', 'up drops more.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef, Abyss', 'aqua')),
-                 line(('Full Tide bosses: ', 'gray'), ('The Siren Queen or Gloomjaw', 'red'))],
+                 line(('Bosses (1 in 5 creatures): ', 'gray'), ('The Siren Queen or Gloomjaw', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 3}}, **HIDE_GEAR))
 
 Item('stormcaller_rod', 'minecraft:fishing_rod', 'Stormcaller Rod', 'legendary', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 20, 'tg': 30, 'sz': 30}, data={'rod': '4'},
      desc=['A lightning rod with a hook.', 'During a Storm Conch it doubles', 'your Sea Creature Chance.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Full Tide bosses: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
+                 line(('Bosses (1 in 5 creatures): ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 4}}, **HIDE_GEAR))
 
 Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 25, 'tg': 40, 'sz': 40}, data={'rod': '5'},
      desc=['The sea god\'s own line. The', 'fastest bites there are, and', 'Full Tide gives you Strength II', 'for 10 seconds.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Full Tide bosses: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
+                 line(('Bosses (1 in 5 creatures): ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # v0.8 tier 6: only a Mythbound angler (one who has beaten Poseidon) calls up the Mythic bosses, and only in the ocean
@@ -522,54 +525,74 @@ EQ_SLOTS = {'neck': 'NECKLACE', 'cloak': 'CLOAK', 'belt': 'BELT', 'brace': 'BRAC
 EQ_SLOT_NAMES = {'neck': 'Necklace', 'cloak': 'Cloak', 'belt': 'Belt', 'brace': 'Bracelet'}
 
 
-def equipment(id, name, rarity, slot, stats=None, desc=(), effect_lines=(), flags=None):
+# v0.7.1 (playtest: "make equipment better and different"): every piece also carries its own vanilla
+# attribute bonus, so each one plays differently, not just a bigger number
+EQ_ATTR = {   # key: (attribute, operation, lore label, colour, how the value reads)
+    'hp': ('minecraft:max_health', 'add_value', 'Health', 'red', lambda v: f'+{v // 2}❤' if v % 2 == 0 else f'+{v / 2}❤'),
+    'dmg': ('minecraft:attack_damage', 'add_value', 'Damage', 'red', lambda v: f'+{v:g}'),
+    'armor': ('minecraft:armor', 'add_value', 'Armor', 'green', lambda v: f'+{v:g}'),
+    'tough': ('minecraft:armor_toughness', 'add_value', 'Armor Toughness', 'green', lambda v: f'+{v:g}'),
+    'speed': ('minecraft:movement_speed', 'add_multiplied_base', 'Speed', 'white', lambda v: f'+{round(v * 100)}%'),
+    'aspd': ('minecraft:attack_speed', 'add_multiplied_base', 'Attack Speed', 'yellow', lambda v: f'+{round(v * 100)}%'),
+}
+EQ_ATTRS_OF = {}
+
+
+def equipment(id, name, rarity, slot, stats=None, desc=(), effect_lines=(), flags=None, attrs=None):
     d = {'eq': slot}
     if flags:
         d.update(flags)
     ab = []
     if effect_lines:
         ab = [[line(('Effect: ', 'gold'))] + [line((x, 'gray')) for x in effect_lines]]
+    EQ_ATTRS_OF[id] = dict(attrs or {})
+    top = [line((f'{EQ_ATTR[k][2]}: ', 'gray'), (EQ_ATTR[k][4](v), EQ_ATTR[k][3])) for k, v in (attrs or {}).items()]
     Item(id, MISC_BASE, name, rarity, EQ_SLOTS[slot], stack=1, stats=stats or {}, data=d,
          desc=list(desc) + ['Right click to equip it in your', f'{EQ_SLOT_NAMES[slot]} slot.'],
-         ability=ab,
+         ability=ab, lore_stats_extra=top,
          comps={'minecraft:consumable': {'consume_seconds': 0.0, 'animation': 'none',
                                          'has_consume_particles': False,
                                          'sound': 'minecraft:item.armor.equip_chain'}})
 
 
-equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 3, 'tg': 10}, ['A nautilus shell on a string.'])
-equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {'tg': 10}, ['Damp, heavy, comfortable.'],
-          ['Your Tide drains only 1 per second.'], {'slowdrain': 1})
-equipment('rope_belt', 'Rope Belt', 'uncommon', 'belt', {'trc': 3}, ['Knotted the sailor way.'])
-equipment('coral_bracelet', 'Coral Bracelet', 'uncommon', 'brace', {'sw': 5}, ['Bright coral beads.'])
-equipment('angler_pendant', "Angler's Pendant", 'rare', 'neck', {'scc': 5, 'sz': 25}, ['A lure of polished reef scale.'])
-equipment('reef_cloak', 'Reef Cloak', 'rare', 'cloak', {'sw': 10}, ['Sewn from Reef Scales.'],
-          ['Night Vision while underwater.'], {'nv': 1})
-equipment('anchor_belt', 'Anchor Belt', 'rare', 'belt', {'trc': 4}, ['Heavy enough to stand your ground.'],
-          ['+50% Knockback Resistance.'], {'kb': 1})
-equipment('ink_bracelet', 'Ink Bracelet', 'rare', 'brace', {'cdr': 15}, ['Ink that never quite dries.'])
-equipment('pearl_abyss', 'Pearl of the Abyss', 'legendary', 'neck', {'scc': 5}, ['Only found in a Will of the Ocean.'],
-          ['Your Tide never drains.'], {'nodrain': 1})
-equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 3}, ['Only found in a Will of the Ocean.'],
-          ['Rod weapon lashes that hit heal', 'you 2 hearts (3s cooldown).'], {'comb': 1})
-
-equipment('siren_pendant', "Siren's Pendant", 'epic', 'neck', {'scc': 6, 'sz': 40}, ['It hums when a big one bites.'])
-equipment('abyssal_cloak', 'Abyssal Cloak', 'epic', 'cloak', {'sw': 12}, ['Woven in the dark, for the dark.'],
-          ['Night Vision everywhere, and', 'Darkness wears off at once.'], {'abyss': 1})
-
-equipment('leviathan_pendant', 'Leviathan Pendant', 'legendary', 'neck', {'scc': 8, 'sz': 50},
-          ['A Leviathan scale on a', 'storm-core chain.'])
-equipment('storm_belt', 'Storm Belt', 'legendary', 'belt', {'trc': 5, 'sw': 8}, ['It hums before thunder.'],
-          ['+50% Knockback Resistance.'], {'kb': 1})
-# v0.7: one piece from each new boss
+# ---- tier 1 (Shoreline)
+equipment('shell_necklace', 'Shell Necklace', 'uncommon', 'neck', {'scc': 4, 'tg': 15}, ['A nautilus shell on a string.'],
+          attrs={'hp': 2})
+equipment('kelp_cloak', 'Kelp Cloak', 'uncommon', 'cloak', {'tg': 15}, ['Damp, heavy, comfortable.'],
+          ['Your Tide drains only 1 per second.', "Dolphin's Grace while you swim."], {'slowdrain': 1, 'grace': 1})
+equipment('rope_belt', 'Rope Belt', 'uncommon', 'belt', {'trc': 4}, ['Knotted the sailor way.'], attrs={'speed': 0.08})
+equipment('coral_bracelet', 'Coral Bracelet', 'uncommon', 'brace', {'sw': 6}, ['Bright coral beads.'], attrs={'dmg': 1})
 equipment('mossback_belt', 'Mossback Belt', 'rare', 'belt', {'sw': 8, 'tg': 5}, ['Old Mossback never moved for', 'anyone. Now you don\'t either.'],
-          ['+50% Knockback Resistance.'], {'kb': 1})
-equipment('venom_necklace', 'Venomfin Necklace', 'epic', 'neck', {'scc': 5}, ['A ring of spines on a cord.'],
-          ['Sea creatures that hit you are', 'poisoned for 3 seconds.'], {'venom': 1})
+          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'armor': 3})
+# ---- tier 2 (Reef)
+equipment('angler_pendant', "Angler's Pendant", 'rare', 'neck', {'scc': 6, 'sz': 30}, ['A lure of polished reef scale.'],
+          attrs={'hp': 4})
+equipment('reef_cloak', 'Reef Cloak', 'rare', 'cloak', {'sw': 12}, ['Sewn from Reef Scales.'],
+          ['Conduit Power while underwater:', 'breathe, see and dig down there.'], {'nv': 1, 'conduit': 1})
+equipment('anchor_belt', 'Anchor Belt', 'rare', 'belt', {'trc': 5}, ['Heavy enough to stand your ground.'],
+          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'armor': 2})
+equipment('ink_bracelet', 'Ink Bracelet', 'rare', 'brace', {'cdr': 15}, ['Ink that never quite dries.'], attrs={'aspd': 0.1})
+equipment('venom_necklace', 'Venomfin Necklace', 'epic', 'neck', {'scc': 6}, ['A ring of spines on a cord.'],
+          ['Sea creatures that hit you are', 'poisoned for 3 seconds.'], {'venom': 1}, attrs={'dmg': 2})
+# ---- tier 3 (Abyss)
+equipment('siren_pendant', "Siren's Pendant", 'epic', 'neck', {'scc': 8, 'sz': 40}, ['It hums when a big one bites.'],
+          attrs={'hp': 6})
+equipment('abyssal_cloak', 'Abyssal Cloak', 'epic', 'cloak', {'sw': 14}, ['Woven in the dark, for the dark.'],
+          ['Night Vision everywhere, and', 'Darkness wears off at once.'], {'abyss': 1}, attrs={'tough': 2})
 equipment('gloom_cloak', 'Gloom Cloak', 'epic', 'cloak', {'sw': 10, 'scc': 3}, ['Lined with the glow of a lure.'],
-          ['Sea creatures within 16 blocks', 'glow, even through walls.'], {'glow': 1})
-equipment('manta_bracelet', 'Manta Wing Bracelet', 'legendary', 'brace', {'cdr': 10, 'sw': 6}, ['It lifts a little in the wind.'],
-          ['Hold sneak in the air to glide', 'down slowly.'], {'glide': 1})
+          ['Sea creatures within 16 blocks', 'glow, even through walls.'], {'glow': 1}, attrs={'speed': 0.08})
+# ---- tier 4 (Tempest)
+equipment('leviathan_pendant', 'Leviathan Pendant', 'legendary', 'neck', {'scc': 10, 'sz': 50},
+          ['A Leviathan scale on a', 'storm-core chain.'], attrs={'hp': 8, 'dmg': 1})
+equipment('storm_belt', 'Storm Belt', 'legendary', 'belt', {'trc': 6, 'sw': 10}, ['It hums before thunder.'],
+          ['+50% Knockback Resistance.'], {'kb': 1}, attrs={'speed': 0.15})
+equipment('manta_bracelet', 'Manta Wing Bracelet', 'legendary', 'brace', {'cdr': 12, 'sw': 8}, ['It lifts a little in the wind.'],
+          ['Hold sneak in the air to glide', 'down slowly.'], {'glide': 1}, attrs={'dmg': 2})
+# ---- chest-only
+equipment('pearl_abyss', 'Pearl of the Abyss', 'legendary', 'neck', {'scc': 6}, ['Only found in a Will of the Ocean.'],
+          ['Your Tide never drains.'], {'nodrain': 1}, attrs={'hp': 4})
+equipment('mermaid_comb', "Mermaid's Comb", 'legendary', 'brace', {'sw': 6}, ['Only found in a Will of the Ocean.'],
+          ['Rod weapon lashes that hit heal', 'you 2 hearts (3s cooldown).'], {'comb': 1}, attrs={'hp': 2, 'aspd': 0.1})
 
 EQUIPMENT_IDS = [i for i, it in ITEMS.items() if 'eq' in it.data]
 

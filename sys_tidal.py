@@ -6,7 +6,7 @@ from core import js, t
 from sys_base import OBJECTIVES
 from sys_fx import payload, PAYLOAD_PAL
 from sys_creatures import summon_cmd
-from items import PEARLS
+from items import PEARLS, PEARL_DROPS
 
 OBJECTIVES.update({'ip.tph': 'dummy'})
 
@@ -28,7 +28,7 @@ WAVE_MOBS = {1: ['sea_walker', 'ink_spitter', 'brine_squid'],
              2: ['reef_stalker', 'drowned_diver', 'puffer_bomb'],
              3: ['deep_lurker', 'siren', 'angler'],
              4: ['thunder_squid', 'storm_rider', 'tempest_eel']}
-WAVE_SIZE = {1: 4, 2: 5, 3: 6}
+WAVE_SIZE = {1: 8, 2: 10, 3: 12}   # v0.7.1: 30 creatures in all (playtest: 3 was too few)
 SLAM = {1: 70, 2: 95, 3: 125, 4: 160}
 RING = {1: 55, 2: 75, 3: 100, 4: 130}
 
@@ -48,6 +48,8 @@ def wave(dp):
     dp.fn('tidal/start', [
         'execute if entity @e[type=minecraft:marker,tag=ip.tidal] run return fail',
         'scoreboard players set #wave ip.var 1',
+        # v0.7.1: a Full Tide is spent on the wave
+        'execute if score @s ip.tide matches 1000.. run scoreboard players set @s ip.tide 0',
         'scoreboard players operation #me ip.t = @s ip.pid',
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.tidal","ip.tnew"]}',
         'scoreboard players operation #wt ip.t = #hrod ip.t',
@@ -57,9 +59,9 @@ def wave(dp):
         'function ip:mythic/cleared',
         'execute as @e[type=minecraft:marker,tag=ip.tnew] run function ip:tidal/init',
         'function ip:tidal/buff_msg',
-        f'tellraw @a {js(head + [t(" is rising around ", "gray"), {"selector": "@s", "color": "aqua"}, t("! Three waves and a Wave Warden are coming.", "gray")])}',
+        f'tellraw @a {js(head + [t(" is rising around ", "gray"), {"selector": "@s", "color": "aqua"}, t("! 30 sea creatures, the Wave Warden, then a Tideborn boss are coming.", "gray")])}',
         'execute as @a at @s run playsound minecraft:entity.elder_guardian.curse hostile @s ~ ~ ~ 0.6 0.6',
-        *title_all(64, head, [t('Hold your ground: 3 waves, then the Warden', 'aqua')]),
+        *title_all(64, head, [t('Hold your ground: 3 waves, the Warden, then a Tideborn boss', 'aqua')]),
         'playsound minecraft:item.trident.thunder hostile @a ~ ~ ~ 1.4 0.6',
         'playsound minecraft:ambient.underwater.enter hostile @a ~ ~ ~ 1.5 0.5',
         'function ip:vfx/pillar/tidal',
@@ -96,8 +98,8 @@ def wave(dp):
         'execute if score @s ip.cd1 matches 0 run function ip:tidal/next',
         # waiting for a wave to be cleared
         'execute if score #t5 ip.var matches 0 if score @s ip.cd1 matches -1 run function ip:tidal/check',
-        # gives up after 6 minutes, or when nobody has been near it for 15 seconds
-        'execute if score @s ip.age matches 7200.. run return run function ip:tidal/recede',
+        # gives up after 12 minutes of waves, or when nobody has been near it for 15 seconds
+        'execute if score @s ip.age matches 14400.. if score @s ip.tph matches ..3 run return run function ip:tidal/recede',
         'execute if score #t10 ip.var matches 0 unless entity @a[distance=..48,gamemode=!spectator] run scoreboard players add @s ip.alone 1',
         'execute if score #t10 ip.var matches 0 if entity @a[distance=..48,gamemode=!spectator] run scoreboard players set @s ip.alone 0',
         'execute if score @s ip.alone matches 30.. run function ip:tidal/recede',
@@ -145,7 +147,9 @@ def wave(dp):
         'scoreboard players operation #me ip.t = @s ip.owner',
         'scoreboard players operation #hrod ip.t = @s ip.tier',
         'execute if score @s ip.tph matches 1..3 run function ip:tidal/spawn_wave',
-        'execute if score @s ip.tph matches 4 run function ip:tidal/spawn_warden',
+        # v0.7.1: the Warden rides in with the last wave, and the Tide's champion comes after it
+        'execute if score @s ip.tph matches 3 run function ip:tidal/spawn_warden',
+        'execute if score @s ip.tph matches 4 run function ip:tidal/spawn_boss',
         'function ip:creature/clear_just',
         'tag @a remove ip.me',
         'tag @a remove ip.wown',
@@ -162,7 +166,10 @@ def wave(dp):
     dp.fn('tidal/spawn_loop', [
         'execute store result entity @s Rotation[0] float 1 run random value 0..359',
         'execute store result score #sr ip.t run random value 0..2',
-        'execute rotated as @s rotated ~ 0 positioned ^ ^ ^3.5 run function ip:tidal/spawn_one',
+        'execute store result score #sd ip.t run random value 0..2',
+        'execute if score #sd ip.t matches 0 rotated as @s rotated ~ 0 positioned ^ ^ ^3.5 run function ip:tidal/spawn_one',
+        'execute if score #sd ip.t matches 1 rotated as @s rotated ~ 0 positioned ^ ^ ^5 run function ip:tidal/spawn_one',
+        'execute if score #sd ip.t matches 2 rotated as @s rotated ~ 0 positioned ^ ^ ^6.5 run function ip:tidal/spawn_one',
         'scoreboard players remove #wc ip.t 1',
         'execute if score #wc ip.t matches 1.. run function ip:tidal/spawn_loop',
     ])
@@ -203,8 +210,13 @@ def wave(dp):
     # every 5 ticks while a wave is out: is it cleared?
     dp.fn('tidal/check', [
         'execute if entity @e[tag=ip.wmob] run return 0',
-        'execute if score @s ip.tph matches 4.. run return run function ip:tidal/victory',
+        'execute if entity @e[tag=ip.wboss] run return 0',
+        # the Tideborn boss was beaten (boss/finish sets phase 5), or it swam off
+        'execute if score @s ip.tph matches 5.. run return run function ip:tidal/victory',
+        'execute if score @s ip.tph matches 4 run return run function ip:tidal/recede',
         'scoreboard players set @s ip.cd1 60',
+        f'execute if score @s ip.tph matches 3 run tellraw @a[distance=..64] {js([t("🌊 ", "aqua"), t("The sea goes still... ", "gray"), t("something huge is rising with the tide.", "gold")])}',
+        'execute if score @s ip.tph matches 3 run return run playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..64] ~ ~ ~ 1.4 0.5',
         f'tellraw @a[distance=..64] {js([t("🌊 ", "aqua"), t("The wave breaks... ", "gray"), t("the next one is coming.", "aqua")])}',
         'playsound minecraft:block.beacon.power_select hostile @a[distance=..64] ~ ~ ~ 1 1.4',
         'function ip:vfx/shock/tidal',
@@ -231,9 +243,33 @@ def wave(dp):
     dp.fn('tidal/recede', [
         f'tellraw @a[distance=..96] {js([t("🌊 ", "aqua"), t("The Tidal Wave receded into the sea.", "gray")])}',
         'execute as @e[tag=ip.wmob] run function ip:creature/silent_kill',
+        'execute as @e[tag=ip.wboss] at @s run function ip:boss/leave',
         'playsound minecraft:ambient.underwater.exit hostile @a[distance=..64] ~ ~ ~ 1.4 0.6',
         'function ip:tidal/end',
     ])
+    # ---- v0.7.1: the end of the wave is the rod tier's boss, risen with the tide (stronger, drops a Tideborn Pearl)
+    tname = V.grad('✦ TIDEBORN ✦', 0xFFF6C8, 0x2FC8F0, bold=True)
+    dp.fn('tidal/spawn_boss', [
+        'scoreboard players set #tb ip.t 1',
+        'scoreboard players set #won ip.t 0',
+        'function ip:boss/spawn_for_tier',
+        'scoreboard players set #tb ip.t 0',
+        *title_all(64, tname, [t('The Tidal Wave brings its champion', 'aqua')]),
+    ])
+    # as the boss, in boss/setup: half again its health, and its attacks hit a third harder (util/sea_hit)
+    dp.fn('tidal/tideborn', [
+        'tag @s add ip.tideborn',
+        'tag @s add ip.wboss',
+        'attribute @s minecraft:max_health modifier add ip:tideborn 0.5 add_multiplied_total',
+        'execute store result entity @s Health float 1 run attribute @s minecraft:max_health get',
+    ])
+    # as each player who fought it, when it dies
+    dp.fn('tidal/tideborn_reward', [
+        'loot give @s loot ip:items/boost_tideborn',
+        f'tellraw @s {js([t("✦ ", "gold"), t("The Tideborn boss left a ", "gray"), t("Tideborn Pearl", "gold", bold=True), t("!", "gray")])}',
+        'playsound minecraft:ui.toast.challenge_complete player @s ~ ~ ~ 0.8 1.3',
+    ])
+    dp.fn('tidal/tideborn_won', ['execute as @e[type=minecraft:marker,tag=ip.tidal] run scoreboard players set @s ip.tph 5'])
     dp.fn('tidal/end', ['scoreboard players set #wave ip.var 0', 'kill @s'])
     # a lost wave marker (killed some other way) must not block waves forever
     dp.fn('tidal/watch', ['execute unless entity @e[type=minecraft:marker,tag=ip.tidal] run scoreboard players set #wave ip.var 0'])
@@ -332,9 +368,11 @@ def wave(dp):
 
 
 # ---------------------------------------------------------------- booster pearls
-ATTR = {'sharp': ('minecraft:attack_damage', 2.0), 'swift': ('minecraft:attack_speed', 0.3), 'vital': ('minecraft:max_health', 2.0)}
-STAT_MAIN = {'sharp': [('ss', 4)], 'swift': [('cdr', 3)], 'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)]}
-STAT_ARMOR = {'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)]}
+ATTR = {'sharp': ('minecraft:attack_damage', 2.0), 'swift': ('minecraft:attack_speed', 0.3), 'vital': ('minecraft:max_health', 2.0),
+        'tideborn': ('minecraft:max_health', 2.0)}
+STAT_MAIN = {'sharp': [('ss', 4)], 'swift': [('cdr', 3)], 'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)],
+             'tideborn': [('sw', 4), ('tg', 8)]}
+STAT_ARMOR = {'guard': [('sw', 3)], 'tide': [('scc', 2), ('tg', 8)], 'lucky': [('trc', 1)], 'tideborn': [('sw', 4), ('tg', 8)]}
 SLOTS = {'off': 'weapon.offhand', 'main': 'weapon.mainhand'}
 
 
@@ -444,7 +482,7 @@ def cache_loot(dp):
         e['weight'] = weight
         return e
 
-    pearls = [w(item(f'boost_{k}'), 2 if PEARLS[k][1] == 'epic' else 3) for k in PEARLS]
+    pearls = [w(item(f'boost_{k}'), 2 if PEARLS[k][1] == 'epic' else 3) for k in PEARL_DROPS]
     dp.loot('chests/tidal_pearl', {'type': 'minecraft:chest', 'pools': [p(pearls)]})
     dp.loot('chests/tidal_cache', {'type': 'minecraft:chest', 'pools': [
         p(pearls, rolls={'type': 'minecraft:uniform', 'min': 1, 'max': 2}),

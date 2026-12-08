@@ -320,7 +320,7 @@ def admin(dp):
     ])
     dp.fn('admin/tide_full', [
         'scoreboard players set @s ip.tide 1000',
-        f'tellraw @s {js([t("[Item Progression] ", "dark_aqua"), t("Your Tide is full. Your next catch with a custom rod is its boss.", "aqua")])}',
+        f'tellraw @s {js([t("[Item Progression] ", "dark_aqua"), t("Your Tide is full. Your next catch with a custom rod brings a Tidal Wave.", "aqua")])}',
     ])
 
 

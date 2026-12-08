@@ -221,7 +221,7 @@ def cinema(dp):
             dp.fn(f'boss/say/{bid}/{key}', [
                 f'tellraw @a[distance=..64] {js([name, t(": ", "gray"), t(text, hexcol(c["main"]), italic=True)])}',
                 f'playsound {snd} hostile @a[distance=..64] ~ ~ ~ 1.2 {pitch}',
-            ] + V.glow(pal, 9, 'main', 1.5))
+            ])
         for key in ('intro', 'phase1', 'phase2', 'low', 'defeat'):
             if key in L:
                 say(L[key], key)
@@ -229,52 +229,41 @@ def cinema(dp):
             say(line, f'taunt{i}')
         dp.fn(f'boss/say/{bid}/taunt', ['execute store result score #r ip.t run random value 0..2'] +
               [f'execute if score #r ip.t matches {i} run function ip:boss/say/{bid}/taunt{i}' for i in range(3)])
-        conv = V.glow(pal, 8, 'core', 1.2)   # v0.7.1: rays of light are drawn in; no loose sparks
-        for i in range(6):
-            conv.append(f'execute rotated {i * 60 + 15} 0 positioned ^ ^1.2 ^3.4 rotated ~180 8 run function ip:boss/cine/{bid}_ray')
-        dp.fn(f'boss/cine/{bid}_ray', V.glow(pal, 70, 'main', orient=True))
-        dp.fn(f'boss/cine/{bid}_converge', conv)
-        burst = [f'execute positioned ~ ~1.5 ~ run function ip:vfx/big/{pal}', f'function ip:vfx/shock/{pal}',
-                 f'function ip:vfx/pillar/{pal}'] + V.glow(pal, 3, 'main', 1.5) + V.glow(pal, 4, 'core', 1.5) + [
-                 'playsound minecraft:entity.generic.explode hostile @a[distance=..64] ~ ~ ~ 1.5 0.7',
-                 'playsound minecraft:item.trident.thunder hostile @a[distance=..64] ~ ~ ~ 1.2 1.0',
-                 'playsound minecraft:block.end_portal.spawn hostile @a[distance=..64] ~ ~ ~ 0.8 1.4']
-        dp.fn(f'boss/cine/{bid}_burst', burst)
-        # summon: darkness falls, a beam and a spiral, everything is drawn in, then it bursts out
+        # v0.7.1 (playtest: the summon looked "AI glowy"): bosses come up out of the water like a real
+        # animal would, with spray, bubbles and a roar. Glow is kept for attacks only.
+        dp.fn(f'boss/cine/{bid}_burst', ['function ip:boss/cine/erupt',
+                                         f'playsound {snd} hostile @a[distance=..64] ~ ~ ~ 1.6 {max(0.5, pitch - 0.2):.2f}'])
         dp.fn(f'boss/cine/{bid}_intro', [
-            'execute if score @s ip.age matches 1 run effect give @a[distance=..48] minecraft:darkness 3 0 true',
-            'execute if score @s ip.age matches 1 run playsound minecraft:block.end_portal.spawn hostile @a[distance=..64] ~ ~ ~ 1 0.7',
-            f'execute if score @s ip.age matches 1 run function ip:vfx/pillar/{pal}',
-            f'execute if score @s ip.age matches 2 run function ip:vfx/helix/{pal}',
-            f'execute if score @s ip.age matches 24 run function ip:vfx/helix/{pal}',
-            f'execute if score @s ip.age matches 3..42 if score #t5 ip.var matches 0 run function ip:boss/cine/{bid}_converge',
-            f'execute if score @s ip.age matches 20 run function ip:boss/say/{bid}/intro',
-            f'execute if score @s ip.age matches 30 run function ip:vfx/charge/{pal}',
+            'execute if score @s ip.age matches 20 run function ip:boss/say/{bid}/intro'.replace('{bid}', bid),
             f'execute if score @s ip.age matches 46 run function ip:boss/cine/{bid}_burst',
         ])
         # phase change: 40 ticks of charge-up and rising chimes, a frozen beat, then the burst
-        tr = [f'execute if score @s ip.trans matches 39 run function ip:vfx/charge/{pal}',
-              'execute if score @s ip.trans matches 39 run playsound minecraft:block.beacon.deactivate hostile @a[distance=..64] ~ ~ ~ 1.5 0.5',
-              f'execute if score @s ip.trans matches 28 run function ip:vfx/charge/{pal}',
-              f'execute if score @s ip.trans matches 18 run function ip:vfx/charge/{pal}',
-              f'execute if score @s ip.trans matches 12..38 if score #t5 ip.var matches 0 run function ip:boss/cine/{bid}_converge']
+        tr = ['execute if score @s ip.trans matches 39 run playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..64] ~ ~ ~ 1.2 0.6',
+              'execute if score @s ip.trans matches 12..38 if score #t5 ip.var matches 0 run function ip:boss/cine/churn']
         tr += [f'execute if score @s ip.trans matches {k} run playsound minecraft:block.note_block.chime hostile @a[distance=..64] ~ ~ ~ 1.2 {v}' for k, v in chimes.items()]
-        tr += [f'execute if score @s ip.trans matches 10 positioned ~ ~1.5 ~ run ' + x for x in V.glow(pal, 4, 'core')[:1]] + [
-            'execute if score @s ip.trans matches 10 run scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.vk 4',
-            'execute if score @s ip.trans matches 10 run scoreboard players set @e[type=minecraft:item_display,tag=ip.gnew] ip.va 0',
-            'execute if score @s ip.trans matches 10 run tag @e[type=minecraft:item_display,tag=ip.gnew] remove ip.gnew',
-            'execute if score @s ip.trans matches 10 run playsound minecraft:block.amethyst_block.resonate hostile @a[distance=..64] ~ ~ ~ 2 0.5',
-            f'execute if score @s ip.trans matches 8 run function ip:boss/cine/{bid}_burst',
-            f'execute if score @s ip.trans matches 8 run function ip:vfx/shock/{pal}',
-        ]
+        tr += [f'execute if score @s ip.trans matches 8 run function ip:boss/cine/{bid}_burst']
         dp.fn(f'boss/cine/{bid}_trans', tr)
-        dp.fn(f'boss/cine/{bid}_low', [f'function ip:boss/say/{bid}/low', f'execute positioned ~ ~1.5 ~ run function ip:vfx/big/{pal}',
-                                       f'function ip:vfx/shock/{pal}'] + V.glow(pal, 2, 'main', 1.5) +
-             ['playsound minecraft:entity.ender_dragon.growl hostile @a[distance=..64] ~ ~ ~ 1 0.8'])
+        dp.fn(f'boss/cine/{bid}_low', [f'function ip:boss/say/{bid}/low', 'function ip:boss/cine/churn',
+                                       'playsound minecraft:entity.ender_dragon.growl hostile @a[distance=..64] ~ ~ ~ 1 0.8'])
+    # a boss breaking the surface: a wall of spray, falling water, churned foam
+    dp.fn('boss/cine/erupt', [
+        'particle minecraft:splash ~ ~0.6 ~ 1.8 0.4 1.8 0.5 260 force @a[distance=..64]',
+        'particle minecraft:falling_water ~ ~2.6 ~ 1.6 1.2 1.6 0 90 force @a[distance=..64]',
+        'particle minecraft:bubble_column_up ~ ~ ~ 1.3 0.4 1.3 0.2 90 force @a[distance=..64]',
+        'particle minecraft:fishing ~ ~0.2 ~ 1.8 0.05 1.8 0.2 80 force @a[distance=..64]',
+        'particle minecraft:cloud ~ ~0.5 ~ 1.4 0.3 1.4 0.03 24 force @a[distance=..64]',
+        'playsound minecraft:entity.player.splash.high_speed hostile @a[distance=..64] ~ ~ ~ 2 0.5',
+        'playsound minecraft:entity.generic.splash hostile @a[distance=..64] ~ ~ ~ 2 0.6',
+    ])
+    # the water around it boils
+    dp.fn('boss/cine/churn', [
+        'particle minecraft:bubble_column_up ~ ~0.2 ~ 1.4 0.2 1.4 0.1 14 force @a[distance=..64]',
+        'particle minecraft:splash ~ ~0.4 ~ 1.6 0.1 1.6 0.2 18 force @a[distance=..64]',
+        'particle minecraft:fishing ~ ~0.2 ~ 1.6 0 1.6 0.05 6 force @a[distance=..64]',
+    ])
     dp.fn('boss/trans_start', [
         'scoreboard players set @s ip.trans 40',
         'effect give @s minecraft:resistance 3 4 true',
-        'effect give @a[distance=..40] minecraft:darkness 2 0 true',
     ] + [f'execute if entity @s[tag=ip.b_{b}] if score @s ip.phase matches {n} run function ip:boss/say/{b}/phase{n}'
          for b, L in LINES.items() for n in (1, 2) if f'phase{n}' in L])
     dp.fn('boss/trans_tick', ['scoreboard players remove @s ip.trans 1'] +
@@ -295,14 +284,11 @@ def cinema(dp):
     hooked = []
     for b in TIER_OF:
         pal = V.BOSS_PAL[b]
-        dp.fn(f'boss/cine/hooked_{b}', [f'function ip:vfx/pillar/{pal}', f'function ip:vfx/shock/{pal}',
-                                       f'execute positioned ~ ~1 ~ run function ip:vfx/big/{pal}'] +
-              V.glow(pal, 3, 'main', 1) + V.glow(pal, 6, 'core'))
+        dp.fn(f'boss/cine/hooked_{b}', ['function ip:boss/cine/erupt'])
         dp.fn(f'boss/cine/bite_{b}', [f'function ip:boss/cine/hooked_{b}', 'function ip:boss/cine/hooked', f'function ip:boss/{b}/spawn'])
     dp.fn('boss/cine/hooked', [
         'playsound minecraft:entity.elder_guardian.curse hostile @a[distance=..64] ~ ~ ~ 1.5 0.6',
-        'playsound minecraft:block.end_portal.spawn hostile @a[distance=..64] ~ ~ ~ 1 1.4',
-        'playsound minecraft:entity.generic.splash hostile @a[distance=..64] ~ ~ ~ 2 0.5',
+        'execute if score #tb ip.t matches 1 run return 0',
         f'title @a[distance=..48] actionbar {js([t("⚠ ", "red"), t("Something enormous took the bait!", "gold", bold=True), t(" ⚠", "red")])}',
     ])
 
@@ -353,6 +339,8 @@ def common(dp):
         'tag @s add ip.intro',
         'data modify entity @s NoAI set value 1b',
         'data modify entity @s Invulnerable set value 1b',
+        # v0.7.1: the end of a Tidal Wave
+        'execute if score #tb ip.t matches 1 run function ip:tidal/tideborn',
         # won the Struggle: the boss starts at 80% health
         'execute if score #won ip.t matches 1 store result score #h ip.t run attribute @s minecraft:max_health get 80',
         'execute if score #won ip.t matches 1 store result entity @s Health float 0.01 run scoreboard players get #h ip.t',
@@ -366,11 +354,8 @@ def common(dp):
          for n in range(SLOTS, 0, -1)] + [
         'scoreboard players operation @s ip.bslot = #slot ip.t',
         'execute if score @s ip.bslot matches 1.. run function ip:boss/bar_init',
-        'particle minecraft:splash ~ ~1 ~ 1.5 0.5 1.5 0.2 150 force @a[distance=..64]',
-        'particle minecraft:bubble_column_up ~ ~ ~ 1 0.5 1 0.1 80 force @a[distance=..64]',
-        'function ip:vfx/boss_spawn',
+        'function ip:boss/cine/churn',
         'playsound minecraft:entity.elder_guardian.curse hostile @a ~ ~ ~ 1.5 0.7',
-        'playsound minecraft:entity.generic.splash hostile @a ~ ~ ~ 2 0.5',
     ])
     dp.fn('boss/bar_init', [
         'execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot',
@@ -431,6 +416,7 @@ def common(dp):
         'function ip:boss/press/tick',
         'function ip:boss/talk',
         'execute if score #t5 ip.var matches 0 run function ip:creature/ward',
+        'execute if score #t5 ip.var matches 0 if entity @s[tag=ip.tideborn] run particle minecraft:dripping_water ~ ~2 ~ 1 1.2 1 0 8 normal @a[distance=..48]',
         'execute if score #t10 ip.var matches 0 if score @s ip.bslot matches 1.. run function ip:boss/bar_update',
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run return run function ip:boss/{bid}/tick' for bid in BOSSES])
     dp.fn('boss/intro', [
@@ -439,18 +425,23 @@ def common(dp):
         'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/intro_tick',
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/intro_tick' for bid, b in BOSSES.items() if b.get('own_intro')] + [
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/cine/{bid}_intro' for bid in BOSSES] + [
-        'particle minecraft:bubble_column_up ~ ~ ~ 0.8 0.3 0.8 0.05 10 force @a[distance=..64]',
-        'execute if score @s ip.age matches 12 run function ip:vfx/boss_charge',
-        'execute if score @s ip.age matches 32 run function ip:vfx/boss_charge',
+        'execute if score #t5 ip.var matches 0..1 run function ip:boss/cine/churn',
+        'execute if score @s ip.age matches 1..46 ' + ' '.join(f'unless entity @s[tag=ip.b_{b}]' for b in ['leviathan', 'poseidon'] + [bid for bid, bb in BOSSES.items() if bb.get('own_intro')]) + ' run function ip:boss/rise',
         'execute if score @s ip.age matches 50.. run function ip:boss/intro_end',
+    ])
+    # it starts 2.3 blocks under and comes up slowly, then lunges the last bit as it breaks the surface
+    dp.fn('boss/rise', [
+        'execute if score @s ip.age matches 1 run return run tp @s ~ ~-2.3 ~',
+        'execute if score @s ip.age matches 2..37 run return run tp @s ~ ~0.035 ~',
+        'tp @s ~ ~0.13 ~',
     ])
     titles = []
     for bid, b in BOSSES.items():
         titles += [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["title"], "gray", italic=True))}',
                    f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] title {js(V.grad(b["name"].upper(), V.PAL[V.BOSS_PAL[bid]]["core"], V.PAL[V.BOSS_PAL[bid]]["main"], bold=True))}']
+    titles.append(f'execute if entity @s[tag=ip.tideborn] run title @a[distance=..48] subtitle {js(t("Tideborn: risen with the Tidal Wave", "gold", italic=True))}')
     dp.fn('boss/intro_title', ['title @a[distance=..48] times 10 50 15'] + titles)
     dp.fn('boss/intro_end', [
-        'function ip:vfx/boss_big',
         'tag @s remove ip.intro',
         'data modify entity @s NoAI set value 0b',
         'data modify entity @s Invulnerable set value 0b',
@@ -496,7 +487,7 @@ def common(dp):
     pc = []
     for bid, b in BOSSES.items():
         lim = b['hp'] * b['phase2'] // 10   # health x10 at the phase line
-        pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:vfx/boss_phase2')
+        pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:boss/cine/erupt')
         pc.append(f'execute if entity @s[tag=ip.b_{bid}] if score @s ip.hp matches ..{lim} run function ip:boss/{bid}/phase2')
     dp.fn('boss/phase_check', pc)
 
@@ -514,7 +505,7 @@ def common(dp):
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run title @a[distance=..48] subtitle {js(t(b["name"] + " has been defeated!", "gold"))}'
          for bid, b in BOSSES.items()] + [
         f'title @a[distance=..48] title {js(V.grad("VICTORY", 0xFFF3B0, 0xFFA21F, bold=True))}',
-        'function ip:vfx/boss_big',
+        'function ip:boss/cine/erupt',
         'playsound minecraft:ui.toast.challenge_complete hostile @a[distance=..64] ~ ~ ~ 1 1',
         'playsound minecraft:entity.elder_guardian.death hostile @a ~ ~ ~ 1.5 0.8',
     ])
@@ -539,10 +530,11 @@ def common(dp):
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/dying_tick',
         'execute if entity @s[tag=ip.b_poseidon] run particle minecraft:splash ~ ~3 ~ 1.5 2 1.5 0.3 30 force @a[distance=..48]',
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/dying_tick' for bid, b in BOSSES.items() if b.get('own_dying')] + [
-        'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run function ip:vfx/boss_burst',
-        'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run function ip:vfx/boss_burst',
-        'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run function ip:vfx/boss_burst',
-        'execute if score @s ip.cd3 matches 30 positioned ~-0.3 ~2.4 ~0.6 run function ip:vfx/boss_burst',
+        'execute if score @s ip.cd3 matches 6 positioned ~0.7 ~1.6 ~0.2 run particle minecraft:explosion ~ ~ ~ 0 0 0 0 1 force @a[distance=..64]',
+        'execute if score @s ip.cd3 matches 14 positioned ~-0.6 ~2.1 ~-0.4 run particle minecraft:explosion ~ ~ ~ 0 0 0 0 1 force @a[distance=..64]',
+        'execute if score @s ip.cd3 matches 22 positioned ~0.2 ~1.0 ~-0.7 run particle minecraft:explosion ~ ~ ~ 0 0 0 0 1 force @a[distance=..64]',
+        'execute if score @s ip.cd3 matches 30 positioned ~-0.3 ~2.4 ~0.6 run particle minecraft:explosion ~ ~ ~ 0 0 0 0 1 force @a[distance=..64]',
+        'execute if score @s ip.cd3 matches 6..36 if score #t5 ip.var matches 0 run function ip:boss/cine/churn',
         'execute if score @s ip.cd3 matches 10 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.8',
         'execute if score @s ip.cd3 matches 25 run playsound minecraft:entity.generic.explode hostile @a ~ ~ ~ 1 0.6',
         'tp @s ~ ~-0.02 ~',
@@ -551,9 +543,11 @@ def common(dp):
     finish = ['scoreboard players operation #u ip.t = @s ip.uid',
               'particle minecraft:explosion_emitter ~ ~1 ~ 0 0 0 0 1 force @a[distance=..64]',
               'particle minecraft:totem_of_undying ~ ~1 ~ 1 1 1 0.5 120 force @a[distance=..64]',
-              'function ip:vfx/boss_spawn', 'function ip:vfx/helix/gold']
+              'function ip:boss/cine/erupt']
     for bid in BOSSES:
         finish.append(f'execute if entity @s[tag=ip.b_{bid}] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:boss/{bid}/reward')
+    finish += ['execute if entity @s[tag=ip.tideborn] as @a[distance=..64] if score @s ip.bossuid = #u ip.t run function ip:tidal/tideborn_reward',
+               'execute if entity @s[tag=ip.tideborn] run function ip:tidal/tideborn_won']
     finish += (['execute if entity @s[tag=ip.mythic] run function ip:mythic/boss_done'] if MYTHIC_SEA else []) + [
                'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
                'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
@@ -589,18 +583,12 @@ def common(dp):
         'scoreboard players operation #u ip.t = @s ip.uid',
         'scoreboard players operation #o ip.t = @s ip.owner',
         'function ip:boss/cleanup',
-        # give the angler their Full Tide back
-        'execute as @a if score @s ip.pid = #o ip.t run function ip:boss/refund',
     ] + (['execute if entity @s[tag=ip.mythic] run function ip:mythic/boss_left'] if MYTHIC_SEA else []) + [
         'execute if entity @s[tag=ip.b_leviathan] run function ip:boss/leviathan/remove',
         'execute if entity @s[tag=ip.b_poseidon] run function ip:boss/poseidon/remove',
     ] + [f'execute if entity @s[tag=ip.b_{bid}] run function ip:boss/{bid}/remove' for bid, b in BOSSES.items() if b.get('own_remove')] + [
         'execute on passengers run kill @s',
         'function ip:creature/silent_kill',
-    ])
-    dp.fn('boss/refund', [
-        'scoreboard players set @s ip.tide 1000',
-        f'tellraw @s {js([t("⚓ ", "dark_aqua"), t("Your boss swam away while you were gone. Your Full Tide is back.", "aqua")])}',
     ])
     # zombies sink in water: keep bosses and sea creatures swimming up toward the surface
     dp.fn('boss/swim', [

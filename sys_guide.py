@@ -82,9 +82,9 @@ def build(dp):
         (('3. ', 'gold'), ('Fish in any water. Hold the rod to see your ', 'gray'), ('Tide', 'aqua'), (' meter.', 'gray')),
         (('4. ', 'gold'), ('Sea creatures', 'aqua'), (' bite more often as the Tide rises. Kill them', 'gray')),
         '    for materials, enchanted books and movement items.',
-        (('5. ', 'gold'), ('At ', 'gray'), ('Full Tide', 'gold', True), (' your next catch is the boss of your rod:', 'gray')),
+        (('5. ', 'gold'), ('1 in 5 sea creature catches', 'gold', True), (' is a boss of your rod tier:', 'gray')),
         (('    ', 'gray'), ('Brinebeard', 'red'), (' (Driftwood Rod), ', 'gray'), ('The Coral Matriarch', 'red'), (' (Coral Rod)', 'gray')),
-        (('    or ', 'gray'), ('The Siren Queen', 'red'), (' (Abyssal Rod).', 'gray')),
+        (('    and more. ', 'gray'), ('Full Tide', 'gold', True), (' brings a ', 'gray'), ('Tidal Wave', 'dark_aqua', True), ('.', 'gray')),
         (('6. ', 'gold'), ("Brinebeard's Hooks", 'blue'), (' craft the ', 'gray'), ('Coral Rod', 'blue'), (', which opens the Reef.', 'gray')),
         (('    The ', 'gray'), ('Living Coral Heart', 'dark_purple'), (' crafts the ', 'gray'), ('Abyssal Rod', 'dark_purple'), (', which opens the Abyss.', 'gray')),
         '',
@@ -105,8 +105,10 @@ def build(dp):
         'Each stage adds +2% Sea Creature Chance and makes rare creatures,',
         'trophy fish and great chests more likely.',
         '',
-        (('Full Tide:', 'gold', True), (' your next catch is one of your rod’s two bosses (now and then', 'gray')),
-        '  one from the tier below). It uses up the Tide.',
+        (('Full Tide:', 'gold', True), (' your next catch brings a Tidal Wave (30 sea creatures,', 'gray')),
+        '  the Wave Warden, then a Tideborn boss). It uses up the Tide.',
+        (('Bosses:', 'red', True), (' 1 in 5 sea creature catches is one of your rod’s two', 'gray')),
+        '  bosses (now and then one from the tier below), with a Struggle first.',
         (('Low tide:', 'gray', True), (' after 90 seconds without catching or killing, your', 'gray')),
         '  Tide drains 3 per second (Kelp Cloak: 1, Pearl of the Abyss: never).',
         '  Full Tide never drains.',
@@ -295,10 +297,15 @@ def build(dp):
         item_body('kraken_ink', 'Chest-only: a cloud that blinds and Drenches mobs.'),
     ])
     page(dp, 'tidal', 'Tidal Waves & Pearls', [
-        msg(txt((('Tidal Wave', 'dark_aqua', True), (': a rare catch (about 1 in 150) once your Tide is', 'gray')),
-                'at stage 3 or higher. The whole server is warned. Three waves of your',
-                "rod tier's sea creatures come up, then the Wave Warden. Beat it for a",
-                (('Tidal Cache', 'dark_aqua', True), (". If nobody stays near, the wave recedes.", 'gray')),
+        msg(txt((('Tidal Wave', 'dark_aqua', True), (': your catch at Full Tide (and rarely, about 1 in 150,', 'gray')),
+                'at Tide stage 3). The whole server is warned. Three waves of your',
+                "rod tier's sea creatures (8, 10, then 12 with the Wave Warden), then a",
+                (('Tideborn', 'gold', True), (" boss: your tier's boss with half again its health,", 'gray')),
+                (('hitting harder. It drops a ', 'gray'), ('Tideborn Pearl', 'gold', True), ('. Win for a ', 'gray'), ('Tidal Cache', 'dark_aqua', True), ('.', 'gray')),
+                'If nobody stays near, the wave recedes.',
+                (('Cleared boss tiers', 'aqua', True), (' make your waves better: tier 1 +15% wave chance,', 'gray')),
+                '  tier 2 +1 Cache roll, tier 3 double creature loot, tier 4 +15% and',
+                '  +1 roll, Poseidon: the Tide Sovereign replaces the Warden.',
                 (('Wave Warden: ', 'aqua', True), ('back off from its small ring; when the wide ring of foam', 'gray')),
                 'rolls out, the safe spot (green) is right next to it.',
                 '',
@@ -314,7 +321,8 @@ def build(dp):
         item_body(f'calling_{cid}', ' '.join(d)) for cid, _, d in CALLINGS] + [
         item_body('heart_of_deep', 'Eat for +1 permanent heart, up to 5. Rare boss and creature drop.')])
     page(dp, 'bosses', 'Bosses', [msg(txt(
-        (('Fill your Tide, then win (or lose) the Struggle to bring a boss up.', 'gray'),),
+        (('1 in 5 sea creature catches is a boss: win (or lose) the Struggle', 'gray'),),
+        (('and it comes up. Bosses hit hard: bring armour with Sea Ward.', 'gray'),),
         (('Every attack is shown first: ', 'gray'), ('red circles', 'red'), (' on the ground fill up', 'gray')),
         (('until they hit, ', 'gray'), ('red lines', 'red'), (' show charges and cannon shots.', 'gray')),
         'The attack name appears on screen. Step out before the fill is full.',
@@ -339,8 +347,7 @@ def build(dp):
         (('Poseidon', 'red', True), (' (Altar of Poseidon, 1000 HP, half damage), the last boss. See the', 'gray')),
         '  Altar page. Bring friends or a full Tempest set.',
         '',
-        (('If everyone leaves for a minute, the boss swims away and the angler', 'dark_gray'),),
-        (('gets their Full Tide back.', 'dark_gray'),),
+        (('If everyone leaves for a minute, the boss swims away.', 'dark_gray'),),
     ))])
     page(dp, 'other', 'Drops for Other Skills', [
         item_body('sea_salt', 'Eat for Haste I for 5 minutes: mine faster.'),
@@ -368,13 +375,13 @@ def build(dp):
         dp.adv(f'bestiary/{cid}', {'criteria': {'k': {'trigger': 'minecraft:player_killed_entity', 'conditions': {
             'entity': {'type': 'minecraft:entity_properties', 'entity': 'this',
                        'predicate': {'minecraft:entity_tags': {'any_of': [f'ip.c_{cid}']}}}}}}})
-    boss_tips = {'brinebeard': ('Full Tide with a Driftwood Rod', "2-4 Brinebeard's Hooks, Enchanted Raw Cod, chests, books",
+    boss_tips = {'brinebeard': ('1 in 5 sea creature catches with a Driftwood Rod', "2-4 Brinebeard's Hooks, Enchanted Raw Cod, chests, books",
                                 'Dodge Anchor Drop, then hit him while his anchor is stuck.'),
-                 'matriarch': ('Full Tide with a Coral Rod', 'Living Coral Heart, Reef Scales, books, Callings (rare)',
+                 'matriarch': ('1 in 5 sea creature catches with a Coral Rod', 'Living Coral Heart, Reef Scales, books, Callings (rare)',
                                'Stay out of the spike circles. After the Coral Wall falls she is exhausted.'),
-                 'siren_queen': ('Full Tide with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
+                 'siren_queen': ('1 in 5 sea creature catches with an Abyssal Rod', "Siren Scales, Siren's Voice, Enchanted Prismarine, books",
                                  'Hold sneak while she sings, then hit her hard while she is Breathless.'),
-                 'leviathan': ('Full Tide with a Stormcaller Rod', 'Leviathan Scales, Storm Cores, Leviathan Fang and Trident Shard (rare), books',
+                 'leviathan': ('1 in 5 sea creature catches with a Stormcaller Rod', 'Leviathan Scales, Storm Cores, Leviathan Fang and Trident Shard (rare), books',
                                'Its whole body can be hit. After a Breach it lies stunned: double damage.'),
                  'poseidon': ('A Trident Offering at the Altar of Poseidon', "Poseidon's Crest, Tidal Essence, Crown of Poseidon (rare), books, chests",
                               'Kill the servants to break his tide shield. Hit him hard while he is Spent.')}

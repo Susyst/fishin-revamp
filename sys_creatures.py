@@ -84,12 +84,15 @@ def creature(cid, name, mob, hp, tier, dmg=None, speed=None, equip=None, scale=N
     elif cid in BODY:
         extra = INVISIBLE + body_passenger(BODY[cid]) + extra
         flags = set(flags) | {'has_part'}
-    # v0.5: regular sea creatures are tougher: 60% more health, 50% more damage, 12% faster
-    hp = round(hp * 1.6)
+    # v0.5 made sea creatures 60% tougher; v0.7.1 (playtest: "underwhelming") doubles their health,
+    # nearly doubles their damage, and makes them 20% faster and 15% bigger (not the ones with a ridden body model)
+    hp = round(hp * 2.0)
     if dmg is not None:
-        dmg = round(dmg * 1.5, 1)
+        dmg = round(dmg * 1.9, 1)
     if speed is not None:
-        speed = round(speed * 1.12, 3)
+        speed = round(speed * 1.2, 3)
+    if cid not in BODY:
+        scale = round((scale or 1.0) * 1.15, 3)
     C[cid] = dict(name=name, mob=mob, hp=hp, tier=tier, dmg=dmg, speed=speed, equip=equip,
                   scale=scale, kb=kb, extra=extra, flags=set(flags), rare=rare, bestiary=bestiary, lore=lore or {},
                   armor=armor)
@@ -1159,18 +1162,18 @@ def loot_tables(dp):
                                    book('sunken_riches', 3), book('current', 3)]),
                              pool([{'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}], 0.08)]
     # the Wave Warden: a Tidal Cache every time, a pearl and the tier's best materials
-    from items import PEARLS
+    from items import PEARL_DROPS
     mats = {1: [item('ench_cod', (1, 2)), item('kelp_essence', (1, 2))],
             2: [item('ench_salmon', (1, 2)), item('reef_scale', (3, 5))],
             3: [item('ench_ink', (1, 2)), item('glow_gland', (1, 2))],
             4: [item('storm_core', (1, 2)), item('ench_prismarine', (1, 2))]}
     for n in range(1, 5):
-        L[f'wave_warden_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARLS], 0.25 + 0.1 * n),
+        L[f'wave_warden_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARL_DROPS], 0.25 + 0.1 * n),
                                  pool(mats[n], rolls=2),
                                  pool([book('treasure_sense', min(3, n)), book('chest_magnet', 1 + n // 3),
                                        book('bountiful', 1 + n // 3), book('seastride', 1 + n // 3)], 0.3 + 0.1 * n)]
         # the Sovereign: the Warden's spoils, a pearl every time, and a Mythic Relic Shard
-        L[f'tide_sovereign_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARLS]),
+        L[f'tide_sovereign_{n}'] = [pool([item('tidal_cache')]), pool([item(f'boost_{k}') for k in PEARL_DROPS]),
                                     pool(mats[n], rolls=3), pool([item('relic_shard')], 0.3 + 0.1 * n),
                                     pool([book('treasure_sense', min(3, n + 1)), book('chest_magnet', 1 + (n + 1) // 3),
                                           book('bountiful', 1 + (n + 1) // 3), book('seastride', 2)], 0.5 + 0.1 * n)]

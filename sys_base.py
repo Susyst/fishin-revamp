@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.7.1'
+PACK_VERSION = '0.7.2'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
@@ -15,7 +15,7 @@ OBJECTIVES = {
     'ip.scc': 'dummy', 'ip.tg': 'dummy', 'ip.trc': 'dummy', 'ip.sw': 'dummy', 'ip.ss': 'dummy',
     'ip.sz': 'dummy', 'ip.cdr': 'dummy', 'ip.cmag': 'dummy', 'ip.rodt': 'dummy',
     # equipment contributions
-    'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_venom': 'dummy', 'ip.e_glow': 'dummy', 'ip.e_glide': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
+    'ip.e_scc': 'dummy', 'ip.e_tg': 'dummy', 'ip.e_venom': 'dummy', 'ip.e_glow': 'dummy', 'ip.e_glide': 'dummy', 'ip.e_grace': 'dummy', 'ip.e_conduit': 'dummy', 'ip.e_trc': 'dummy', 'ip.e_sw': 'dummy', 'ip.e_sz': 'dummy', 'ip.e_cdr': 'dummy',
     'ip.e_slow': 'dummy', 'ip.e_nodrain': 'dummy', 'ip.e_nv': 'dummy', 'ip.e_kb': 'dummy', 'ip.e_comb': 'dummy', 'ip.e_abyss': 'dummy',
     # tide
     'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.streak': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
@@ -57,6 +57,8 @@ def build(dp):
         'schedule function ip:tick_slow 20t replace',
         # every pack recipe shows in the recipe book from the start (also for players online during a /reload)
         'execute as @a run function ip:player/recipes',
+        # v0.7.1: equipment attribute bonuses apply to everyone online after an update
+        'execute as @a[tag=ip.init] run function ip:eq/recalc',
     ] + (['function ip:mythic/load'] if MYTHIC_SEA else []) + [   # v0.8: is the Mythic Sea loaded? (needs a restart)
     ]
     dp.fn('load', lines)
@@ -247,6 +249,7 @@ def build(dp):
         'scoreboard players set @s ip.leave 0',
         'function ip:player/rp_check',
         'function ip:player/recipes',
+        'function ip:eq/recalc',
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
     ] + (['execute if dimension ip:mythic_sea run function ip:mythic/rejoin'] if MYTHIC_SEA else []))
 

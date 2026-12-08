@@ -951,6 +951,9 @@ def pearls():
                  ['.....', 'W..W.', '.WW.W', '....W', '.....'], '#FFFFFF'),
         'lucky': (ramp('#0E2A06', '#1E5A0C', '#3A9A1A', '#9DFF7A', '#D2FFC0', '#F6FFF0'),
                   ['.W.W.', 'WWWWW', '.WHW.', 'WWWWW', '.W.W.'], '#FFFFFF'),
+        # v0.7.1 Tideborn Pearl: white-gold with a sea-glass wave crest
+        'tideborn': (ramp('#2A1C04', '#6A4A0C', '#B88A22', '#FFE08A', '#FFF3C8', '#FFFDF4'),
+                     ['W.W.W', 'WWWWW', '.....', '.HHH.', 'HH.HH'], '#5EF2E0'),
     }
     for k, (rmp, glyph, gcol) in kinds.items():
         im = shaded(16, 16, [Shape(7.5, 7.5, 5.6, 5.6, 0, 0.85)], rmp, spec=0.97, ambient=0.4)
@@ -964,8 +967,9 @@ def pearls():
         put(im, [(5, 4), (6, 4), (5, 5)], '#FFFFFF')
         im = add_outline(im, C('#141020'))
         # four silver claws gripping the pearl
-        put(im, [(3, 4), (12, 4), (3, 11), (12, 11)], '#D6DEE8')
-        put(im, [(4, 3), (11, 3), (4, 12), (11, 12)], '#8C98AA')
+        claw, claw_d = ('#FFE7A0', '#B8862A') if k == 'tideborn' else ('#D6DEE8', '#8C98AA')
+        put(im, [(3, 4), (12, 4), (3, 11), (12, 11)], claw)
+        put(im, [(4, 3), (11, 3), (4, 12), (11, 12)], claw_d)
         put(im, [(13, 13), (2, 2)], '#FFFFFF')
         T['boost_' + k] = im
 

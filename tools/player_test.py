@@ -536,17 +536,16 @@ class Tests:
         self.reset()
         self.clean_world()
         self.cmd('scoreboard players set #warn pt 0', 'scoreboard players set #phase2 pt 0',
-                 'tag Angler add pt.auto', 'scoreboard players set Angler ip.tide 1000',
-                 f'scoreboard players set #bossfix ip.var {fix}')
-        if not self.fish(f'boss {bid}', rod, None):
+                 'tag Angler add pt.auto', f'scoreboard players set #bossfix ip.var {fix}')
+        # v0.7.1: 1 in 5 sea creature catches is a boss (r1 = 0: a creature, r2 = 0: the boss)
+        if not self.fish(f'boss {bid}', rod, (0, 0, 999)):
             return
-        self.check(f'boss {bid}: Full Tide starts a boss Struggle', (self.score('Angler', 'ip.sg') or 0) == 3)
+        self.check(f'boss {bid}: a boss catch starts a boss Struggle', (self.score('Angler', 'ip.sg') or 0) == 3)
         self.until('unless score Angler ip.sg matches 1..', 45)
         ok = self.until(f'if entity @e[tag=ip.boss,tag=ip.b_{bid}]', 8)
         self.check(f'boss {bid}: spawns after the Struggle', ok)
         if not ok:
             return
-        self.check(f'boss {bid}: Tide is used up', (self.score('Angler', 'ip.tide') or 0) == 0)
         # fight: strong sword, armour, and the bot walks up and swings every 0.6s
         # each fight uses the rod weapon of its tier, like a player at that point would
         weapon = 'loot replace entity Angler weapon.mainhand loot ip:items/' + {1: 'kelp_whip', 2: 'coral_polespear', 3: 'abyssal_geyser', 4: 'stormlash'}[tier]
@@ -648,6 +647,8 @@ class Tests:
                     self.cmd(f'player {b} use once')
                     catches[b] += 1
             self.cmd('execute as @e[tag=ip.sc,tag=!ip.boss] if score @s ip.age matches 100.. run damage @s 1000 minecraft:player_attack by Angler',
+                     # random bosses (1 in 5 creature catches) swim off so the bots keep fishing
+                     'execute as @e[tag=ip.boss] at @s run function ip:boss/leave',
                      'kill @e[type=minecraft:item,nbt={Age:1000s}]')
             time.sleep(0.4)
         self.cmd(*[f'player {b} stop' for b in BOTS])

@@ -57,6 +57,9 @@ def hook(dp):
         'scoreboard players set #sg ip.t 0',
         'execute if score @s ip.sg matches 1.. run scoreboard players set #sg ip.t 1',
         'function ip:mythic/wave_odds',
+        'scoreboard players set #nb ip.t 0',
+        'execute if entity @e[tag=ip.boss,distance=..64] run scoreboard players set #nb ip.t 1',
+        'execute if entity @e[type=minecraft:marker,tag=ip.tidal,distance=..64] run scoreboard players set #nb ip.t 1',
     ])
     dp.fn('fish/stage', [
         'scoreboard players set #stage ip.t 0',
@@ -69,8 +72,8 @@ def hook(dp):
         # a player in the middle of a Struggle only gets normal catches
         'execute if score #sg ip.t matches 1 run return 0',
         'function ip:fish/stage',
-        # Full Tide: the boss of this rod's tier
-        'execute if score #tide ip.t matches 1000.. run return run scoreboard players set @s ip.out 3',
+        # v0.7.1: Full Tide starts a Tidal Wave (30 creatures, then a Tideborn boss); one wave in the world at a time
+        'execute if score #tide ip.t matches 1000.. unless score #wave ip.var matches 1.. run return run scoreboard players set @s ip.out 8',
         # v0.6 Tidal Wave: 0.7% of casts from Tide stage 3 up, one wave in the world at a time
         # v0.8: tiers 1 and 4 cleared each make waves ~15% more likely (#wv = the lowest roll that wins)
         'execute if score #stage ip.t matches 3 unless score #wave ip.var matches 1.. if score @s ip.r2 >= #wv ip.t run return run scoreboard players set @s ip.out 8',
@@ -82,6 +85,7 @@ def hook(dp):
         'scoreboard players operation #c ip.t *= #10 ip.var',
         'execute if score #c ip.t matches 601.. run scoreboard players set #c ip.t 600',
         'execute if score @s ip.r1 < #c ip.t run return run function ip:fish/decide_creature',
+        # (a boss is now 1 in 5 sea creature catches, see decide_creature)
         # treasure chests: 2% base + Treasure Chance (+5% with the Calm Conch)
         'scoreboard players operation #tr ip.t = #trc ip.t',
         'scoreboard players add #tr ip.t 2',
@@ -97,6 +101,9 @@ def hook(dp):
     ])
     dp.fn('fish/decide_creature', [
         'scoreboard players set @s ip.out 1',
+        # v0.7.1: 1 in 5 sea creature catches is the rod tier's boss (Struggle first), unless a boss or a
+        # Tidal Wave is already up near the angler
+        'execute if score @s ip.r2 matches ..199 if score #nb ip.t matches 0 run return run scoreboard players set @s ip.out 3',
         # rare creature (Struggle): 2.5% + 1% per stage, doubled under the Moon Conch
         'scoreboard players operation #rc ip.t = #stage ip.t',
         'scoreboard players operation #rc ip.t *= #10 ip.var',
@@ -606,7 +613,7 @@ def tide(dp):
     ])
     dp.fn('tide/full', [
         'title @s times 5 40 15',
-        f'title @s subtitle {js(t("Your next catch is the boss.", "aqua"))}',
+        f'title @s subtitle {js(t("Your next catch brings a Tidal Wave.", "aqua"))}',
         f'title @s title {js(V.grad("FULL TIDE", 0x9FF5FF, 0x2E7BFF, bold=True))}',
         'function ip:vfx/helix/brine',
         'function ip:vfx/shock/brine',
@@ -844,8 +851,6 @@ def struggle(dp):
         'scoreboard players operation @s ip.sgw *= #zb ip.t',
         'scoreboard players operation @s ip.sgw /= #100 ip.var',
         'execute if score @s ip.sgw matches 601.. run scoreboard players set @s ip.sgw 600',
-        # the boss catch uses up the Tide
-        'execute if score #out ip.t matches 3 run scoreboard players set @s ip.tide 0',
         'kill @e[type=minecraft:marker,tag=ip.sgm,distance=..300,predicate=ip:same_owner_marker]',
         'summon minecraft:marker ~ ~ ~ {Tags:["ip.sgm","ip.new"]}',
         'scoreboard players operation @e[type=minecraft:marker,tag=ip.new,limit=1] ip.owner = @s ip.pid',
@@ -962,8 +967,6 @@ def struggle(dp):
         'execute as @e[type=minecraft:marker,tag=ip.sgm,predicate=ip:same_owner_marker,limit=1] at @s run function ip:struggle/result',
     ] + end_tail)
     dp.fn('struggle/cancel', end_common + [
-        # left the game or died: a boss catch gives the Tide back so it can be tried again
-        'execute if score #kind ip.t matches 3 run scoreboard players set @s ip.tide 1000',
     ] + end_tail)
     # result, executed at the marker (where the catch was hooked); #won, #kind, #hrod set
     dp.fn('struggle/result', [

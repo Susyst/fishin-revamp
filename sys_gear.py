@@ -2,7 +2,9 @@
 movement items, Kraken Ink and the server-wide Conches."""
 import sys_vfx as V
 from core import NS, js, t, sel, sel_kv, MYTHIC_SEA
-from items import ITEMS, EQUIPMENT_IDS, CALLINGS, EQ_SLOT_NAMES
+from items import ITEMS, EQUIPMENT_IDS, CALLINGS, EQ_SLOT_NAMES, EQ_ATTR, EQ_ATTRS_OF
+
+EQ_ATTR_USED = {(ITEMS[i].data['eq'], a) for i in EQ_ATTRS_OF for a in EQ_ATTRS_OF[i]}
 from sys_base import OBJECTIVES
 
 OBJECTIVES.update({'ip.deaths': 'deathCount', 'ip.ssap': 'dummy', 'ip.riph': 'dummy', 'ip.drench': 'dummy',
@@ -96,6 +98,9 @@ def stats(dp):
         'tag @s remove ip.dark_immune',
         'execute if entity @s[tag=ip.set_abyssal] run tag @s add ip.dark_immune',
         'execute if score @s ip.e_abyss matches 1.. run tag @s add ip.dark_immune',
+        # v0.7.1 Kelp Cloak: Dolphin's Grace while swimming; Reef Cloak: Conduit Power underwater
+        'execute if score @s ip.e_grace matches 1.. if predicate ip:eyes_in_water run effect give @s minecraft:dolphins_grace 2 0 true',
+        'execute if score @s ip.e_conduit matches 1.. if predicate ip:eyes_in_water run effect give @s minecraft:conduit_power 3 0 true',
         # Gloom Cloak: sea creatures nearby glow (not bosses, whose bodies are display models)
         'execute if score @s ip.e_glow matches 1.. run effect give @e[tag=ip.sea,tag=!ip.boss,distance=..16] minecraft:glowing 1 0 true',
     ]
@@ -217,6 +222,9 @@ def equipment(dp):
         'scoreboard players set @s ip.e_kb 0', 'scoreboard players set @s ip.e_comb 0',
         'scoreboard players set @s ip.e_abyss 0', 'scoreboard players set @s ip.e_tg 0',
         'scoreboard players set @s ip.e_venom 0', 'scoreboard players set @s ip.e_glow 0', 'scoreboard players set @s ip.e_glide 0',
+        'scoreboard players set @s ip.e_grace 0', 'scoreboard players set @s ip.e_conduit 0',
+        # v0.7.1: each piece's own attribute bonus (one modifier per slot and attribute)
+        *[f'attribute @s {EQ_ATTR[a][0]} modifier remove ip:eq_{sl}_{a}' for sl, a in sorted(EQ_ATTR_USED)],
         'function ip:eq/pid',
         'function ip:eq/recalc_m with storage ip:tmp eq',
         'attribute @s minecraft:knockback_resistance modifier remove ip:anchor_belt',
@@ -229,13 +237,15 @@ def equipment(dp):
     dp.fn('eq/recalc_s', [f'$function ip:eq/stat/$({s})' for s in SLOTS])
     dp.fn('eq/stat/none', ['scoreboard players add @s ip.e_scc 0'])
     FLAG = {'slowdrain': 'e_slow', 'nodrain': 'e_nodrain', 'nv': 'e_nv', 'kb': 'e_kb', 'comb': 'e_comb', 'abyss': 'e_abyss',
-            'venom': 'e_venom', 'glow': 'e_glow', 'glide': 'e_glide'}
+            'venom': 'e_venom', 'glow': 'e_glow', 'glide': 'e_glide', 'grace': 'e_grace', 'conduit': 'e_conduit'}
     for iid in EQUIPMENT_IDS:
         it = ITEMS[iid]
         body = [f'scoreboard players add @s ip.e_{k} {v}' for k, v in it.stats.items() if v]
         for f, obj in FLAG.items():
             if it.data.get(f):
                 body.append(f'scoreboard players set @s ip.{obj} 1')
+        sl = it.data['eq']
+        body += [f'attribute @s {EQ_ATTR[a][0]} modifier add ip:eq_{sl}_{a} {v} {EQ_ATTR[a][1]}' for a, v in EQ_ATTRS_OF[iid].items()]
         dp.fn(f'eq/stat/{iid}', body or ['scoreboard players add @s ip.e_scc 0'])
 
     # equip by right click (the item is a 0s consumable)
@@ -727,7 +737,7 @@ def deaths(dp):
         'execute if entity @s[tag=ip.set_poseidon] run function ip:stats/set_poseidon_off',
         # v0.8: died in the Mythic Sea (nothing dropped: keep_inventory is on there); sent home after the respawn
     ] + (['execute if entity @s[tag=ip.inmyth] run function ip:mythic/died'] if MYTHIC_SEA else []) + [
-        # dying mid-Struggle ends it (a boss struggle refunds the Full Tide)
+        # dying mid-Struggle ends it
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
         'function ip:eq/recalc',
     ])

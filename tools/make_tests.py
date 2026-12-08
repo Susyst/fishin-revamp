@@ -10,7 +10,7 @@ What is covered without a player:
   * every custom item: its loot table gives an item carrying ip:{id:"<id>"}
   * every custom_data check the pack's functions use, against each item that should match it
     (this is what broke v0.3.1: numbers in item JSON load as bytes, so {rod:1} never matched)
-  * rod tier detection, fishing outcome logic (creature / chest / boss at Full Tide)
+  * rod tier detection, fishing outcome logic (creature / chest / boss / Tidal Wave at Full Tide)
   * every sea creature spawn function, and that the creature survives a few seconds of ticking
   * both bosses: spawn, boss bar, crown/hat parts, death flow cleanup
   * Tide gain, conch blow/end, the fx warning circle -> payload chain
@@ -175,8 +175,8 @@ def build(outdir):
     t.fn('mk_new', ['kill @e[type=minecraft:marker,tag=t_mk]',
                     f'summon minecraft:marker {X} {Y} {Z} {{Tags:["t_mk"]}}'])
 
-    def decide(name, tide, scc, trc, r1, r2, r3, expect):
-        return [f'function {TNS}:mk_new', 'scoreboard players set #sg ip.t 0',
+    def decide(name, tide, scc, trc, r1, r2, r3, expect, nb=0):
+        return [f'function {TNS}:mk_new', 'scoreboard players set #sg ip.t 0', f'scoreboard players set #nb ip.t {nb}', 'scoreboard players set #wv ip.t 993',
                 f'scoreboard players set #tide ip.t {tide}', f'scoreboard players set #scc ip.t {scc}',
                 f'scoreboard players set #trc ip.t {trc}', 'scoreboard players set #conch ip.var 0',
                 f'scoreboard players set {mk} ip.r1 {r1}', f'scoreboard players set {mk} ip.r2 {r2}',
@@ -184,7 +184,13 @@ def build(outdir):
                 f'execute as {mk} run function ip:fish/decide',
                 *check(f'decide: {name}', f'if score {mk} ip.out matches {expect}')]
     t.step('decide', [
-        *decide('full tide gives the boss', 1000, 0, 0, 999, 999, 999, '3'),
+        'scoreboard players set #wave ip.var 0',
+        *decide('full tide gives a Tidal Wave (v0.7.1)', 1000, 0, 0, 999, 999, 999, '8'),
+        *decide('a low second roll on a sea creature gives the boss (1 in 5)', 0, 10, 0, 0, 0, 999, '3'),
+        *decide('no boss catch while a boss or wave is near', 0, 10, 0, 0, 0, 999, '1..2', nb=1),
+        'scoreboard players set #wave ip.var 1',
+        *decide('full tide while a wave is out gives a normal catch', 1000, 0, 0, 999, 999, 999, '0'),
+        'scoreboard players set #wave ip.var 0',
         *decide('high roll gives a normal fish', 0, 0, 0, 999, 999, 999, '0'),
         *decide('low roll gives a sea creature', 0, 10, 0, 0, 999, 999, '1..2'),
         *decide('rare roll gives a rare creature', 0, 10, 0, 0, 999, 0, '2'),
@@ -396,21 +402,35 @@ def build(outdir):
     t.step('tw_b', [
         *check_score('tidal wave: the first wave came up', tw, 'ip.tph', '1'),
         'execute store result score #twn ip.t if entity @e[tag=ip.wmob]',
-        *check_score('tidal wave: wave 1 has 4 creatures', '#twn', 'ip.t', '4'),
+        *check_score('tidal wave: wave 1 has 8 creatures (v0.7.1)', '#twn', 'ip.t', '8'),
         *check('tidal wave: wave 1 creatures are reef tier', 'if entity @e[tag=ip.wmob,tag=ip.t2]'),
         'execute as @e[tag=ip.wmob] run function ip:creature/silent_kill',
     ], wait=10)
     t.step('tw_c', [
         *check_score('tidal wave: a cleared wave starts the countdown to the next', tw, 'ip.cd1', '1..60'),
-        f'scoreboard players set {tw} ip.tph 3', f'scoreboard players set {tw} ip.cd1 1',
+        f'scoreboard players set {tw} ip.tph 2', f'scoreboard players set {tw} ip.cd1 1',
     ], wait=5)
     t.step('tw_d', [
-        *check('tidal wave: the Wave Warden rises after wave 3', 'if entity @e[tag=ip.warden,tag=ip.c_wave_warden_2]'),
+        *check('tidal wave: the Wave Warden rides in with wave 3', 'if entity @e[tag=ip.warden,tag=ip.c_wave_warden_2]'),
+        'execute store result score #twn ip.t if entity @e[tag=ip.wmob]',
+        *check_score('tidal wave: wave 3 has 12 creatures and the Warden', '#twn', 'ip.t', '13'),
         'execute as @e[tag=ip.wmob] run function ip:creature/silent_kill',
     ], wait=10)
     t.step('tw_e', [
-        *check('tidal wave: beating the Warden ends the wave', f'unless entity {tw}'),
+        *check(f'tidal wave: the wave waits for its Tideborn boss', f'if entity {tw}'),
+        *check_score('tidal wave: countdown to the Tideborn boss', tw, 'ip.cd1', '1..60'),
+        f'scoreboard players set {tw} ip.cd1 1',
+    ], wait=5)
+    t.step('tw_f', [
+        *check('tidal wave: a Tideborn boss of the rod tier rises', 'if entity @e[tag=ip.boss,tag=ip.tideborn,tag=ip.wboss]'),
+        'execute store result score #tbh ip.t run attribute @e[tag=ip.wboss,limit=1] minecraft:max_health get',
+        *check_score('tidal wave: the Tideborn boss has half again its health', '#tbh', 'ip.t', '370..'),
+        'execute as @e[tag=ip.wboss] run item replace entity @s weapon.offhand with minecraft:air',
+    ], wait=80)
+    t.step('tw_g', [
+        *check('tidal wave: beating the Tideborn boss ends the wave', f'unless entity {tw}'),
         *check_score('tidal wave: a new wave can come', '#wave', 'ip.var', '0'),
+        *check('tidal wave: the Tideborn boss is gone', 'unless entity @e[tag=ip.boss]'),
     ], wait=1)
     # booster pearls: the pearl in one hand sets into the gear in the other
     def pearl(k):

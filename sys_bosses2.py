@@ -32,19 +32,19 @@ LANTERN_H = LANTERN.replace('ip:boss_lantern', 'ip:hidden')
 BOSSES.update({
     'mossback': dict(name='Old Mossback', title='The Island That Walks', hp=320, color='green',
                      phases=['Slow and Steady', 'The Island Wakes'], phase2=50,
-                     tip=('Full Tide with a Driftwood Rod', 'Mossback Shell, Enchanted Raw Cod, Tangled Kelp, chests, books',
+                     tip=('1 in 5 sea creature catches with a Driftwood Rod', 'Mossback Shell, Enchanted Raw Cod, Tangled Kelp, chests, books',
                           'Sidestep the Shell Spin: he is dizzy after it. Wait out his Shell Fortress, then strike.')),
     'venomfin': dict(name='The Venomfin', title='Crown of a Hundred Spines', hp=520, color='pink',
                      phases=['Needle Bloom', 'Red Tide'], phase2=50,
-                     tip=('Full Tide with a Coral Rod', 'Venom Spine, Reef Scales, Enchanted Raw Salmon, books',
+                     tip=('1 in 5 sea creature catches with a Coral Rod', 'Venom Spine, Reef Scales, Enchanted Raw Salmon, books',
                           'The glowing rays show where the spines will fly: stand between them. It is winded after a Dart Dash.')),
     'gloomjaw': dict(name='Gloomjaw', title='The Lantern in the Dark', hp=720, color='blue',
                      phases=['The Lure', 'Lights Out'], phase2=50,
-                     tip=('Full Tide with an Abyssal Rod', 'Gloom Lure, Siren Scales, Enchanted Ink, Glow Gland, books',
+                     tip=('1 in 5 sea creature catches with an Abyssal Rod', 'Gloom Lure, Siren Scales, Enchanted Ink, Glow Gland, books',
                           'Look away from the lure when it flares. Step out of the dark ring when it vanishes.')),
     'thunderhide': dict(name='Thunderhide', title='The Storm That Swims the Sky', hp=900, color='purple',
                         phases=['Overcast', 'Eye of the Storm'], phase2=50,
-                        tip=('Full Tide with a Stormcaller Rod', 'Manta Wing, Storm Cores, Leviathan Scale (rare), books',
+                        tip=('1 in 5 sea creature catches with a Stormcaller Rod', 'Manta Wing, Storm Cores, Leviathan Scale (rare), books',
                              'Use tridents while it flies. After a Sky Dive it is grounded: hit it with everything.')),
 })
 TIER_OF.update({'mossback': 1, 'venomfin': 2, 'gloomjaw': 3, 'thunderhide': 4})
