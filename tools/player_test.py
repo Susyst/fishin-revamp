@@ -225,6 +225,21 @@ class Tests:
         self.check('v0.8: a Calling becomes a Relic Shard', self.count('relic_shard') >= 1 and self.count('calling_hunt') == 0)
         self.check('v0.8: the old blink Undertow becomes the Undertow polespear',
                    self.q('if items entity Angler container.* *[minecraft:custom_data~{ip:{id:"undertow",rw:"1"}}]'))
+        # ---- v0.8.1 Lord of the Sea: blink 8 blocks, 10 damage where you land, Resistance I
+        self.reset(x=x0)
+        self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 8, 300), 'scoreboard players set Angler ip.bcd 0')
+        self.give('lord_of_the_sea')
+        self.wait(6)
+        self.cmd(f'player Angler look at {x0 + 12} {Y + 1.6} {Z}')
+        self.wait(3)
+        bx0 = self.s.count('data get entity Angler Pos[0] 10')
+        self.cmd('player Angler use once')
+        self.wait(6)
+        bx = self.s.count('data get entity Angler Pos[0] 10')
+        self.check('lord of the sea: blinks forward', bx is not None and bx0 is not None and bx - bx0 >= 50, f'x10 {bx0} -> {bx}')
+        self.check('lord of the sea: gives Resistance I', self.q('if entity Angler[nbt={active_effects:[{id:"minecraft:resistance"}]}]'))
+        hp = self.s.count('data get entity @e[type=minecraft:husk,tag=pt.dummy,limit=1] Health 10')
+        self.check('lord of the sea: hurts a sea creature where you land', hp is not None and hp < 3000, f'health x10 3000 -> {hp}')
         # ---- Squall Trident: hold right click
         self.reset(x=x0)
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]', dummy(x0 + 7, 300))
@@ -370,6 +385,21 @@ class Tests:
         self.check('Heart of the Deep adds a heart', mh is not None and mh0 is not None and mh >= mh0 + 20, f'{mh0} -> {mh}')
         lv = self.score('Angler', 'ip.hotd') or 0
         self.check('Heart of the Deep counts a level', lv == lv0 + 1, f'{lv0} -> {lv}')
+        # v0.8.1: Swallowed Sun (attack and mining speed) and Rune of the Coil (armor)
+        for iid, sc, attr, gain in (('swallowed_sun', 'ip.msun', 'attack_speed', 1), ('coil_rune', 'ip.mcoil', 'armor', 15)):
+            self.reset()
+            self.wait(5)
+            a0 = self.s.count(f'attribute Angler minecraft:{attr} get 100')
+            l0 = self.score('Angler', sc) or 0
+            self.give(iid)
+            self.cmd('player Angler use continuous')
+            self.wait(50)
+            self.cmd('player Angler stop')
+            self.wait(25)
+            a = self.s.count(f'attribute Angler minecraft:{attr} get 100')
+            l = self.score('Angler', sc) or 0
+            self.check(f'{iid}: counts a level', l == l0 + 1, f'{l0} -> {l}')
+            self.check(f'{iid}: raises {attr}', a is not None and a0 is not None and a >= a0 + gain, f'x100 {a0} -> {a}')
 
     def t_chests(self):
         for cid in ('sea_chest', 'great_sea_chest', 'will_of_ocean'):

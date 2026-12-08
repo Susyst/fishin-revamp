@@ -2,7 +2,7 @@
 import json
 from core import NS, js, t, MYTHIC_SEA
 
-PACK_VERSION = '0.8.0'
+PACK_VERSION = '0.8.1'
 RP_KEY = 'ip.rp.v' + PACK_VERSION.replace('.', '_')
 
 OBJECTIVES = {
@@ -22,7 +22,7 @@ OBJECTIVES = {
     'ip.tide': 'dummy', 'ip.idle': 'dummy', 'ip.streak': 'dummy', 'ip.hud': 'dummy', 'ip.tgl': 'dummy', 'ip.tgs': 'dummy',
     # callings
     'ip.c_vit': 'dummy', 'ip.c_hunt': 'dummy', 'ip.c_shell': 'dummy', 'ip.c_cur': 'dummy',
-    'ip.c_fort': 'dummy', 'ip.hotd': 'dummy', 'ip.vitap': 'dummy', 'ip.curap': 'dummy',
+    'ip.c_fort': 'dummy', 'ip.hotd': 'dummy', 'ip.msun': 'dummy', 'ip.mcoil': 'dummy', 'ip.sunap': 'dummy', 'ip.coilap': 'dummy', 'ip.vitap': 'dummy', 'ip.curap': 'dummy',
     # cooldowns
     'ip.lcd': 'dummy', 'ip.combcd': 'dummy', 'ip.fincd': 'dummy', 'ip.ripcd': 'dummy', 'ip.bubble': 'dummy',
     'ip.cc_calm': 'dummy', 'ip.cc_moon': 'dummy', 'ip.cc_storm': 'dummy',
@@ -39,7 +39,7 @@ OBJECTIVES = {
     'ip.bossuid': 'dummy', 'ip.anim': 'dummy',
 }
 
-CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 18, 20, 25, 40, 50, 60, 80, 100, 150, 400, 1000, -1]
+CONSTS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 18, 20, 25, 40, 50, 60, 80, 85, 100, 150, 400, 1000, -1]
 
 
 def build(dp):

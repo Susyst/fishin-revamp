@@ -104,6 +104,14 @@ def recipes(dp, almanac_stack):
     if 'mythcaller_rod' in ITEMS:
         shaped(dp, 'mythcaller_rod', ['E E', 'PRP', 'PCP'], {'E': 'tidal_essence', 'P': 'ench_prismarine', 'R': 'poseidon_rod',
                                                          'C': 'poseidon_crest'}, 'mythcaller_rod')
+    if 'lord_of_the_sea' in ITEMS:
+        shaped(dp, 'lord_of_the_sea', ['B', 'C', 'H'], {'B': 'timingila_blade', 'C': 'hringorm_coil', 'H': 'kerys_hilt'},
+               'lord_of_the_sea')
+        MB = {'K': 'kerys_beak', 'T': 'timingila_tusk', 'R': 'hringorm_scale', 'E': 'tidal_essence'}
+        shaped(dp, 'mythbound_helmet', ['KRT', 'E E'], MB, 'mythbound_helmet')
+        shaped(dp, 'mythbound_chestplate', ['E E', 'KRT', 'TRK'], MB, 'mythbound_chestplate')
+        shaped(dp, 'mythbound_leggings', ['KRT', 'E E', 'T K'], MB, 'mythbound_leggings')
+        shaped(dp, 'mythbound_boots', ['K T', 'R R'], {k: v for k, v in MB.items() if k != 'E'}, 'mythbound_boots')
     PZ = {'E': 'tidal_essence', 'C': 'poseidon_crest'}
     shaped(dp, 'poseidon_helmet', ['ECE', 'E E'], PZ, 'poseidon_helmet')
     shaped(dp, 'poseidon_chestplate', ['E E', 'ECE', 'EEE'], PZ, 'poseidon_chestplate')

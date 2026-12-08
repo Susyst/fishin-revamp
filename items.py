@@ -170,6 +170,17 @@ Item('relic_shard', 'minecraft:budding_amethyst', 'Relic Shard', 'mythic', 'MATE
 if MYTHIC_SEA:
     Item('hringorm_scale', 'minecraft:bedrock', 'Hringorm Rune-Scale', 'mythic', 'BOSS DROP',
          desc=['A scale as wide as a shield,', 'its rune still burning cold.', 'Only Hringorm drops it.'], glint=False)
+    Item('kerys_beak', 'minecraft:spawner', 'Kerys Ink-Beak', 'mythic', 'BOSS DROP',
+         desc=['Black and hooked, still wet', 'with ink. Only Kerys drops it.'], glint=False)
+    Item('timingila_tusk', 'minecraft:trial_spawner', 'Gilded Tusk', 'mythic', 'BOSS DROP',
+         desc=['A tusk sheathed in temple gold.', 'Only Timingila drops it.'], glint=False)
+    # the three parts of Lord of the Sea, one from each Mythic (1 in 3 per kill)
+    Item('kerys_hilt', 'minecraft:vault', 'Hilt of Kerys', 'mythic', 'SWORD PART',
+         desc=['Wrapped in her arms\' hide.', 'One of three parts of', 'Lord of the Sea.'], glint=True)
+    Item('timingila_blade', 'minecraft:end_portal_frame', 'Blade of Timingila', 'mythic', 'SWORD PART',
+         desc=['Cut from the whale-king\'s jaw.', 'One of three parts of', 'Lord of the Sea.'], glint=True)
+    Item('hringorm_coil', 'minecraft:frogspawn', 'Coilstone of Hringorm', 'mythic', 'SWORD PART',
+         desc=['A rune-stone that hums like', 'the world-serpent. One of three', 'parts of Lord of the Sea.'], glint=True)
 Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', stack=1,
      desc=['Throw it into the Conduit of a', 'finished Altar of Poseidon to', 'call him up. The Almanac shows', 'how to build the altar.'],
      glint=True)
@@ -177,7 +188,8 @@ Item('trident_offering', MISC_BASE, 'Trident Offering', 'legendary', 'SUMMON', s
 INGREDIENT_IDS = ['ench_cod', 'ench_salmon', 'ench_prismarine', 'ench_ink', 'tangled_kelp',
                   'reef_scale', 'brine_hook', 'coral_heart', 'siren_scale', 'siren_voice',
                   'storm_core', 'leviathan_scale', 'leviathan_fang', 'trident_shard', 'poseidon_crest', 'tidal_essence',
-                  'mossback_shell', 'venom_spine', 'gloom_lure', 'manta_wing', 'relic_shard'] + (['hringorm_scale'] if MYTHIC_SEA else [])
+                  'mossback_shell', 'venom_spine', 'gloom_lure', 'manta_wing', 'relic_shard'] + (['hringorm_scale', 'kerys_beak', 'timingila_tusk', 'kerys_hilt', 'timingila_blade',
+                                                     'hringorm_coil'] if MYTHIC_SEA else [])
 # ingredient bases that are blocks a player could place
 PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice': 'minecraft:structure_void',
                    'storm_core': 'minecraft:barrier', 'leviathan_scale': 'minecraft:light',
@@ -187,7 +199,9 @@ PLACEABLE_BASES = {'siren_scale': 'minecraft:petrified_oak_slab', 'siren_voice':
                    'gloom_lure': 'minecraft:infested_cracked_stone_bricks', 'manta_wing': 'minecraft:infested_deepslate',
                    'relic_shard': 'minecraft:budding_amethyst'}
 if MYTHIC_SEA:
-    PLACEABLE_BASES['hringorm_scale'] = 'minecraft:bedrock'
+    PLACEABLE_BASES.update({'hringorm_scale': 'minecraft:bedrock', 'kerys_beak': 'minecraft:spawner',
+                            'timingila_tusk': 'minecraft:trial_spawner', 'kerys_hilt': 'minecraft:vault',
+                            'timingila_blade': 'minecraft:end_portal_frame', 'hringorm_coil': 'minecraft:frogspawn'})
 
 # =============================================================== consumables and drops
 Item('sea_salt', MISC_BASE, 'Sea Salt', 'common', 'FOOD',
@@ -215,9 +229,18 @@ Item('shark_tooth', MISC_BASE, 'Shark Tooth', 'rare', 'UPGRADE', stack=16,
      comps={'minecraft:consumable': {'consume_seconds': 1.0, 'animation': 'brush', 'has_consume_particles': False,
                                      'sound': 'minecraft:block.grindstone.use'}})
 Item('heart_of_deep', MISC_BASE, 'Heart of the Deep', 'epic', 'CONSUMABLE', stack=16, glint=True,
-     desc=['Eat it to gain +1 permanent', 'heart (up to 5).'],
+     desc=['Eat it to gain +1 permanent', 'heart (up to 5). Kerys drops', 'one every time she falls.'],
      comps={'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'eat',
                                      'sound': 'minecraft:entity.generic.eat'}})
+# v0.8.1: the other two Mythic consumables (5 each, for good)
+Item('swallowed_sun', MISC_BASE, 'Swallowed Sun', 'epic', 'CONSUMABLE', stack=16, glint=True,
+     desc=['Drink it for +4% Attack Speed', 'and +10% Mining Speed for good', '(up to 5). Timingila drops one', 'every time it falls.'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'drink',
+                                     'sound': 'minecraft:entity.generic.drink'}})
+Item('coil_rune', MISC_BASE, 'Rune of the Coil', 'epic', 'CONSUMABLE', stack=16, glint=True,
+     desc=['Break it for +2 Armor for good', '(up to 5). Hringorm drops one', 'every time it falls.'],
+     comps={'minecraft:consumable': {'consume_seconds': 1.6, 'animation': 'brush', 'has_consume_particles': False,
+                                     'sound': 'minecraft:block.amethyst_block.break'}})
 Item('trophy_fish', MISC_BASE, 'Trophy Fish', 'rare', 'TROPHY', stack=16,
      desc=['A fish that fought you and lost.', 'Eat it for Regeneration II.'],
      comps={'minecraft:food': {'nutrition': 8, 'saturation': 12.0},
@@ -412,6 +435,11 @@ endgame_weapon('poseidon_trident', 'Trident of Poseidon', 16, 1.4,
                [ability('Wrath of the Sea', 'RIGHT CLICK', 'Hurls three spectral tridents.', 'Each calls down lightning on the', 'first mob it hits: 21 damage, and', '12 to everything within 3 blocks.', '0.6s cooldown.'),
                 ability('Tidal Wave', 'SNEAK + RIGHT CLICK', 'Sends a wave 14 blocks forward.', 'It hits every mob for 30, knocks', 'them back and Drenches them.', '20 second cooldown.', 'Bosses take half of both.')],
                {'ew': 'poseidon'}, ['Poseidon\'s own trident, mended', 'with his Crest.'])
+if MYTHIC_SEA:
+    endgame_weapon('lord_of_the_sea', 'Lord of the Sea', 9, 0.6,
+                   ability('Will of the Sea', 'RIGHT CLICK', 'Blink 8 blocks forward on a', 'wave. Everything where you land', 'takes 10 damage. You heal 1', 'heart and get Resistance I.', '0.5s cooldown.'),
+                   {'ew': 'blink'}, ['Forged from all three Mythics:', 'the hilt of Kerys, the blade of', 'Timingila, the coil of Hringorm.'],
+                   kind='SWORD')
 
 # =============================================================== armor
 ARMOR_SLOTS = [('helmet', 'head', 'Helmet', 'HELMET'), ('chestplate', 'chest', 'Chestplate', 'CHESTPLATE'),
@@ -474,6 +502,12 @@ armor_set('poseidon', 'Poseidon', 'mythic', [4, 9, 7, 4], 4,
           {'scc': [10, 10, 10, 10], 'sw': [12, 16, 14, 10], 'ss': [11, 14, 13, 10]},
           bonus('Tidebound', 'In water or rain: Strength I,', 'Regeneration I and Dolphin\'s Grace.', 'Your Tide never goes back out', 'when a catch gets away.', 'The Crown of Poseidon counts as', 'the helmet.'),
           ['Scales of the sea god\'s own', 'guard, sealed with his Crest.'], health=[2, 2, 2, 2])
+
+if MYTHIC_SEA:
+    armor_set('mythbound', 'Mythbound', 'mythic', [5, 10, 8, 5], 5,
+              {'scc': [12, 12, 12, 12], 'sw': [14, 18, 16, 12], 'ss': [14, 18, 16, 12]},
+              bonus('Three Seas', 'Sea creatures and bosses deal', '15% less damage to you, and you', 'regenerate in water.'),
+              ['Ink-beak, gilded tusk and rune', 'scale, bound by Poseidon\'s', 'own tide.'], health=[2, 4, 2, 2])
 
 Item('crown_of_poseidon', BASES['helmet'], 'Crown of Poseidon', 'mythic', 'HELMET', stack=1,
      stats={'scc': 12, 'sw': 14, 'ss': 13}, data={'set': 'poseidon', 'piece': 'helmet'},

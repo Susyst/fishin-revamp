@@ -223,13 +223,15 @@ def build(outdir):
                                *check(f'creature {cid}: no display bodies left behind', 'unless entity @e[type=minecraft:item_display,tag=ip.part]')], wait=1)
 
     # ---------------------------------------------------------------- 8. bosses
-    V07 = {'1b': 'ip.b_mossback', '2b': 'ip.b_venomfin', '3b': 'ip.b_gloomjaw', '4b': 'ip.b_thunderhide'}
+    V07 = {'1b': 'ip.b_mossback', '2b': 'ip.b_venomfin', '3b': 'ip.b_gloomjaw', '4b': 'ip.b_thunderhide',
+           '6k': 'ip.b_kerys', '6t': 'ip.b_timingila'}
     for tier, tag in ((1, 'ip.b_brinebeard'), (2, 'ip.b_matriarch'), (3, 'ip.b_siren_queen'), (4, 'ip.b_leviathan'),
                       *V07.items()):
         t.step(f'boss{tier}_a', [
             'kill @e[tag=ip.sc]', 'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
             f'scoreboard players set #hrod ip.t {str(tier)[0]}',
-            f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/cine/bite_{tag[5:]}',
+            (f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/{tag[5:]}/spawn' if str(tier)[0] == '6' else
+             f'execute positioned {X + 12} {Y - 1} {Z} run function ip:boss/cine/bite_{tag[5:]}'),
             *check(f'boss tier {tier} spawned', f'if entity @e[tag={tag}]'),
             *check(f'boss tier {tier} has a bar slot', f'if entity @e[tag={tag},scores={{ip.bslot=1..}}]'),
             *check(f'boss tier {tier} starts at 80% health after a won Struggle',
@@ -278,7 +280,7 @@ def build(outdir):
                 *check_score(f'boss {tag[5:]}: its body model rides it', '#n', 'iptest', '1'),
                 f'scoreboard players set @e[tag={tag}] ip.phase 1',
             ], wait=1)
-            for n in range(1, 5 if tag != 'ip.b_gloomjaw' else 4):
+            for n in range(1, 4 if tag in ('ip.b_gloomjaw', 'ip.b_kerys', 'ip.b_timingila') else 5):
                 t.step(f'boss{tier}_atk{n}', [
                     f'execute as @e[tag={tag}] run function ip:boss/{tag[5:]}/attack_end',
                     f'scoreboard players set @e[tag={tag}] ip.cd2 {n}', f'scoreboard players set @e[tag={tag}] ip.cd3 0',

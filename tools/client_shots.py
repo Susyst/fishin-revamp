@@ -171,12 +171,14 @@ class Shots:
         bosses = (('mossback', 1, (4, -60, 12), (4, -60, 3), 8, ((1, 'spin'), (2, 'quake'))),
                   ('venomfin', 2, (15, -62, 27), (15, -60, 13), 8, ((1, 'bloom'), (2, 'venom'))),
                   ('gloomjaw', 3, (15, -62, 27), (15, -60, 13), 8, ((3, 'pressure'), (2, 'ambush'))),
-                  ('thunderhide', 4, (15, -62, 27), (15, -60, 10), -12, ((1, 'bomb'), (3, 'rain'))))
+                  ('thunderhide', 4, (15, -62, 27), (15, -60, 10), -12, ((1, 'bomb'), (3, 'rain'))),
+                  ('kerys', 6, (15, -62, 30), (15, -60, 12), 4, ((1, 'sweep'), (2, 'ink'))),
+                  ('timingila', 6, (15, -62, 30), (15, -60, 12), 4, ((1, 'swallow'), (2, 'rings'))))
         for bid, tier, (bx, by, bz), (px, py, pz), pitch, atks in bosses:
             b = f'@e[tag=ip.b_{bid},limit=1]'
             self.cmd('scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 1',
                      f'scoreboard players set #hrod ip.t {tier}',
-                     f'execute positioned {bx} {by} {bz} run function ip:boss/cine/bite_{bid}')
+                     f'execute positioned {bx} {by} {bz} run function ip:boss/' + (f'{bid}/spawn' if tier == 6 else f'cine/bite_{bid}'))
             self.cam(px + 0.5, py + 2, pz - 3, 0, pitch + 4)
             self.snap(f'boss_{bid}_emerge', wait=1.2)
             self.snap(f'boss_{bid}', wait=3.5)

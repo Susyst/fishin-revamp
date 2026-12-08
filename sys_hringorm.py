@@ -56,7 +56,7 @@ BOSSES['hringorm'] = dict(
     name='Hringorm', title='The Coil Beneath', hp=HP, color='blue',
     phases=['The Cold Deep', 'Rune Tide', 'The Tail Bites the Head'], phase2=60,
     own_intro=True, own_dying=True, own_remove=True,
-    tip=('Full Tide in the ocean with the Mythcaller Rod (Mythbound)', 'Hringorm Rune-Scales, Relic Shards, Tidal Essence, chests',
+    tip=('Full Tide in the ocean with the Mythcaller Rod (Mythbound)', 'Rune of the Coil, Hringorm Rune-Scales, Coilstone of Hringorm (1 in 3)',
          'In the Coil, cross its body at the green lane before the red circle fills. Hit it hard after a Breach.'))
 FLOATERS.add('hringorm')
 V.BOSS_PAL['hringorm'] = 'rune'
@@ -578,11 +578,9 @@ def loot(dp):
         return p
     calling = {'type': 'minecraft:loot_table', 'value': 'ip:chests/calling'}
     dp.loot('bosses/hringorm', {'type': 'minecraft:chest', 'pools': BOSS_EVERYDAY['hringorm'] + [
+        chest_pool([item('coil_rune')]),
         chest_pool([item('hringorm_scale', (3, 5))]),
-        chest_pool([item('relic_shard', (1, 2))]),
+        chest_pool([item('hringorm_coil')], 1 / 3),
         chest_pool([item('tidal_essence')], 0.5),
-        chest_pool([item('ench_prismarine', (3, 6))]),
         chest_pool([item('storm_core', (2, 3))]),
-        chest_pool([book('anglers_call', 5, 3), book('tidebreaker', 5, 3), book('brine_skin', 4, 3),
-                    book('sunken_riches', 3, 2), book('current', 3, 2), book('deep_pull', 3, 2)], 0.8),
     ]})

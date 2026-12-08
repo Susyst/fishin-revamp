@@ -273,12 +273,13 @@ def rods():
 
 
 # ================================================================== armour
-SETS = {   # main, trim, gem, glow?
+ARMOUR_SETS = {   # main, trim, gem, glow?
     'shoreline': (SEAFOAM, SAND, SHELL, False),
     'reef': (CORAL, GOLD, SEAGLASS, False),
     'abyssal': (ABYSS, IRON, CYAN, True),
     'tempest': (NAVY, GOLD, ZAP, True),
     'poseidon': (WGOLD, AQUA, AQUA, False),
+    'mythbound': (VIOLET, GOLD, AQUA, False),
 }
 
 
@@ -321,7 +322,7 @@ def boots(m, tr, gem, glow):
 
 
 def armour():
-    for s, (m, tr, gem, glow) in SETS.items():
+    for s, (m, tr, gem, glow) in ARMOUR_SETS.items():
         for piece, fn in (('helmet', helmet), ('chestplate', chestplate), ('leggings', leggings), ('boots', boots)):
             H[f'{s}_{piece}'] = sprite(fn(m, tr, gem, glow))
     # Tidewalker Boots: sea-glass boots with foam wings
@@ -681,7 +682,74 @@ def v08_sets():
         H[f'{sid}_brace'] = sprite(p)
 
 
+FROST = ramp('#0E2228', '#1E3E46', '#3A6670', '#6A98A0', '#A6CED2', '#DCF2F2', '#FFFFFF')
+SQUID = ramp('#1E0610', '#420E22', '#6E1A38', '#9A2C50', '#C8506E', '#EE8CA2', '#FFD6DE')
+RUNEG = ramp('#062A1A', '#0E5034', '#1A8A58', '#2EC27E', '#6EF2A8', '#C2FFDC', '#FFFFFF')
+RUBY = ramp('#2A0408', '#5A0A12', '#8E1420', '#C82434', '#F2505A', '#FF9CA0', '#FFE6E8')
+
+
+def v081():
+    """v0.8.1 Mythic drops, gifts, Lord of the Sea."""
+    # Hringorm Rune-Scale: a broad frosted scale with a green rune cut in it
+    p = [Plate([(16, 3), (27, 9), (26, 21), (16, 29), (6, 21), (5, 9)], NAVY, bevel=2.4),
+         Plate([(16, 6), (24, 10.5), (23.5, 20), (16, 26), (8.5, 20), (8, 10.5)], FROST, bevel=2.0),
+         Tube([(13, 10), (16, 13), (13, 16), (16, 19), (19, 22)], 0.7, 0.7, RUNEG, emissive=True),
+         Tube([(16, 13), (19, 10)], 0.7, 0.7, RUNEG, emissive=True)]
+    H['hringorm_scale'] = sprite(p)
+    # Kerys Ink-Beak: a hooked black beak dripping ink
+    p = [Plate([(9, 8), (22, 5), (27, 13), (21, 14), (15, 22), (10, 18)], BLACKPEARL, bevel=2.2),
+         Plate([(12, 19), (19, 17), (21, 26), (14, 27)], BLACKPEARL, bevel=1.8),
+         Dome(23, 20, 1.4, 2.0, SQUID), Dome(25, 25, 1.0, 1.4, SQUID)]
+    H['kerys_beak'] = sprite(p)
+    # Gilded Tusk: a curved ivory tusk with gold bands and a ruby
+    p = [Tube([(6, 27), (13, 12), (27, 4)], 2.6, 0.6, BONE, curve=True)]
+    for (x, y) in ((9.5, 22.5), (13.5, 17)):
+        p.append(Tube([(x - 2.2, y - 2.2), (x + 2.2, y + 2.2)], 1.3, 1.3, GOLD))
+    p.append(Gem(11.5, 19.8, 1.4, RUBY))
+    H['timingila_tusk'] = sprite(p)
+    # Hilt of Kerys: a crimson-wrapped grip and a squid-arm guard
+    p = [Tube([(9, 25), (19, 15)], 1.8, 1.8, SQUID, flat=0.7),
+         Dome(8, 26, 2.4, 2.4, GOLD),
+         Tube([(14, 22), (19, 25), (23, 23)], 1.2, 0.5, SQUID, curve=True),
+         Tube([(17, 13), (22, 18)], 1.6, 1.6, GOLD), Tube([(16, 18), (12, 13), (14, 9)], 1.2, 0.5, SQUID, curve=True)]
+    H['kerys_hilt'] = sprite(p)
+    # Blade of Timingila: a broad gold-backed blade like a jaw
+    p = [Plate([(4, 28), (20, 9), (28, 3), (25, 12), (8, 29)], WGOLD, bevel=1.4, bias=0.06),
+         Plate([(7, 27), (21, 11), (26, 6), (23, 12), (9, 27.5)], SILVER, bevel=0.9)]
+    for k in range(4):
+        x, y = 9 + 4 * k, 23 - 4.4 * k
+        p.append(Tube([(x, y), (x + 1.2, y + 1.6)], 0.5, 0.2, BONE))
+    H['timingila_blade'] = sprite(p)
+    # Coilstone of Hringorm: a ring-shaped stone, a serpent biting its tail
+    ring = [(16 + 9 * math.cos(math.radians(a)), 16 + 9 * math.sin(math.radians(a))) for a in range(20, 361, 15)]
+    p = [Tube(ring, 2.6, 2.6, FROST), Dome(24.5, 12.5, 2.4, 2.0, NAVY), Dome(25.4, 12, 0.6, 0.6, RUNEG, emissive=True),
+         Gem(16, 16, 2.6, RUNEG)]
+    H['hringorm_coil'] = sprite(p)
+    # Swallowed Sun: a golden flask with a small sun inside
+    p = [Plate([(10, 13), (22, 13), (26, 22), (22, 28), (10, 28), (6, 22)], SEAGLASS, bevel=2.4),
+         Plate([(13, 5), (19, 5), (19, 13), (13, 13)], SEAGLASS, bevel=1.2),
+         Tube([(12, 5), (20, 5)], 1.4, 1.4, GOLD),
+         Dome(16, 21, 4.4, 4.4, ZAP, emissive=True), Dome(16, 21, 1.8, 1.8, ramp(*['#FFFFFF'] * 7), emissive=True)]
+    H['swallowed_sun'] = sparkle(sprite(p), 24, 9, big=False)
+    # Rune of the Coil: a frosted rune tablet
+    p = [Plate([(9, 4), (23, 4), (25, 28), (7, 28)], FROST, bevel=2.2),
+         Tube([(16, 8), (16, 24)], 0.8, 0.8, RUNEG, emissive=True),
+         Tube([(16, 12), (21, 8)], 0.8, 0.8, RUNEG, emissive=True),
+         Tube([(16, 17), (11, 13)], 0.8, 0.8, RUNEG, emissive=True),
+         Tube([(16, 21), (21, 25)], 0.8, 0.8, RUNEG, emissive=True)]
+    H['coil_rune'] = sprite(p)
+    # Lord of the Sea: a long blade of sea-glass and white gold, a crimson grip, a green rune in the guard
+    p = [Plate([diag(0.32), (25.8, 3.6), (28.6, 3.4), (28.4, 6.2), diag(0.35)], SEAGLASS, bevel=1.0),
+         Plate([diag(0.33), (27.2, 3.4), (28.5, 3.5), diag(0.335)], ramp(*['#FFFFFF'] * 7), bevel=0.3),
+         Tube([diag(0.0), diag(0.2)], 1.5, 1.5, SQUID, flat=0.8),
+         Dome(*diag(0.0), 2.0, 2.0, GOLD),
+         Tube([(6.5, 17.5), (14.5, 25.5)], 1.6, 1.6, WGOLD),
+         Gem(*diag(0.27), 1.8, RUNEG)]
+    H['lord_of_the_sea'] = sparkle(sprite(p), 27, 4)
+
+
 def build():
+    v081()
     v08_weapons()
     v08_sets()
     necklaces()

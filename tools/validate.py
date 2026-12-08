@@ -341,7 +341,7 @@ class Validator:
         'neck': 'tidepool_neck', 'cloak': 'tidepool_cloak', 'belt': 'tidepool_belt', 'brace': 'none',
         'zs': '10', 'zw': '26', 'mk': '50', 'pp': '30', 'tide': '500', 'scc': '10', 'tg': '25', 'trc': '5',
         'sw': '20', 'ss': '12', 'sz': '15', 'cdr': '0', 'c_vit': '1', 'c_hunt': '0', 'c_shell': '0', 'c_cur': '0',
-        'c_fort': '0', 'hotd': '2', 'g': '', 'a': '', 'z': '', 'b': '', 'm': '',
+        'c_fort': '0', 'hotd': '2', 'msun': '1', 'mcoil': '0', 'g': '', 'a': '', 'z': '', 'b': '', 'm': '',
         'yaw': '90.0', 'x': '{"text":""}',
     }
     MACRO_OVERRIDES = {
@@ -363,7 +363,9 @@ class Validator:
                 return '12.5'          # coordinates copied from an entity's Pos (a double)
             if fn == 'ip:boss/leviathan/seg_tp':
                 return {'x': '12.5', 'y': '64.25', 'z': '-3.5', 'r': '91.5', 'p': '-12.0'}.get(k, 'X')
-            if fn.startswith('ip:boss/leviathan/') and k == 'u':
+            if fn in ('ip:boss/hringorm/seg_tp', 'ip:mythic/return_m'):
+                return {'x': '12.5', 'y': '64.25', 'z': '-3.5', 'r': '91.5', 'p': '-12.0'}.get(k, 'X')
+            if fn.startswith(('ip:boss/leviathan/', 'ip:boss/hringorm/')) and k == 'u':
                 return '42'            # the boss uid, from a score
             if k in self.MACRO_SAMPLES:
                 return self.MACRO_SAMPLES[k]

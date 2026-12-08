@@ -186,6 +186,9 @@ def build(dp):
         'execute if score #w ip.t matches ..40 run scoreboard players set #w ip.t 40',
         'scoreboard players operation #d ip.t *= #w ip.t',
         'scoreboard players operation #d ip.t /= #100 ip.var',
+        # v0.8.1: Mythbound armour (Three Seas) takes 15% less
+        'execute if entity @s[tag=ip.set_mythbound] run scoreboard players operation #d ip.t *= #85 ip.var',
+        'execute if entity @s[tag=ip.set_mythbound] run scoreboard players operation #d ip.t /= #100 ip.var',
         'execute if score #d ip.t matches ..4 run scoreboard players set #d ip.t 5',
         'execute store result storage ip:tmp dmg.amt float 0.1 run scoreboard players get #d ip.t',
         'execute if entity @e[tag=ip.atkm,limit=1] run return run function ip:util/dmg_by_mob with storage ip:tmp dmg',

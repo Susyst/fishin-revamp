@@ -23,6 +23,7 @@ import sys_tidal
 from core import MYTHIC_SEA
 if MYTHIC_SEA:
     import sys_hringorm    # registers the Mythic boss before the boss framework is built
+    import sys_mythic2     # Kerys and Timingila
 import sys_mythic
 
 from sys_base import PACK_VERSION as VERSION   # one place: sys_base.PACK_VERSION
@@ -44,6 +45,7 @@ def build_datapack():
     sys_tidal.build(dp)
     if MYTHIC_SEA:
         sys_hringorm.build(dp)
+        sys_mythic2.build(dp)
     sys_mythic.build(dp)
     sys_vfx.build(dp)        # after every module has registered its labels
     sys_fx.build(dp)

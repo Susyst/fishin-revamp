@@ -147,6 +147,109 @@ def fjord():
     return v
 
 
-ARENAS = {'fjord': fjord}
+# ---------------------------------------------------------------- Kerys: white sea cliffs and a drowned temple
+CLIFF_ROCKS = [(round(20 * math.cos(math.radians(a))), round(20 * math.sin(math.radians(a)))) for a in range(30, 360, 72)]
+
+
+def cliffs():
+    v = Vox()
+
+    def marble(x, z):
+        n = _h(x, z, 31)
+        return 'minecraft:calcite' if n < 0.55 else ('minecraft:diorite' if n < 0.85 else 'minecraft:smooth_quartz')
+    # the temple floor: worn quartz tiles over sandstone, with a ring of broken columns
+    disk(v, 0, 0, 8.5, WATER_TOP, [lambda x, z: 'minecraft:chiseled_quartz_block' if x == 0 and z == 0 else
+                                   ('minecraft:quartz_bricks' if (x + z) % 2 == 0 else 'minecraft:smooth_quartz'),
+                                   'minecraft:smooth_sandstone', 'minecraft:sandstone'], rough=0.4, seed=40)
+    for i in range(8):
+        a = math.radians(22.5 + 45 * i)
+        x, z = round(7 * math.cos(a)), round(7 * math.sin(a))
+        h = 1 + int(_h(i, 41) * 5)
+        for y in range(0, h):
+            v.set(x, y, z, 'minecraft:quartz_pillar')
+        if h >= 4:
+            v.set(x, h, z, 'minecraft:chiseled_quartz_block')
+    # rocks to fight from, each a little different
+    for k, (x, z) in enumerate(CLIFF_ROCKS):
+        disk(v, x, z, 3.4, WATER_TOP, [marble, 'minecraft:calcite', 'minecraft:stone'], rough=0.8, seed=50 + k)
+        v.set(x, 0, z, 'minecraft:sea_lantern' if k % 2 else 'minecraft:calcite')
+    # the cliffs: pale limestone walls, grass on top, a few waterfalls of glow lichen-green moss
+    base = Vox()
+    for x in range(-45, 46):
+        for z in range(-45, 46):
+            r = math.hypot(x, z)
+            if r < 35 or r > 44:
+                continue
+            base.column(x, z, SEABED + 1, WATER_TOP - 2, 'minecraft:stone')
+            cx, cz = x - x % 2 + 1, z - z % 2 + 1
+            rc = math.hypot(cx, cz)
+            a = math.atan2(cz, cx)
+            peak = 12 + 14 * smooth_noise(a, 11, 42) + 5 * smooth_noise(a, 37, 43)
+            rise = max(0.0, min(1.0, (rc - 35) / 3.5))
+            h = int(round(peak * rise))
+            h = h - h % 2
+            if h <= -1:
+                continue
+            band = 'minecraft:calcite' if _h(x // 3, z // 3, 44) < 0.6 else 'minecraft:diorite'
+            v.column(x, z, WATER_TOP - 1, h - 1, band)
+            v.set(x, h, z, 'minecraft:moss_block' if smooth_noise(a, 7, 45) > 0.45 else 'minecraft:grass_block')
+    v.extra = base
+    return v
+
+
+# ---------------------------------------------------------------- Timingila: rings of gold on a dark sea
+def rings():
+    v = Vox()
+    # a lotus dais in the middle: gold over dark prismarine
+    disk(v, 0, 0, 6.5, WATER_TOP, [lambda x, z: 'minecraft:gold_block' if math.hypot(x, z) < 2.2 else
+                                   ('minecraft:cut_sandstone' if math.hypot(x, z) < 5 else 'minecraft:dark_prismarine'),
+                                   'minecraft:dark_prismarine', 'minecraft:dark_prismarine'], seed=60)
+    for i in range(8):
+        a = math.radians(45 * i)
+        x, z = round(5.6 * math.cos(a)), round(5.6 * math.sin(a))
+        v.set(x, 0, z, 'minecraft:sea_lantern' if i % 2 else 'minecraft:gold_block')
+    # two walkable rings, broken in places so the water shows through
+    for R, gap_seed in ((14, 61), (24, 62)):
+        for x in range(-R - 2, R + 3):
+            for z in range(-R - 2, R + 3):
+                d = math.hypot(x, z)
+                if abs(d - R) > 1.1:
+                    continue
+                a = math.atan2(z, x)
+                if smooth_noise(a, 12, gap_seed) < 0.18:
+                    continue
+                v.set(x, WATER_TOP, z, 'minecraft:gold_block' if abs(d - R) < 0.45 else 'minecraft:smooth_sandstone')
+                v.set(x, WATER_TOP - 1, z, 'minecraft:dark_prismarine')
+    # spokes of the wheel: narrow bridges from the dais to the inner ring
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        for k in range(6, 14):
+            x, z = round(k * math.cos(a)), round(k * math.sin(a))
+            v.set(x, WATER_TOP, z, 'minecraft:cut_sandstone')
+    # the far shore: gilded dark cliffs with gold veins
+    base = Vox()
+    for x in range(-45, 46):
+        for z in range(-45, 46):
+            r = math.hypot(x, z)
+            if r < 36 or r > 44:
+                continue
+            base.column(x, z, SEABED + 1, WATER_TOP - 2, 'minecraft:blackstone')
+            cx, cz = x - x % 2 + 1, z - z % 2 + 1
+            rc = math.hypot(cx, cz)
+            a = math.atan2(cz, cx)
+            peak = 8 + 10 * smooth_noise(a, 9, 63)
+            rise = max(0.0, min(1.0, (rc - 36) / 4.0))
+            h = int(round(peak * rise))
+            h = h - h % 2
+            if h <= -1:
+                continue
+            vein = _h(x, z, 64) < 0.06
+            v.column(x, z, WATER_TOP - 1, h - 1, 'minecraft:gilded_blackstone' if vein else 'minecraft:polished_blackstone')
+            v.set(x, h, z, 'minecraft:gold_block' if smooth_noise(a, 24, 65) > 0.8 else 'minecraft:polished_blackstone_bricks')
+    v.extra = base
+    return v
+
+
+ARENAS = {'fjord': fjord, 'cliffs': cliffs, 'rings': rings}
 # where players land (relative), facing north toward where the boss rises
-SPAWN = {'fjord': (0.5, 0.0, 3.5)}
+SPAWN = {'fjord': (0.5, 0.0, 3.5), 'cliffs': (0.5, 0.0, 3.5), 'rings': (0.5, 0.0, 3.5)}
