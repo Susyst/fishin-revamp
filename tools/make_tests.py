@@ -302,6 +302,7 @@ def build(outdir):
                *check('leviathan hitboxes all removed', 'unless entity @e[type=minecraft:interaction,tag=ip.lhit]')] if tier == 4 else []),
             *check(f'boss tier {tier} death flow removed it', f'unless entity @e[tag={tag}]'),
             *check(f'boss tier {tier} left no parts behind', 'unless entity @e[tag=ip.boss_part]'),
+            *check(f'boss tier {tier} left no body hitboxes behind', 'unless entity @e[tag=ip.bpart]'),
             *check(f'boss tier {tier} left no minions behind', 'unless entity @e[tag=ip.minion]'),
         ], wait=5)
 

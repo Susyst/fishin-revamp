@@ -516,9 +516,11 @@ def common(dp):
     # removes the boss's attacks, minions and walls; #u = boss uid
     dp.fn('boss/cleanup', [
         'execute as @e[tag=ip.fx] if score @s ip.owner = #u ip.t run kill @s',
+        'execute as @e[type=minecraft:interaction,tag=ip.bpart] if score @s ip.owner = #u ip.t run kill @s',
         'execute as @e[tag=ip.minion] if score @s ip.owner = #u ip.t run function ip:creature/silent_kill',
         'execute if score @s ip.bslot matches 1.. run function ip:boss/bar_hide',
     ])
+    dp.fn('boss/part_use', ['execute on target run scoreboard players set @s ip.rodu 1', 'data remove entity @s interaction'])
     dp.fn('boss/bar_hide', [
         'execute store result storage ip:tmp bb.n int 1 run scoreboard players get @s ip.bslot',
         'function ip:boss/bar_hide_m with storage ip:tmp bb',

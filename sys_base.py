@@ -115,6 +115,8 @@ def build(dp):
         'execute as @e[tag=ip.qpend] run function ip:weapon/squall_flush',
         # the Leviathan's body
         'execute as @e[type=minecraft:interaction,tag=ip.lhit] if data entity @s attack run function ip:boss/leviathan/body_hit',
+        # v0.8.5: a right click on a boss's body box would swallow the click; pass it on to the held weapon
+        'execute as @e[type=minecraft:interaction,tag=ip.lhit] if data entity @s interaction run function ip:boss/part_use',
         'execute as @e[type=minecraft:area_effect_cloud,tag=!ip.aecseen] run function ip:gear/kraken_check',
         'execute if score #t5 ip.var matches 0 as @e[type=minecraft:area_effect_cloud,tag=ip.kraken] at @s run function ip:gear/kraken_tick',
         'execute if score #t5 ip.var matches 0 as @e[tag=ip.drenched] at @s run function ip:gear/drench_tick',
@@ -151,6 +153,7 @@ def build(dp):
         'execute as @e[tag=ip.boss] at @s run function ip:boss/tick_slow',
         'execute as @e[tag=ip.lpart] run function ip:boss/leviathan/orphan',
         'execute as @e[tag=ip.hpart] run function ip:boss/leviathan/orphan',
+        'execute as @e[type=minecraft:interaction,tag=ip.bpart] run function ip:boss/leviathan/orphan',
         'execute as @e[type=minecraft:marker,tag=ip.palt] run function ip:boss/poseidon/orphan',
     ] + (['function ip:mythic/slow'] if MYTHIC_SEA else []))
 

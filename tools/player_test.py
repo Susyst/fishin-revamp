@@ -286,12 +286,14 @@ class Tests:
         self.cmd('kill @e[type=minecraft:husk,tag=pt.dummy]')
 
     def t_mythic_hits(self):
-        """v0.8.5: every kind of weapon hurts the Mythic bosses, aimed where the player sees the body."""
-        bx, by = 197.5, Y
+        """v0.8.5: every kind of weapon hurts the Mythic bosses, aimed where the player SEES the body
+        (the whale's head is ~5 blocks ahead of its hitbox mob)."""
+        bx, by = 170.5, Y
+        reach = {'timingila': (4.2, -4.2), 'kerys': (2.4, None)}
         for bid in ('timingila', 'kerys'):
             self.clean_world()
-            self.reset(x=bx - 8)
-            self.cmd(f'effect give Angler minecraft:resistance infinite 4 true', 'effect give Angler minecraft:regeneration infinite 4 true',
+            self.reset(x=bx + 9)
+            self.cmd('effect give Angler minecraft:resistance infinite 4 true', 'effect give Angler minecraft:regeneration infinite 4 true',
                      'scoreboard players set #me ip.t 0', 'scoreboard players set #won ip.t 0',
                      f'execute positioned {bx} {by} {Z} run function ip:boss/{bid}/spawn')
             q = f'@e[tag=ip.boss,tag=ip.b_{bid},limit=1]'
@@ -299,26 +301,34 @@ class Tests:
             self.check(f'mythic {bid}: spawns and finishes its intro', ok)
             if not ok:
                 continue
-            info = [('Invulnerable', f'data get entity {q} Invulnerable'), ('effects', f'data get entity {q} active_effects'),
-                    ('NoAI', f'data get entity {q} NoAI'), ('armor', f'attribute {q} minecraft:armor get'),
-                    ('scale x100', f'attribute {q} minecraft:scale get 100')]
-            print('[PT] info ' + bid + ' ' + ', '.join(f'{k}={self.s.count(c)}' for k, c in info), flush=True)
+            nparts = self.s.count(f'execute if entity @e[type=minecraft:interaction,tag=ip.bpart_{bid}]')
+            self.check(f'mythic {bid}: has its body hitboxes', (nparts or 0) == (2 if bid == 'timingila' else 1), f'{nparts}')
 
             def hold():
-                # keep it still and quiet: no attacks, no drifting away, facing the bot
-                self.cmd(f'scoreboard players set {q} ip.cd1 9999', f'execute as {q} run function ip:boss/{bid}/attack_end',
-                         f'scoreboard players set {q} ip.cd1 9999',
+                # keep it still and quiet: no attacks, no drifting away, facing the bot (+x)
+                self.cmd(f'execute as {q} run function ip:boss/{bid}/attack_end', f'scoreboard players set {q} ip.cd1 9999',
                          f'tp {q} {bx} {by + 0.5} {Z} -90 0', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.minion]')
+
+            hold()
+            self.wait(4)
+            ry = self.s.count(f'execute as {q} on passengers if entity @s[type=minecraft:item_display] run data get entity @s Pos[1] 100')
+            by_ = self.s.count(f'data get entity {q} Pos[1] 100')
+            px = self.s.count(f'execute as @e[type=minecraft:interaction,tag=ip.bpart_{bid},tag=ip.bpk0,limit=1] run data get entity @s Pos[0] 100')
+            py = self.s.count(f'execute as @e[type=minecraft:interaction,tag=ip.bpart_{bid},tag=ip.bpk0,limit=1] run data get entity @s Pos[1] 100')
+            print(f'[PT] info {bid} hitbox y {by_}, body model y {ry}, front box x {px} y {py} (x100)', flush=True)
+            mid = (ry or by_ * 1) / 100 - 1.8   # the middle of the body the player sees
 
             def hp():
                 return self.s.count(f'data get entity {q} Health 10')
 
-            def trial(name, x, setup, act, look, wait=25, slot_item=None):
+            def trial(name, x, setup, act, look, wait=25, item=None, y=None):
                 self.reset(x=x)
                 self.cmd('effect give Angler minecraft:resistance infinite 4 true', 'effect give Angler minecraft:regeneration infinite 4 true')
+                if y is not None:
+                    self.cmd(f'tp Angler {x} {y} {Z} 90 0')
                 hold()
-                if slot_item:
-                    self.give(slot_item)
+                if item:
+                    self.give(item)
                 for c in setup:
                     self.cmd(c)
                 self.wait(8)
@@ -333,26 +343,39 @@ class Tests:
                 h1 = hp()
                 self.check(f'mythic {bid}: {name} hurts it', h0 is not None and h1 is not None and h1 < h0, f'health x10 {h0} -> {h1}')
                 self.cmd('player Angler stop')
+                self.wait(12)
 
-            face = f'{bx + 4.2} {by + 0.8} {Z}'
-            body = f'{bx} {by + 1.2} {Z}'
-            # melee on the hitbox, and on the front of the body the player actually sees
-            trial('melee at its middle', bx + 3, [], ['player Angler attack once'], body, slot_item='lord_of_the_sea')
-            self.wait(12)
-            trial('melee on the face of its body', bx + 6.3, [], ['player Angler attack once'], face, slot_item='lord_of_the_sea')
-            self.wait(12)
-            for wid, cd in (('driftwood_trident', 'ip.qcd'), ('reefspine_trident', 'ip.qcd'), ('gloomtide_trident', 'ip.qcd'),
-                            ('squall_trident', 'ip.qcd')):
-                trial(f'{wid} thrown at its body', bx + 10, [f'scoreboard players set Angler {cd} 0'],
-                      ['player Angler use continuous'], face, wait=30, slot_item=wid)
-            trial('poseidon trident bolts', bx + 10, ['scoreboard players set Angler ip.pcd 0'], ['player Angler use once'],
-                  face, wait=30, slot_item='poseidon_trident')
+            fx, tx = reach[bid]
+            face = f'{bx + fx} {mid:.2f} {Z}'
+            # the bot stands on a pillar at body height so it can reach what it sees
+            stand = round(mid - 1.0, 2)
+            self.cmd(f'fill {int(bx + fx + 1)} {int(stand) - 1} {int(Z) - 1} {int(bx + fx + 5)} {int(stand) - 1} {int(Z) + 1} minecraft:stone')
+            trial('melee on the front of its body', bx + fx + 2.2, [], ['player Angler attack once'], face,
+                  item='lord_of_the_sea', y=int(stand))
+            if tx is not None:
+                self.cmd(f'fill {int(bx + tx - 5)} {int(stand) - 1} {int(Z) - 1} {int(bx + tx - 1)} {int(stand) - 1} {int(Z) + 1} minecraft:stone')
+                self.reset(x=bx + tx - 2.2)
+                trial('melee on its tail', bx + tx - 2.2, [], ['player Angler attack once'], f'{bx + tx} {mid:.2f} {Z}',
+                      item='lord_of_the_sea', y=int(stand))
+            # right-click weapons aimed straight at the body (the body box must not swallow the click)
+            for wid in ('driftwood_trident', 'reefspine_trident', 'gloomtide_trident', 'squall_trident'):
+                trial(f'{wid} thrown at its body from close', bx + fx + 2.2, ['scoreboard players set Angler ip.qcd 0'],
+                      ['player Angler use continuous'], face, wait=30, item=wid, y=int(stand))
+            trial('poseidon trident bolts', bx + fx + 2.2, ['scoreboard players set Angler ip.pcd 0'], ['player Angler use once'],
+                  face, wait=30, item='poseidon_trident', y=int(stand))
             for wid in ('barnacle_pike', 'coral_polespear', 'abyssal_pike', 'undertow', 'sovereign_pike'):
-                trial(f'{wid} thrust at its body', bx + 7, ['scoreboard players set Angler ip.lcd 0'], ['player Angler use once'],
-                      face, wait=15, slot_item=wid)
-            trial('lord of the sea blink through it', bx + 11, ['scoreboard players set Angler ip.bcd 0'], ['player Angler use once'],
-                  f'{bx - 2} {by + 1.6} {Z}', wait=15, slot_item='lord_of_the_sea')
-            self.cmd(f'execute as {q} run function ip:creature/silent_kill', 'effect clear Angler')
+                trial(f'{wid} thrust at its body', bx + fx + 2.2, ['scoreboard players set Angler ip.lcd 0'], ['player Angler use once'],
+                      face, wait=15, item=wid, y=int(stand))
+            # the Lord of the Sea: blink at the face from range, on open ground
+            self.cmd(f'fill {int(bx + fx + 1)} {int(stand) - 1} {int(Z) - 1} {int(bx + fx + 5)} {int(stand) - 1} {int(Z) + 1} minecraft:air')
+            trial('lord of the sea blink at its face', bx + fx + 9, ['scoreboard players set Angler ip.bcd 0'], ['player Angler use once'],
+                  f'{bx + fx} {by + 1.6} {Z}', wait=15, item='lord_of_the_sea')
+            self.cmd(f'execute as {q} run function ip:boss/die')
+            self.wait(40)
+            self.check(f'mythic {bid}: body hitboxes go with it', not self.q('if entity @e[type=minecraft:interaction,tag=ip.bpart]'))
+            self.cmd(f'execute as {q} run function ip:creature/silent_kill', 'effect clear Angler',
+                     f'fill {int(bx - 12)} {int(stand) - 1} {int(Z) - 1} {int(bx + 12)} {int(stand) - 1} {int(Z) + 1} minecraft:air',
+                     'kill @e[type=minecraft:item]')
             self.wait(10)
 
     def t_riptide(self):

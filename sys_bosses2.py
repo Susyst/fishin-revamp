@@ -155,12 +155,40 @@ def attrs(hp, dmg, scale, speed=None, armor=8.0):
     return 'attributes:[' + ','.join('{id:"minecraft:%s",base:%sd}' % (k, float(v)) for k, v in a) + ']'
 
 
+# v0.8.5: extra hitboxes for bodies much bigger than the invisible mob that carries them (the whale is ~10
+# blocks long on a 2-block-wide hitbox). Interaction boxes placed along the body, relative to the body model
+# (the display riding the mob): (forward, up, width, height). They forward hits to the boss like the
+# Leviathan's segments: melee (body_hit), lashes, thrown tridents, bolts and the Lord of the Sea's blink.
+PARTS = {}
+
+
+def part_summons(bid):
+    out = []
+    for k, (fwd, up, w, h) in enumerate(PARTS.get(bid, ())):
+        out += [f'summon minecraft:interaction ~ ~ ~ {{width:{w}f,height:{h}f,response:1b,'
+                f'Tags:["ip.lhit","ip.bpart","ip.bpart_{bid}","ip.bpk{k}","ip.bpnew"]}}',
+                'scoreboard players operation @e[type=minecraft:interaction,tag=ip.bpnew] ip.owner = @s ip.uid',
+                'tag @e[type=minecraft:interaction,tag=ip.bpnew] remove ip.bpnew']
+    return out
+
+
+def part_ticks(bid):
+    if bid not in PARTS:
+        return []
+    out = ['scoreboard players operation #bo ip.t = @s ip.uid']
+    for k, (fwd, up, w, h) in enumerate(PARTS[bid]):
+        out.append(f'execute on passengers if entity @s[type=minecraft:item_display,tag=ip.boss_part] at @s rotated ~ 0 '
+                   f'positioned ^ ^ ^{fwd} positioned ~ ~{up} ~ as @e[type=minecraft:interaction,tag=ip.bpk{k},tag=ip.bpart_{bid},distance=..16] '
+                   f'if score @s ip.owner = #bo ip.t run tp @s ~ ~ ~')
+    return out
+
+
 def spawn_fns(dp, bid, summon):
     dp.fn(f'boss/{bid}/spawn', [summon, 'execute as @e[tag=ip.new,tag=ip.boss] at @s run function ip:boss/setup',
                                 f'execute as @e[tag=ip.b_{bid},tag=ip.intro,sort=nearest,limit=1] at @s run function ip:boss/{bid}/dress'])
     dp.fn(f'boss/{bid}/dress', [rider(bid), 'ride @e[type=minecraft:item_display,tag=ip.bnew,limit=1] mount @s',
                                 'tag @e[type=minecraft:item_display,tag=ip.bnew] remove ip.bnew',
-                                'scoreboard players set @s ip.anim 0', 'scoreboard players set @s ip.bob 0'])
+                                'scoreboard players set @s ip.anim 0', 'scoreboard players set @s ip.bob 0'] + part_summons(bid))
 
 
 def common_tick(bid, bob=0.0):
@@ -169,7 +197,7 @@ def common_tick(bid, bob=0.0):
     # copy the yaw: in 26.3 a relative "rotate @s ~" is relative to the passenger itself, so it never turned
     out = ['data modify storage ip:tmp yaw set from entity @s Rotation[0]',
            'execute on passengers run data modify entity @s Rotation[0] set from storage ip:tmp yaw',
-           f'execute if entity @s[nbt={{HurtTime:10s}}] run playsound {snd} hostile @a[distance=..40] ~ ~ ~ 1.4 {pitch}']
+           f'execute if entity @s[nbt={{HurtTime:10s}}] run playsound {snd} hostile @a[distance=..40] ~ ~ ~ 1.4 {pitch}'] + part_ticks(bid)
     if bob:
         ty = BODY[bid][2]
         out += ['scoreboard players add @s ip.bob 1',
