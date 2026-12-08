@@ -378,6 +378,63 @@ class Tests:
                      'kill @e[type=minecraft:item]')
             self.wait(10)
 
+    def t_mythic_trip(self, n, bid, gift, die=False):
+        """v0.8.5 sweep: the whole Mythic trip on a real server: hook it with the Mythcaller Rod, the sea drags
+        you to its arena, it rises, you win, you get its gift, the whirlpool sends you home (and, with die=True,
+        dying in the Mythic Sea keeps your items and brings you home)."""
+        self.reset()
+        self.clean_world()
+        self.cmd('execute as Angler run function ip:admin/mythbound', f'scoreboard players set #mythfix ip.var {n}',
+                 'tag Angler add pt.auto', 'effect give Angler minecraft:resistance infinite 4 true',
+                 'effect give Angler minecraft:water_breathing infinite 0 true')
+        g0 = self.count(gift)
+        if not self.fish(f'mythic {bid}', 'mythcaller_rod', (0, 0, 999)):
+            return
+        self.until('unless score Angler ip.sg matches 1..', 45)
+        ok = self.until('if entity @a[name=Angler,tag=ip.inmyth]', 20)
+        self.check(f'mythic trip {bid}: the sea drags the angler to the Mythic Sea', ok)
+        if not ok:
+            self.cmd('scoreboard players reset #mythfix ip.var')
+            return
+        self.check(f'mythic trip {bid}: the angler is in the Mythic Sea dimension',
+                   self.q('in ip:mythic_sea if entity @a[name=Angler,distance=0..]'))
+        ok = self.until(f'if entity @e[tag=ip.boss,tag=ip.b_{bid},tag=!ip.intro]', 25)
+        self.check(f'mythic trip {bid}: the boss rises in its arena', ok)
+        self.check(f'mythic trip {bid}: keep_inventory is on during the fight', self.q('if score #kiset ip.var matches 1'))
+        if die and ok:
+            self.give('mythcaller_rod')
+            self.cmd('effect clear Angler minecraft:resistance', 'kill Angler')
+            self.wait(40)
+            if not self.q('if entity @a[name=Angler]'):
+                self.spawn_bot('Angler', DOCK_X, Z)
+            back = self.until('in minecraft:overworld if entity @a[name=Angler,distance=0..,tag=!ip.inmyth]', 15)
+            self.check(f'mythic trip {bid}: dying there brings you home', back)
+            self.check(f'mythic trip {bid}: dying there keeps your items', self.count('mythcaller_rod') >= 1)
+            self.cmd(f'execute as @e[tag=ip.b_{bid}] run item replace entity @s weapon.offhand with minecraft:air')
+            closed = self.until('unless entity @e[type=minecraft:marker,tag=ip.marena]', 30)
+            self.check(f'mythic trip {bid}: the arena closes after the fight', closed)
+        elif ok:
+            # the win: its death protection is used up
+            self.cmd(f'execute as @e[tag=ip.b_{bid}] run item replace entity @s weapon.offhand with minecraft:air')
+            gone = self.until(f'unless entity @e[tag=ip.b_{bid}]', 20)
+            self.check(f'mythic trip {bid}: the boss dies', gone)
+            self.wait(40)
+            self.check(f'mythic trip {bid}: you get its gift', self.count(gift) > g0, f'{g0} -> {self.count(gift)}')
+            home = self.until('in minecraft:overworld if entity @a[name=Angler,distance=0..,tag=!ip.inmyth]', 30)
+            self.check(f'mythic trip {bid}: the whirlpool sends you home', home)
+            if home:
+                x = self.s.count('data get entity Angler Pos[0] 10')
+                self.check(f'mythic trip {bid}: home is where you left from', x is not None and abs(x - int(DOCK_X * 10)) <= 30, f'x10 {x}')
+        self.wait(20)
+        self.check(f'mythic trip {bid}: keep_inventory is back to the server setting', self.q('unless score #kiset ip.var matches 1'))
+        self.check(f'mythic trip {bid}: nothing left behind',
+                   not self.q('if entity @e[tag=ip.boss]') and not self.q('if entity @e[type=minecraft:interaction,tag=ip.bpart]')
+                   and not self.q('if entity @e[tag=ip.boss_part]') and not self.q('if entity @e[tag=ip.mtrip]'))
+        self.cmd('scoreboard players reset #mythfix ip.var', 'tag Angler remove pt.auto')
+        if not self.q('if entity @a[name=Angler]'):
+            self.spawn_bot('Angler', DOCK_X, Z)
+
+
     def t_riptide(self):
         self.reset()
         self.give('riptide_feather', n=3)
@@ -790,6 +847,9 @@ class Tests:
                  lambda: self.t_boss('coral_rod', 'venomfin', 2, fix=2, strict=False),
                  lambda: self.t_boss('abyssal_rod', 'gloomjaw', 3, fix=2, strict=False),
                  lambda: self.t_boss('stormcaller_rod', 'thunderhide', 4, fix=2, strict=False),
+                 lambda: self.t_mythic_trip(1, 'hringorm', 'coil_rune'),
+                 lambda: self.t_mythic_trip(2, 'kerys', 'heart_of_deep', die=True),
+                 lambda: self.t_mythic_trip(3, 'timingila', 'swallowed_sun'),
                  self.t_crowd]
         for st in steps:
             name = getattr(st, '__name__', 'boss')
