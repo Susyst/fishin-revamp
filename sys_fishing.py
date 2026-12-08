@@ -471,8 +471,8 @@ def currents(dp):
     ])
     dp.fn('fish/cur_wake_age', [
         'scoreboard players operation #o ip.t = @s ip.owner',
-        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..6] run function ip:fish/wglow_kill',
-        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..6] run kill @s',
+        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..9] run function ip:fish/wglow_kill',
+        'execute unless entity @e[type=minecraft:fishing_bobber,tag=ip.held,distance=..9] run kill @s',
     ])
     dp.tag('block', 'open_air', ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'])
 
