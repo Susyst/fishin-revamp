@@ -287,9 +287,9 @@ def build(dp):
     page(dp, 'chests', 'Sea Chests', [
         msg(txt('Sometimes a catch is a chest instead of a fish (2% + Treasure Chance).',
                 'A higher Tide makes better chests more likely. Right click to open.')),
-        item_body('sea_chest', 'Materials, enchanted materials, Sea Salt and books.'),
-        item_body('great_sea_chest', 'Better books, equipment, movement items, sometimes a Calling of the Sea.'),
-        item_body('will_of_ocean', 'Always a Calling of the Sea, and a chance at a chest-only item.'),
+        item_body('sea_chest', 'Materials, enchanted materials, Sea Salt, books, and rarely an early weapon.'),
+        item_body('great_sea_chest', 'Better books, equipment, movement items, sometimes a weapon or a Calling of the Sea.'),
+        item_body('will_of_ocean', 'Always a Calling of the Sea, a chance at a chest-only item, and a 30% chance at a weapon.'),
         item_body('tidal_cache', 'From the Wave Warden: Booster Pearls, chest-only books, top materials.'),
         item_body('tidewalker_boots', 'Chest-only: sneak to walk on water.'),
         item_body('pearl_abyss', 'Chest-only: your Tide never drains.'),
@@ -474,7 +474,9 @@ def chest_loot(dp):
            w(vitem('gold_ingot', (2, 4)), 4), book('anglers_call', 1, 2), book('deep_pull', 1, 2),
            book('sunken_riches', 1, 2), book('tidebreaker', 1, 2), vbook('luck_of_the_sea', 2, 2), vbook('lure', 2, 2),
            book('treasure_sense', 1, 2), book('seastride', 1, 1), book('bountiful', 1, 1)],
-          rolls={'type': 'minecraft:uniform', 'min': 2, 'max': 3})]})
+          rolls={'type': 'minecraft:uniform', 'min': 2, 'max': 3}),
+        # v0.7.2 (playtest: weapons never showed up in chests): a rare early weapon
+        p([item('kelp_whip'), item('driftwood_trident')], chance=0.05)]})
     dp.loot('chests/great_sea_chest', {'type': 'minecraft:chest', 'pools': [
         p([w(item('ench_cod', (2, 3)), 6), w(item('ench_salmon', (1, 2)), 6), w(item('ench_prismarine'), 5),
            w(item('ench_ink'), 5), w(item('reef_scale', (2, 4)), 8), book('anglers_call', 2, 3), book('anglers_call', 3, 1),
@@ -488,10 +490,13 @@ def chest_loot(dp):
            book('seastride', 2, 1), book('treasure_sense', 1, 1)],
           rolls=3),
         p([calling], chance=0.08),
+        p([item('brine_cannon'), item('bubble_wand'), item('coral_polespear'), item('kelp_whip'), item('driftwood_trident')],
+          chance=0.12),
         p([item('will_of_ocean')], chance=0.02)]})
     dp.loot('chests/will_of_ocean', {'type': 'minecraft:chest', 'pools': [
         p([calling]),
         p([item('tidewalker_boots'), item('pearl_abyss'), item('mermaid_comb'), item('kraken_ink', 2)], chance=0.35),
+        p([item('abyssal_geyser'), item('siren_chord'), item('anchor_mace'), item('coral_polespear'), item('bubble_wand')], chance=0.3),
         p([w(book('anglers_call', 4), 3), w(book('anglers_call', 5), 1), w(book('tidebreaker', 4), 3), w(book('tidebreaker', 5), 1),
            w(book('brine_skin', 4), 2), w(book('deep_pull', 3), 3), w(book('sunken_riches', 3), 3), w(book('current', 3), 2),
            w(item('heart_of_deep'), 3), w(item('ench_salmon', (3, 4)), 4), w(item('ench_prismarine', (2, 3)), 3),
