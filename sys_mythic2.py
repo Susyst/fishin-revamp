@@ -36,8 +36,8 @@ V.BOSS_PAL.update({'kerys': 'venom', 'timingila': 'gold'})
 BODY.update({'kerys': ('kerys_body', 3.2, -1.2), 'timingila': ('timingila_body', 3.6, -1.6)})
 # v0.8.5: the whale's head reaches ~5 blocks ahead of its hitbox and its tail ~5 behind; the squid's arms reach
 # ~3 ahead. Boxes cover what the player sees (positions are from the body model, at the water line).
-PARTS.update({'timingila': [(3.3, -3.5, 3.8, 3.6), (-3.4, -3.5, 3.6, 3.4)],
-              'kerys': [(2.2, -3.0, 3.0, 3.4)]})
+PARTS.update({'timingila': [(3.3, 0, -3.5, 3.8, 3.6), (-3.4, 0, -3.5, 3.6, 3.4)],
+              'kerys': [(2.2, 0, -3.0, 3.0, 3.4)]})
 HURT.update({'kerys': ('minecraft:entity.squid.hurt', 0.4), 'timingila': ('minecraft:entity.ravager.hurt', 0.5)})
 LINES.update({
     'kerys': dict(intro='Little boats. Little bones. The strait has room for both.',

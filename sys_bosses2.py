@@ -157,14 +157,20 @@ def attrs(hp, dmg, scale, speed=None, armor=8.0):
 
 # v0.8.5: extra hitboxes for bodies much bigger than the invisible mob that carries them (the whale is ~10
 # blocks long on a 2-block-wide hitbox). Interaction boxes placed along the body, relative to the body model
-# (the display riding the mob): (forward, up, width, height). They forward hits to the boss like the
+# (the display riding the mob): (forward, side, up, width, height). They forward hits to the boss like the
 # Leviathan's segments: melee (body_hit), lashes, thrown tridents, bolts and the Lord of the Sea's blink.
-PARTS = {}
+PARTS = {
+    # v0.8.5 sweep: the tier 1-4 bodies are 4-11 blocks across on hitboxes 1-4 blocks wide
+    'mossback': [(1.4, 0, -4.0, 4.0, 3.7), (-1.3, 0, -4.0, 3.4, 3.7)],
+    'venomfin': [(0.65, 0, -3.7, 4.4, 4.1)],
+    'gloomjaw': [(1.9, 0, -3.6, 3.6, 4.4), (-0.8, 0, -3.6, 3.0, 4.4)],
+    'thunderhide': [(3.0, 0, -3.0, 2.8, 2.0), (-3.6, 0, -3.0, 3.6, 2.0), (0, 3.7, -3.0, 3.4, 2.0), (0, -3.7, -3.0, 3.4, 2.0)],
+}
 
 
 def part_summons(bid):
     out = []
-    for k, (fwd, up, w, h) in enumerate(PARTS.get(bid, ())):
+    for k, (fwd, side, up, w, h) in enumerate(PARTS.get(bid, ())):
         out += [f'summon minecraft:interaction ~ ~ ~ {{width:{w}f,height:{h}f,response:1b,'
                 f'Tags:["ip.lhit","ip.bpart","ip.bpart_{bid}","ip.bpk{k}","ip.bpnew"]}}',
                 'scoreboard players operation @e[type=minecraft:interaction,tag=ip.bpnew] ip.owner = @s ip.uid',
@@ -176,9 +182,9 @@ def part_ticks(bid):
     if bid not in PARTS:
         return []
     out = ['scoreboard players operation #bo ip.t = @s ip.uid']
-    for k, (fwd, up, w, h) in enumerate(PARTS[bid]):
+    for k, (fwd, side, up, w, h) in enumerate(PARTS[bid]):
         out.append(f'execute on passengers if entity @s[type=minecraft:item_display,tag=ip.boss_part] at @s rotated ~ 0 '
-                   f'positioned ^ ^ ^{fwd} positioned ~ ~{up} ~ as @e[type=minecraft:interaction,tag=ip.bpk{k},tag=ip.bpart_{bid},distance=..16] '
+                   f'positioned ^{side} ^ ^{fwd} positioned ~ ~{up} ~ as @e[type=minecraft:interaction,tag=ip.bpk{k},tag=ip.bpart_{bid},distance=..16] '
                    f'if score @s ip.owner = #bo ip.t run tp @s ~ ~ ~')
     return out
 

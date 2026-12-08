@@ -289,8 +289,11 @@ class Tests:
         """v0.8.5: every kind of weapon hurts the Mythic bosses, aimed where the player SEES the body
         (the whale's head is ~5 blocks ahead of its hitbox mob)."""
         bx, by = 170.5, Y
-        reach = {'timingila': (4.2, -4.2), 'kerys': (2.4, None)}
-        for bid in ('timingila', 'kerys'):
+        # boss: (front of the body, back of the body or None, middle height below the body model, parts, full weapon sweep)
+        reach = {'timingila': (4.2, -4.2, 1.8, 2, True), 'kerys': (2.4, None, 1.8, 1, True),
+                 'mossback': (2.8, -1.9, 2.15, 2, False), 'venomfin': (2.4, None, 1.65, 1, False),
+                 'gloomjaw': (3.1, -1.8, 1.4, 2, False), 'thunderhide': (3.8, -4.6, 2.05, 4, False)}
+        for bid in reach:
             self.clean_world()
             self.reset(x=bx + 9)
             self.cmd('effect give Angler minecraft:resistance infinite 4 true', 'effect give Angler minecraft:regeneration infinite 4 true',
@@ -302,7 +305,7 @@ class Tests:
             if not ok:
                 continue
             nparts = self.s.count(f'execute if entity @e[type=minecraft:interaction,tag=ip.bpart_{bid}]')
-            self.check(f'mythic {bid}: has its body hitboxes', (nparts or 0) == (2 if bid == 'timingila' else 1), f'{nparts}')
+            self.check(f'mythic {bid}: has its body hitboxes', (nparts or 0) == reach[bid][3], f'{nparts}')
 
             def hold():
                 # keep it still and quiet: no attacks, no drifting away, facing the bot (+x)
@@ -316,7 +319,7 @@ class Tests:
             px = self.s.count(f'execute as @e[type=minecraft:interaction,tag=ip.bpart_{bid},tag=ip.bpk0,limit=1] run data get entity @s Pos[0] 100')
             py = self.s.count(f'execute as @e[type=minecraft:interaction,tag=ip.bpart_{bid},tag=ip.bpk0,limit=1] run data get entity @s Pos[1] 100')
             print(f'[PT] info {bid} hitbox y {by_}, body model y {ry}, front box x {px} y {py} (x100)', flush=True)
-            mid = (ry or by_ * 1) / 100 - 1.8   # the middle of the body the player sees
+            mid = (ry or by_ * 1) / 100 - reach[bid][2]   # the middle of the body the player sees
 
             def hp():
                 return self.s.count(f'data get entity {q} Health 10')
@@ -345,36 +348,39 @@ class Tests:
                 self.cmd('player Angler stop')
                 self.wait(12)
 
-            fx, tx = reach[bid]
+            fx, tx, _, _, full = reach[bid]
             face = f'{bx + fx} {mid:.2f} {Z}'
             # the bot stands on a pillar at body height so it can reach what it sees
             stand = round(mid - 1.0, 2)
-            self.cmd(f'fill {int(bx + fx + 1)} {int(stand) - 1} {int(Z) - 1} {int(bx + fx + 5)} {int(stand) - 1} {int(Z) + 1} minecraft:stone')
+            pyl = max(int(stand) - 1, int(Y))    # the pillar top; never dig into the ground
+            stand = pyl + 1
+            self.cmd(f'fill {int(bx + fx + 1)} {pyl} {int(Z) - 1} {int(bx + fx + 5)} {pyl} {int(Z) + 1} minecraft:stone')
             trial('melee on the front of its body', bx + fx + 2.2, [], ['player Angler attack once'], face,
                   item='lord_of_the_sea', y=int(stand))
             if tx is not None:
-                self.cmd(f'fill {int(bx + tx - 5)} {int(stand) - 1} {int(Z) - 1} {int(bx + tx - 1)} {int(stand) - 1} {int(Z) + 1} minecraft:stone')
+                self.cmd(f'fill {int(bx + tx - 5)} {pyl} {int(Z) - 1} {int(bx + tx - 1)} {pyl} {int(Z) + 1} minecraft:stone')
                 self.reset(x=bx + tx - 2.2)
                 trial('melee on its tail', bx + tx - 2.2, [], ['player Angler attack once'], f'{bx + tx} {mid:.2f} {Z}',
                       item='lord_of_the_sea', y=int(stand))
             # right-click weapons aimed straight at the body (the body box must not swallow the click)
-            for wid in ('driftwood_trident', 'reefspine_trident', 'gloomtide_trident', 'squall_trident'):
+            for wid in (('driftwood_trident', 'reefspine_trident', 'gloomtide_trident', 'squall_trident') if full else ('driftwood_trident',)):
                 trial(f'{wid} thrown at its body from close', bx + fx + 2.2, ['scoreboard players set Angler ip.qcd 0'],
                       ['player Angler use continuous'], face, wait=30, item=wid, y=int(stand))
-            trial('poseidon trident bolts', bx + fx + 2.2, ['scoreboard players set Angler ip.pcd 0'], ['player Angler use once'],
-                  face, wait=30, item='poseidon_trident', y=int(stand))
-            for wid in ('barnacle_pike', 'coral_polespear', 'abyssal_pike', 'undertow', 'sovereign_pike'):
+            if full:
+                trial('poseidon trident bolts', bx + fx + 2.2, ['scoreboard players set Angler ip.pcd 0'], ['player Angler use once'],
+                      face, wait=30, item='poseidon_trident', y=int(stand))
+            for wid in (('barnacle_pike', 'coral_polespear', 'abyssal_pike', 'undertow', 'sovereign_pike') if full else ('barnacle_pike',)):
                 trial(f'{wid} thrust at its body', bx + fx + 2.2, ['scoreboard players set Angler ip.lcd 0'], ['player Angler use once'],
                       face, wait=15, item=wid, y=int(stand))
             # the Lord of the Sea: blink at the face from range, on open ground
-            self.cmd(f'fill {int(bx + fx + 1)} {int(stand) - 1} {int(Z) - 1} {int(bx + fx + 5)} {int(stand) - 1} {int(Z) + 1} minecraft:air')
+            self.cmd(f'fill {int(bx + fx + 1)} {pyl} {int(Z) - 1} {int(bx + fx + 5)} {pyl} {int(Z) + 1} minecraft:air')
             trial('lord of the sea blink at its face', bx + fx + 9, ['scoreboard players set Angler ip.bcd 0'], ['player Angler use once'],
                   f'{bx + fx} {by + 1.6} {Z}', wait=15, item='lord_of_the_sea')
             self.cmd(f'execute as {q} run function ip:boss/die')
             self.wait(40)
             self.check(f'mythic {bid}: body hitboxes go with it', not self.q('if entity @e[type=minecraft:interaction,tag=ip.bpart]'))
             self.cmd(f'execute as {q} run function ip:creature/silent_kill', 'effect clear Angler',
-                     f'fill {int(bx - 12)} {int(stand) - 1} {int(Z) - 1} {int(bx + 12)} {int(stand) - 1} {int(Z) + 1} minecraft:air',
+                     f'fill {int(bx - 12)} {pyl} {int(Z) - 1} {int(bx + 12)} {pyl} {int(Z) + 1} minecraft:air',
                      'kill @e[type=minecraft:item]')
             self.wait(10)
 
