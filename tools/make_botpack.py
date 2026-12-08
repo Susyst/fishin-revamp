@@ -60,6 +60,8 @@ def main(out):
     write(base, 'data/ipbot/function/tick.mcfunction', '\n'.join([
         'execute if entity @e[type=minecraft:text_display,tag=ip.bite] run scoreboard players add #bite pt 1',
         'execute if entity @e[type=minecraft:item_display,tag=ip.worb] run scoreboard players add #wake pt 1',
+        'execute if entity @e[type=minecraft:fishing_bobber,tag=ip.held] run scoreboard players add #held pt 1',
+        'execute if entity @e[type=minecraft:marker,tag=ip.wake] run scoreboard players add #wmk pt 1',
         'execute if entity @e[tag=ip.fx_warn] run scoreboard players add #warn pt 1',
         'execute if entity @e[tag=ip.boss,scores={ip.phase=1..}] run scoreboard players set #phase2 pt 1',
         'execute as @e[type=minecraft:fishing_bobber,tag=ip.hk] at @s if block ~ ~ ~ minecraft:water run function ipbot:bobber',
