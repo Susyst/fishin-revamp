@@ -272,34 +272,34 @@ Item('driftwood_rod', 'minecraft:fishing_rod', 'Driftwood Rod', 'uncommon', 'FIS
      stats={'scc': 5}, data={'rod': '1'},
      desc=['Sea-worn wood that the Shoreline', 'answers to. Catches build your Tide.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline', 'aqua')),
-                 line(('Most likely Full Tide boss: ', 'gray'), ('Brinebeard', 'red'))],
+                 line(('Full Tide bosses: ', 'gray'), ('Brinebeard or Old Mossback', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 1}}, **HIDE_GEAR))
 Item('coral_rod', 'minecraft:fishing_rod', 'Coral Rod', 'rare', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 10, 'tg': 25, 'sz': 15}, data={'rod': '2'},
      desc=['Living coral wound around a hook.', 'The Reef wakes up when it bites.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef', 'aqua')),
-                 line(('Most likely Full Tide boss: ', 'gray'), ('The Coral Matriarch', 'red'))],
+                 line(('Full Tide bosses: ', 'gray'), ('The Coral Matriarch or the Venomfin', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 2}}, **HIDE_GEAR))
 
 Item('abyssal_rod', 'minecraft:fishing_rod', 'Abyssal Rod', 'epic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 15, 'tg': 25, 'sz': 25}, data={'rod': '3'},
      desc=['A spine from the deep, strung', 'with glowing line. What it pulls', 'up drops more.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('Shoreline, Reef, Abyss', 'aqua')),
-                 line(('Most likely Full Tide boss: ', 'gray'), ('The Siren Queen', 'red'))],
+                 line(('Full Tide bosses: ', 'gray'), ('The Siren Queen or Gloomjaw', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 3}}, **HIDE_GEAR))
 
 Item('stormcaller_rod', 'minecraft:fishing_rod', 'Stormcaller Rod', 'legendary', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 20, 'tg': 30, 'sz': 30}, data={'rod': '4'},
      desc=['A lightning rod with a hook.', 'During a Storm Conch it doubles', 'your Sea Creature Chance.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Most likely Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+                 line(('Full Tide bosses: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 4}}, **HIDE_GEAR))
 
 Item('poseidon_rod', 'minecraft:fishing_rod', "Poseidon's Rod", 'mythic', 'FISHING ROD', stack=1, model='rod',
      stats={'scc': 25, 'tg': 40, 'sz': 40}, data={'rod': '5'},
      desc=['The sea god\'s own line. The', 'fastest bites there are, and', 'Full Tide gives you Strength II', 'for 10 seconds.'],
      extra_lore=[line(('Sea creatures: ', 'gray'), ('All seas, Tempest', 'aqua')),
-                 line(('Most likely Full Tide boss: ', 'gray'), ('The Leviathan', 'red'))],
+                 line(('Full Tide bosses: ', 'gray'), ('The Leviathan or Thunderhide', 'red'))],
      comps=dict(ROD_COMMON, **{'minecraft:enchantments': {'ip:quick_bite': 5}}, **HIDE_GEAR))
 
 # =============================================================== rod weapons

@@ -418,6 +418,19 @@ def items(rp):
         else:
             rp.json(f'assets/ip/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': tex}})
             rp.json(f'assets/ip/items/{name}.json', item_def(f'ip:item/{name}'))
+    # v0.7.1: the recipe book shows ingredients as bare base items. Each material sits on its own op-only base
+    # (command blocks, jigsaw, infested blocks...), so dress that base as the material it stands for.
+    import items as _items
+    bases = {}
+    for it in _items.ITEMS.values():
+        bases.setdefault(it.base, []).append(it.id)
+    op_only = {'command_block', 'chain_command_block', 'repeating_command_block', 'structure_block', 'structure_void',
+               'test_block', 'test_instance_block', 'debug_stick', 'jigsaw', 'barrier', 'light', 'petrified_oak_slab',
+               'reinforced_deepslate'}
+    for base, ids in sorted(bases.items()):
+        short = base.split(':')[1]
+        if len(ids) == 1 and ids[0] in T and (short in op_only or short.startswith('infested_')):
+            rp.json(f'assets/minecraft/items/{short}.json', item_def(f'ip:item/{ids[0]}'))
     # armor worn layers + equipment assets
     for (layer, setname), im in items_art.LAYERS.items():
         rp.png(f'assets/ip/textures/entity/equipment/{layer}/{setname}.png', im)

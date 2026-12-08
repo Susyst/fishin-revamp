@@ -55,8 +55,12 @@ def build(dp):
         'function ip:setup/bossbars',
         'function ip:setup/conch_bar',
         'schedule function ip:tick_slow 20t replace',
+        # every pack recipe shows in the recipe book from the start (also for players online during a /reload)
+        'execute as @a run function ip:player/recipes',
     ]
     dp.fn('load', lines)
+    recs = sorted(p.split('/')[-1][:-5] for p in dp.files if p.startswith('data/ip/recipe/'))
+    dp.fn('player/recipes', [f'recipe give @s ip:{r}' for r in recs])
     dp.fn('setup/first_load', [
         'scoreboard players set #pid ip.var 0',
         'scoreboard players set #uid ip.var 0',
@@ -141,6 +145,7 @@ def build(dp):
     # ------------------------------------------------------------ player
     dp.fn('player/init', [
         'tag @s add ip.init',
+        'function ip:player/recipes',
         'scoreboard players add #pid ip.var 1',
         'scoreboard players operation @s ip.pid = #pid ip.var',
         'scoreboard players set @s ip.tide 0',
@@ -232,6 +237,7 @@ def build(dp):
     dp.fn('player/rejoin', [
         'scoreboard players set @s ip.leave 0',
         'function ip:player/rp_check',
+        'function ip:player/recipes',
         'execute if score @s ip.sg matches 1.. run function ip:struggle/cancel',
     ])
 
