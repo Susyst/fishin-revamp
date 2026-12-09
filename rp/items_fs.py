@@ -747,3 +747,21 @@ def build():
     T['hringorm_coil'] = sprite(BRACE, pal(ICE, CYAN[:4] + ('#FF5A5A',), MYTHH))
     T.update(build_v2())
     return T
+
+
+def calm(im, sat=0.8, top=0.86):
+    """v0.8.7: tone a sprite down: less saturation and highlights capped below white (no flashy glints)."""
+    import colorsys
+    im = im.convert('RGBA')
+    px = im.load()
+    for y in range(im.size[1]):
+        for x in range(im.size[0]):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if l > 0.7:
+                l = 0.7 + (l - 0.7) * (top - 0.7) / 0.3
+            r2, g2, b2 = colorsys.hls_to_rgb(h, l, s_ * sat)
+            px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+    return im

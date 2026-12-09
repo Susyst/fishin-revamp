@@ -428,16 +428,17 @@ def sounds(rp):
 # ====================================================================== items
 def items(rp):
     T = items_art.build()
-    # v0.8.3: Furfsky-style 16x16 pixel art. Vanilla-shaped sprites stay as drawn (no glow pass); the hand-placed
-    # set in items_fs replaces gear; the old 32-unit HD renders only fill items nothing else draws.
+    # v0.8.7: back to the v0.8.2 set the user liked (lunar-styled sprites + 32-unit renders), calmed down:
+    # less saturation, no near-white glints
+    import lunar
+    T = {n: (lunar.stylize_item(im) if im.size[0] <= 32 and im.size[1] <= 32 else im) for n, im in T.items()}
     import items_hd
-    import items_fs
     import items as _it
-    for n, im in items_hd.build().items():
-        if n not in T and (n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS)):
-            T[n] = im
-    T = {n: items_fs.unify(im) for n, im in T.items()}
-    T.update(items_fs.build())
+    T.update({n: im for n, im in items_hd.build().items() if n in T or n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS)})
+    import items_fs
+    fs = items_fs.build()
+    T.update({n: fs[n] for n in ('sea_chest', 'great_sea_chest', 'tidal_cache', 'will_of_ocean') if n in fs and n not in T})
+    T = {n: items_fs.calm(im) for n, im in T.items()}
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:
