@@ -752,6 +752,7 @@ def thunderhide(dp):
     ]
     dp.fn(f'boss/{bid}/height', height)
     dp.fn(f'boss/{bid}/fly', [
+        'execute if entity @s[tag=ip.still] run return 0',   # held in place (tests and admin)
         f'function {B}/height',
         f'execute unless entity @p[distance=..56,{GS}] run return 0',
         f'execute if entity @p[distance=..10,{GS}] facing entity @p[{GS}] feet rotated ~105 0 run rotate @s ~ 0',

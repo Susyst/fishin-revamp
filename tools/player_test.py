@@ -310,7 +310,7 @@ class Tests:
             def hold():
                 # keep it still and quiet: no attacks, no drifting away, facing the bot (+x)
                 self.cmd(f'execute as {q} run function ip:boss/{bid}/attack_end', f'scoreboard players set {q} ip.cd1 9999',
-                         f'tp {q} {bx} {by + 0.5} {Z} -90 0', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.minion]')
+                         f'tp {q} {bx} {by + 0.5} {Z} -90 0', f'tag {q} add ip.still', 'kill @e[tag=ip.fx]', 'kill @e[tag=ip.minion]')
 
             hold()
             self.wait(4)
