@@ -749,7 +749,7 @@ def build():
     return T
 
 
-def calm(im, sat=0.8, top=0.86):
+def calm(im, sat=0.8, top=0.86, halo=False):
     """v0.8.7: tone a sprite down: less saturation and highlights capped below white (no flashy glints)."""
     import colorsys
     im = im.convert('RGBA')
@@ -759,6 +759,11 @@ def calm(im, sat=0.8, top=0.86):
             r, g, b, a = px[x, y]
             if not a:
                 continue
+            if halo:    # drop the soft glow halo, keep the sprite solid
+                if a < 150:
+                    px[x, y] = (0, 0, 0, 0)
+                    continue
+                a = 255
             h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
             if l > 0.7:
                 l = 0.7 + (l - 0.7) * (top - 0.7) / 0.3

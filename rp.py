@@ -428,17 +428,17 @@ def sounds(rp):
 # ====================================================================== items
 def items(rp):
     T = items_art.build()
-    # v0.8.7: back to the v0.8.2 set the user liked (lunar-styled sprites + 32-unit renders), calmed down:
-    # less saturation, no near-white glints
+    # v0.8.8: the v0.7.2 set the user picked (lunar-styled items_art sprites), calmed down: no glow halo,
+    # less saturation, no near-white glints. The 32-unit renders only fill items v0.7.2 never drew.
     import lunar
     T = {n: (lunar.stylize_item(im) if im.size[0] <= 32 and im.size[1] <= 32 else im) for n, im in T.items()}
     import items_hd
     import items as _it
-    T.update({n: im for n, im in items_hd.build().items() if n in T or n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS)})
+    T.update({n: im for n, im in items_hd.build().items() if n not in T and (n in _it.ITEMS or (n.endswith('_cast') and n[:-5] in _it.ITEMS))})
     import items_fs
     fs = items_fs.build()
     T.update({n: fs[n] for n in ('sea_chest', 'great_sea_chest', 'tidal_cache', 'will_of_ocean') if n in fs and n not in T})
-    T = {n: items_fs.calm(im) for n, im in T.items()}
+    T = {n: items_fs.calm(im, halo=True) for n, im in T.items()}
     for name, im in T.items():
         rp.png(f'assets/ip/textures/item/{name}.png', im)
     for name in T:

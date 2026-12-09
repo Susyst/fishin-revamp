@@ -5,6 +5,7 @@ Download a zip from its folder on GitHub (open the file, then "Download raw file
 
 | Version | Folder | Notes |
 |---|---|---|
+| v0.8.8 | [v0.8.8](v0.8.8) | Item textures back to the v0.7.2 set, toned down |
 | v0.8.7 | [v0.8.7](v0.8.7) | Item textures back to the v0.8.2 set, toned down |
 | v0.8.6 | [v0.8.6](v0.8.6) | Fix: Mossback, Venomfin, Gloomjaw and Thunderhide take damage everywhere on their body |
 | v0.8.5 | [v0.8.5](v0.8.5) | Fix: the whale (Timingila) takes damage everywhere on its body; Kerys too |
